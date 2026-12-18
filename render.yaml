@@ -3,6 +3,7 @@ services:
     name: bim-constellation
     runtime: docker
     plan: free
+    region: singapore
     healthCheckPath: /up
     envVars:
       - key: APP_ENV
