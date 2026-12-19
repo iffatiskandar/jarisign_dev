@@ -3,10 +3,14 @@
 namespace App\Livewire\Teach;
 
 use App\Models\Feedback;
+use App\Notifications\FeedbackReplied;
+use App\Services\Telegram\TelegramClient;
 use Livewire\Component;
 
 class FeedbackIndex extends Component
 {
+    public array $replies = [];
+
     public function mount(): void
     {
         $this->authorize('viewAny', Feedback::class);
@@ -30,6 +34,38 @@ class FeedbackIndex extends Component
         session()->flash('status', 'Feedback reopened.');
     }
 
+    public function reply(int $id): void
+    {
+        $feedback = Feedback::findOrFail($id);
+        $this->authorize('update', $feedback);
+
+        $body = trim((string) ($this->replies[$id] ?? ''));
+        if ($body === '') {
+            $this->addError("replies.{$id}", 'Write a reply first.');
+
+            return;
+        }
+        if (mb_strlen($body) > 2000) {
+            $this->addError("replies.{$id}", 'Reply must be 2000 characters or fewer.');
+
+            return;
+        }
+
+        $feedback->update([
+            'reply' => $body,
+            'replied_by' => auth()->id(),
+            'replied_at' => now(),
+            'status' => 'resolved',
+        ]);
+
+        $feedback->author?->notify(new FeedbackReplied($feedback));
+        app(TelegramClient::class)->sendFeedbackReply($feedback);
+
+        unset($this->replies[$id]);
+        $this->resetErrorBag("replies.{$id}");
+        session()->flash('status', 'Reply sent.');
+    }
+
     public function delete(int $id): void
     {
         $feedback = Feedback::findOrFail($id);
@@ -43,11 +79,11 @@ class FeedbackIndex extends Component
     {
         $user = auth()->user();
 
-        $feedback = Feedback::query()
-            ->when(! $user->isAdmin(), fn ($query) => $query->whereHas('module', fn ($m) => $m->where('created_by', $user->id)))
-            ->with(['author', 'module'])
+        $feedback = Feedback::with(['author', 'module'])
             ->latest('id')
-            ->get();
+            ->get()
+            ->filter(fn (Feedback $item) => $user->can('view', $item))
+            ->values();
 
         return view('livewire.teach.feedback-index', ['feedback' => $feedback])
             ->layout('components.layouts.app', ['title' => 'Feedback — BIM Constellation']);

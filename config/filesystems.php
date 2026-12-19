@@ -60,6 +60,20 @@ return [
             'report' => false,
         ],
 
+        // Private model artifacts. Local in dev (storage/app/models), Supabase `models` bucket in prod.
+        'models' => [
+            'driver' => env('MODELS_DISK_DRIVER', 'local'),
+            'root' => storage_path('app/models'),
+            'key' => env('AWS_ACCESS_KEY_ID'),
+            'secret' => env('AWS_SECRET_ACCESS_KEY'),
+            'region' => env('AWS_DEFAULT_REGION'),
+            'bucket' => env('MODELS_BUCKET', 'models'),
+            'endpoint' => env('AWS_ENDPOINT'),
+            'use_path_style_endpoint' => env('AWS_USE_PATH_STYLE_ENDPOINT', true),
+            'throw' => false,
+            'report' => false,
+        ],
+
     ],
 
     /*

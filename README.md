@@ -34,7 +34,7 @@ Laragon: serve with document root `public/`. SQLite file lives at `database/data
 - [ ] Host decision recorded: Cloud Run (card) vs Render keep-warm / Oracle Always Free
 - [ ] Staging deployed and reachable *(needs host credentials)*
 
-**Phase 1 (static fingerspelling A–Z + numbers 0–10, MLP/1D-CNN, fp32/int8 ONNX, eval + compare page)** is delivered under `ml/` (default: MLP int8). Consolidated P0 + P1 progress, results, caveats and testing/evaluation actions: [p0-p1-progress.md](p0-p1-progress.md).
+**Phase 1 (static fingerspelling A–Z + numbers 0–10, MLP/1D-CNN, fp32/int8 ONNX, eval + compare page)** is delivered under `ml/` (default: MLP int8). Single source of truth for P0–P3 status, follow-up actionables, commands, links and progress updates: [progress.md](progress.md).
 
 ## Environments
 
@@ -49,7 +49,7 @@ Supabase status (verified 2026-12-19):
 1. The project exists and `supabase/buckets.sql` has been applied (private `models` + `signs`).
 2. The local `.env` currently points at the Supabase transaction pooler (port 6543); `.env.example` keeps SQLite as the zero-setup default. Base migrations have run on Supabase.
 3. For staging, copy host, user (`postgres.<project-ref>`), password from **Connect → Transaction pooler (6543)** and set `APP_KEY`, `APP_URL`, `APP_ENV=production`, `APP_DEBUG=false`, plus the `DB_*` vars on the host.
-4. Laravel Storage is still the local disk; Supabase Storage (S3-compatible endpoint/keys + signed URLs) is P3 work.
+4. Laravel Storage defaults to the local disk (`FILESYSTEM_DISK=local`). P3 added app-signed asset routes plus the optional S3 `models` disk; live Supabase Storage/S3 signed-URL redirects remain unverified until bucket credentials and sign assets exist (see `progress.md` §4B2–B3).
 
 Supabase free pauses projects after ~7 days without DB activity; pilot traffic keeps it warm.
 

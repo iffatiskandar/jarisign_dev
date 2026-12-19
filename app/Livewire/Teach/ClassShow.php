@@ -4,6 +4,7 @@ namespace App\Livewire\Teach;
 
 use App\Models\ClassMember;
 use App\Models\ClassRoom;
+use App\Models\GuardianLinkCode;
 use App\Models\Invite;
 use App\Models\User;
 use Illuminate\Support\Str;
@@ -73,11 +74,36 @@ class ClassShow extends Component
         session()->flash('status', 'Invite revoked.');
     }
 
+    public function generateLinkCode(int $memberId): void
+    {
+        $this->authorize('update', $this->class);
+
+        $member = $this->class->members()->findOrFail($memberId);
+        GuardianLinkCode::create([
+            'student_id' => $member->student_id,
+            'code' => GuardianLinkCode::newCode(),
+            'created_by' => auth()->id(),
+            'expires_at' => now()->addDays(7),
+        ]);
+
+        session()->flash('status', 'Parent link code generated.');
+    }
+
     public function render()
     {
+        $members = $this->class->members()->with('student')->latest('joined_at')->get();
+
+        $linkCodes = GuardianLinkCode::whereIn('student_id', $members->pluck('student_id'))
+            ->whereNull('used_at')
+            ->where(fn ($query) => $query->whereNull('expires_at')->orWhere('expires_at', '>', now()))
+            ->orderByDesc('id')
+            ->get()
+            ->groupBy('student_id');
+
         return view('livewire.teach.class-show', [
-            'members' => $this->class->members()->with('student')->latest('joined_at')->get(),
+            'members' => $members,
             'invites' => $this->class->invites()->orderByDesc('id')->get(),
+            'linkCodes' => $linkCodes,
         ])->layout('components.layouts.app', ['title' => $this->class->name.' — BIM Constellation']);
     }
 }

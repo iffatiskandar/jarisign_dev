@@ -35,6 +35,9 @@
             <nav aria-label="Main" class="flex flex-wrap items-center gap-3 text-sm">
                 @auth
                     <a href="{{ route('dashboard') }}" class="hover:underline">Dashboard</a>
+                    <a href="{{ route('notifications.index') }}" class="hover:underline">
+                        Notifications @if (($unreadCount = auth()->user()->unreadNotifications()->count()) > 0)({{ $unreadCount }})@endif
+                    </a>
                     @if (auth()->user()->role === \App\Enums\Role::Teacher || auth()->user()->isAdmin())
                         <a href="{{ route('teach.classes') }}" class="hover:underline">Classes</a>
                         <a href="{{ route('teach.modules') }}" class="hover:underline">Modules</a>

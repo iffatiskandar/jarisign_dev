@@ -1,0 +1,147 @@
+<?php
+
+namespace App\Services\Attempts;
+
+use App\Models\Assessment;
+use App\Models\Attempt;
+use App\Models\Module;
+use App\Models\ModuleAssignment;
+use App\Models\Sign;
+use App\Models\SrsCard;
+use App\Models\User;
+use App\Services\Srs\SrsScheduler;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+
+class AttemptService
+{
+    public function __construct(private SrsScheduler $srs) {}
+
+    /**
+     * Server-authoritative scoring: the expected class comes from the sign, never from the client.
+     *
+     * @param  array<string, mixed>  $data  validated StoreAttemptRequest payload
+     * @return array{attempt: Attempt, srs: array<string, mixed>}
+     */
+    public function record(User $user, array $data): array
+    {
+        $module = Module::findOrFail($data['module_id']);
+        abort_unless($user->can('view', $module), 403);
+
+        $responses = collect($data['responses']);
+        $responsesSignIds = $responses->pluck('sign_id')->unique()->values();
+
+        $moduleSignIds = $module->items()->pluck('sign_id')->all();
+        $outside = $responsesSignIds->diff($moduleSignIds);
+        if ($outside->isNotEmpty()) {
+            throw ValidationException::withMessages([
+                'responses' => 'Every response sign must belong to the module.',
+            ]);
+        }
+
+        $signs = Sign::whereIn('id', $responsesSignIds)->get()->keyBy('id');
+        $threshold = $this->threshold($module, $user, $data['assessment_id'] ?? null);
+        $now = now();
+
+        $results = [];
+        foreach ($responses as $index => $response) {
+            $sign = $signs[$response['sign_id']];
+            $expected = $sign->model_class ?? $sign->code;
+            $predicted = trim((string) $response['predicted']);
+            $correct = strcasecmp($predicted, (string) $expected) === 0;
+            $results[] = [
+                'index' => $index,
+                'sign_id' => $sign->id,
+                'predicted' => $predicted,
+                'confidence' => isset($response['confidence']) ? (float) $response['confidence'] : null,
+                'landmarks' => $response['landmarks'] ?? null,
+                'correct' => $correct,
+            ];
+        }
+
+        $total = count($results);
+        $correctCount = count(array_filter($results, fn (array $r) => $r['correct']));
+        $score = round($correctCount / $total * 100, 2);
+
+        $result = DB::transaction(function () use ($user, $module, $data, $threshold, $score, $correctCount, $total, $results, $now) {
+            $attempt = Attempt::create([
+                'user_id' => $user->id,
+                'module_id' => $module->id,
+                'assessment_id' => $data['assessment_id'] ?? null,
+                'score' => $score,
+                'passed' => $score >= $threshold,
+                'status' => 'completed',
+                'model_version' => $data['model_version'],
+                'started_at' => $data['started_at'] ?? $now,
+                'completed_at' => $now,
+            ]);
+
+            foreach ($results as $r) {
+                $attempt->frames()->create([
+                    'frame_index' => $r['index'],
+                    'landmarks' => $r['landmarks'],
+                    'prediction' => ['label' => $r['predicted'], 'correct' => $r['correct']],
+                    'confidence' => $r['confidence'],
+                    'model_version' => $data['model_version'],
+                    'created_at' => $now,
+                ]);
+            }
+
+            // One SRS update per sign per attempt: good when every response for it was correct.
+            $grades = [];
+            foreach ($results as $r) {
+                $grades[$r['sign_id']] = ($grades[$r['sign_id']] ?? true) && $r['correct'];
+            }
+            $srsSummary = [];
+            foreach ($grades as $signId => $allCorrect) {
+                $card = SrsCard::firstOrCreate(
+                    ['user_id' => $user->id, 'sign_id' => $signId],
+                    ['stability' => 0, 'difficulty' => 0, 'due_at' => $now],
+                );
+                $grade = $allCorrect ? 'good' : 'again';
+                $this->srs->review($card, $grade, $now);
+                $srsSummary[] = [
+                    'sign_id' => $signId,
+                    'grade' => $grade,
+                    'due_at' => $card->due_at->toIso8601String(),
+                ];
+            }
+
+            return [
+                'attempt' => $attempt->load('frames'),
+                'threshold' => $threshold,
+                'correct_count' => $correctCount,
+                'total' => $total,
+                'srs' => $srsSummary,
+            ];
+        });
+
+        return $result;
+    }
+
+    private function threshold(Module $module, User $user, ?int $assessmentId): int
+    {
+        if ($assessmentId !== null) {
+            $assessment = Assessment::where('module_id', $module->id)->find($assessmentId);
+            if (! $assessment) {
+                throw ValidationException::withMessages([
+                    'assessment_id' => 'The assessment does not belong to this module.',
+                ]);
+            }
+
+            return (int) $assessment->pass_threshold;
+        }
+
+        $classIds = $user->memberships()->where('status', 'active')->pluck('class_id');
+        $assignment = ModuleAssignment::query()
+            ->where('module_id', $module->id)
+            ->where(function ($query) use ($user, $classIds) {
+                $query->where('student_id', $user->id)->orWhereIn('class_id', $classIds);
+            })
+            ->orderByRaw('student_id is null')
+            ->latest('id')
+            ->first();
+
+        return (int) ($assignment?->unlock_threshold ?? $module->unlock_threshold ?? 80);
+    }
+}

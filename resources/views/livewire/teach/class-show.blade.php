@@ -41,12 +41,20 @@
                 <tbody>
                     @foreach ($members as $member)
                         <tr wire:key="member-{{ $member->id }}">
-                            <td>{{ $member->student->name }}</td>
+                            <td>
+                                <div>{{ $member->student->name }}</div>
+                                @foreach ($linkCodes->get($member->student_id, collect()) as $linkCode)
+                                    <div class="mt-1 font-mono text-xs text-muted">
+                                        Parent code: {{ $linkCode->code }} (valid to {{ $linkCode->expires_at?->toDateString() ?? 'never' }})
+                                    </div>
+                                @endforeach
+                            </td>
                             <td>{{ $member->student->email }}</td>
                             <td>{{ $member->joined_at?->toDateString() ?? '—' }}</td>
-                            <td>
+                            <td class="whitespace-nowrap">
                                 @can('update', $class)
-                                    <button type="button" wire:click="removeMember({{ $member->id }})" wire:confirm="Remove this student from the class?" class="text-sm underline">Remove</button>
+                                    <button type="button" wire:click="generateLinkCode({{ $member->id }})" class="text-sm underline">Parent link code</button>
+                                    <button type="button" wire:click="removeMember({{ $member->id }})" wire:confirm="Remove this student from the class?" class="ml-3 text-sm underline">Remove</button>
                                 @endcan
                             </td>
                         </tr>

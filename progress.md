@@ -1,0 +1,765 @@
+# BIM Constellation — Progress (P0–P3, single source of truth)
+
+Last updated: 2026-12-19
+Plan: `C:\Users\ahmad\Desktop\2_work\2_degree\jarisign_doc\edu\bim-constellation-plan.md` (§9 phases + §10 risks)
+Repo: `C:\laragon\www\jarisign_dev`
+
+This is the **only progress record** for phases P0–P3. It merges the former
+`p0-p1-progress.md`, `p2-progress.md` and `p3-progress.md` (deleted; do not recreate separate
+phase files). Update this file at the end of every work session and keep the plan checkboxes in
+sync.
+
+---
+
+## 1. Status at a glance
+
+| Phase | Scope | Status | Exit criterion |
+|---|---|---|---|
+| **P0** Foundations | Laravel/Livewire shell, tokens, envs, CI, Supabase project/buckets, deploy artifacts | **6/7 done** — host decision + staging pending (needs host credentials) | Not yet met: deploy pipeline green + staging reachable |
+| **P1** Model training & comparison | Static fingerspelling A–Z + numbers 0–10 (MLP + 1D-CNN, fp32/int8), eval harness, registry, browser compare | **Static pipeline delivered**; GRU+CTC phrases blocked (no sequence data); signer-independent gate blocked (no signer IDs) | Partial: time-block split passes F1/ECE; signer-independent gate + mobile latency unverified |
+| **P2** DB & CRUD | Migrations, policies/roles, Livewire CRUD, audit logging, soft deletes, seeders | **Done** — Live Supabase migrated (batch 2) + seeded; L1 modules only | **Met:** full CRUD via UI, policy tests pass (36 tests / 201 assertions at P2 close) |
+| **P3** API & integration | Attempts/SRS/metrics API, ORT-web wrapper, Rust sidecar, Telegram bot, notifications, signed asset URLs | **Done offline** — all credential-dependent live paths pending; feedback routing fix added | **Met:** attempt → score → SRS update → metric visible (tests); PHP 51 tests / 469 assertions, JS 7, Rust 5 |
+| **P4–P6** | Interface & flow, testing & hardening, pilot | **Not started** | See §4E–G and plan §9 |
+
+### Verified baseline (2026-12-19)
+
+- `php artisan test`: **51 passed, 469 assertions** (SQLite `:memory:`); existing P0–P2 36 tests still included.
+- `vendor\bin\pint --test`: clean.
+- `npm run test:js`: **7 passed**; `npm run build`: green (only the optional `fontaine` font-fallback warning).
+- Rust `cargo test`: **5 passed**; `cargo build --release` green, 0 warnings (~4.3 MB `bim-infer-sidecar.exe`).
+- Live Supabase (project pointed to by local `.env`): migrations applied batches 2, 3, 4; P3 tables
+  `personal_access_tokens`, `guardian_link_codes`, `feedback.reply`/`replied_by`/`replied_at`,
+  `feedback.student_id` verified present; counts: **37 signs, 2 modules, 4 model_registry rows, 1 admin**
+  (`admin@jarisign.dev`); private buckets `models` + `signs` exist.
+- Working tree: P3 code, tests and docs are **not yet committed** (last commit `8405fcd p1-p2`).
+
+---
+
+## 2. Links & file map
+
+### Requirements & repo docs
+
+- Plan (requirements, §9 checkboxes, §4.6 gates): `C:\Users\ahmad\Desktop\2_work\2_degree\jarisign_doc\edu\bim-constellation-plan.md`
+- [README.md](README.md) — local setup, Supabase env notes, deploy commands.
+- [.env.example](.env.example) — all env vars (Supabase pooler block, Telegram, infer sidecar, models disk).
+- [supabase/buckets.sql](supabase/buckets.sql) — private `signs` + `models` buckets.
+- [Dockerfile](Dockerfile), [render.yaml](render.yaml), [.github/workflows/ci.yml](.github/workflows/ci.yml).
+
+### Application code
+
+| Area | Files |
+|---|---|
+| Routes | [routes/api.php](routes/api.php), [routes/web.php](routes/web.php), [bootstrap/app.php](bootstrap/app.php) |
+| API controllers | [app/Http/Controllers/Api/](app/Http/Controllers/Api/) (`AttemptController`, `SrsController`, `MetricsController`, `InferController`, `SignController`, `ModelController`) |
+| API request validation | [app/Http/Requests/StoreAttemptRequest.php](app/Http/Requests/StoreAttemptRequest.php) |
+| Signed asset controllers | [app/Http/Controllers/Assets/](app/Http/Controllers/Assets/) (`SignAssetController`, `ModelFileController`) |
+| Telegram webhook | [app/Http/Controllers/Telegram/TelegramWebhookController.php](app/Http/Controllers/Telegram/TelegramWebhookController.php) |
+| Services | [app/Services/Attempts/AttemptService.php](app/Services/Attempts/AttemptService.php), [app/Services/Srs/SrsScheduler.php](app/Services/Srs/SrsScheduler.php), [app/Services/Assets/AssetUrl.php](app/Services/Assets/AssetUrl.php), [app/Services/Telegram/TelegramBot.php](app/Services/Telegram/TelegramBot.php), [app/Services/Telegram/TelegramClient.php](app/Services/Telegram/TelegramClient.php) |
+| Policies | [app/Policies/](app/Policies/) (6 policies + `manage-users` gate) |
+| Livewire UI | [app/Livewire/](app/Livewire/) + [resources/views/livewire/](resources/views/livewire/); new P3: `Notifications/Index`, `Teach/ClassShow` link codes, `Teach/FeedbackIndex` inbox/reply |
+| Notifications | [app/Notifications/FeedbackReplied.php](app/Notifications/FeedbackReplied.php), [app/Models/Feedback.php](app/Models/Feedback.php), [app/Models/GuardianLinkCode.php](app/Models/GuardianLinkCode.php) |
+| ORT-web wrapper | [resources/js/infer/ort-client.js](resources/js/infer/ort-client.js), [resources/js/infer/features.js](resources/js/infer/features.js), [tests/js/ort-client.test.mjs](tests/js/ort-client.test.mjs) |
+| Rust sidecar | [sidecar/src/main.rs](sidecar/src/main.rs), [sidecar/Cargo.toml](sidecar/Cargo.toml), [sidecar/README.md](sidecar/README.md) |
+| Config | [config/services.php](config/services.php) (`telegram`, `infer`), [config/filesystems.php](config/filesystems.php) (`models` disk) |
+| Migrations | [database/migrations/](database/migrations/) — P2 8 grouped files + P3 3 files |
+| Seeders | [database/seeders/](database/seeders/) — `DatabaseSeeder`, `SignSeeder`, `ModuleSeeder`, `ModelRegistrySeeder` |
+| Model pipeline | [ml/README.md](ml/README.md), [ml/artifacts/registry.json](ml/artifacts/registry.json), [ml/reports/](ml/reports/), [ml/compare/](ml/compare/) |
+| Model artifacts | [storage/app/models/registry.json](storage/app/models/registry.json), `storage/app/models/v1/<model>/` (fp32 + int8 ONNX) |
+| Feature tests | [tests/Feature/](tests/Feature/) — `ApiTest`, `AssetsTest`, `TelegramTest`, `NotificationsAndLinkCodeTest`, plus P0–P2 suites |
+
+### Routes added in P3
+
+- Web signed: `GET /assets/signs/{signAsset}` (`assets.show`), `GET /models/{modelRegistry}/file` (`models.file`).
+- Webhook: `POST /webhooks/telegram/{secret}` (CSRF excluded).
+- Web auth: `GET /notifications` (`notifications.index`).
+- API: see §6.4 route table.
+
+### External documentation links
+
+- Telegram Bot API (`setWebhook`/`getWebhookInfo`/`sendMessage`): https://core.telegram.org/bots/api
+- Supabase Storage (S3-compatible access + signed URLs): https://supabase.com/docs/guides/storage
+- ONNX Runtime Web: https://onnxruntime.ai/docs/tutorials/web/
+- MediaPipe HandLandmarker: https://ai.google.dev/edge/mediapipe/solutions/vision/hand_landmarker
+- Wasmer: https://docs.wasmer.io/
+- Render Blueprint: https://render.com/docs/blueprint-spec
+- Cloud Run deploy: https://cloud.google.com/run/docs/deploying
+
+---
+
+## 3. Progress updates
+
+### 2026-12-18 — P1 static model pipeline complete
+- Trained MLP + 1D-CNN on `Dataset_MSL` (A–Z + numbers 0–10, 37 classes); exported fp32 and
+  QDQ per-channel int8 ONNX; selected **MLP int8** (`static-mlp-int8-v1`, test macro-F1 0.9893)
+  as default. Registry published to `ml/artifacts/registry.json` + `storage/app/models/`.
+- 7 Python unit tests pass; browser compare page loaded 4/4 models on WASM in Chromium.
+- Blocked/deferred on data: signer-independent split (no signer IDs), GRU+CTC phrases (no
+  continuous sequence data), rejection threshold, mid-Android latency.
+
+### 2026-12-19 — P0 foundations verified up to external hosting
+- Supabase project live via transaction pooler (`pgsql`, port 6543, `DB_SSLMODE=require`,
+  `DB_EMULATE_PREPARES=true`); base migrations ran; `storage.buckets` query confirmed private
+  `models` + `signs` buckets.
+- Repo shell/design tokens/theme toggle/CI (`Pint` + tests + asset build) and deploy artifacts
+  (`Dockerfile`, `render.yaml`) in place. Docker image not built (no Docker daemon on this machine).
+- Still open: record host decision and deploy staging (needs host credentials).
+
+### 2026-12-19 — P2 DB & CRUD complete and seeded on Supabase
+- Fortify auth (registration student/teacher, login, logout, password reset; 2FA/passkeys trimmed).
+- 8 grouped migrations applied to Supabase (batch 2); seeders ran (Signs 37, Modules 2 L1 with
+  26 + 11 items, ModelRegistry 4, admin bootstrap). 36 tests / 201 assertions passed; Pint + Vite build green.
+- Policies/roles/CRUD/audit/soft deletes delivered as minimal functional Livewire UI (P4 is the real UI).
+
+### 2026-12-19 — P3 API & integration complete offline
+- Added Sanctum + `personal_access_tokens`; attempts/SRS/metrics API; server-authoritative scoring
+  and FSRS-lite SRS; signed asset/model URLs; ORT-web wrapper (Node tests); Rust sidecar
+  (`axum` + `ort`, 5 tests + release build); Telegram onboarding/link codes/commands/feedback;
+  in-app notifications + Telegram reply push; signed asset routes.
+- P3 migrations applied to live Supabase (batches 3–4): `personal_access_tokens`,
+  `guardian_link_codes`, feedback reply columns, later `feedback.student_id`.
+- Tests: PHP 51 / 469 assertions, JS 7, Rust 5; Pint clean; Vite build green.
+- Parent feedback routing tightened during testing: `feedback.student_id` added so only the
+  child's class teacher can view/reply (even when one parent has children in different classes);
+  student attempts on unpublished modules now return 403.
+
+### 2026-12-19 — Progress docs consolidated
+- `p0-p1-progress.md`, `p2-progress.md`, `p3-progress.md` merged into this `progress.md` as the
+  single source of truth; README + plan status references updated. Next phases/actionables below.
+
+---
+
+## 4. Follow-up actionables
+
+Status legend: `[ ]` open. Each item states acceptance so it can be closed with evidence appended
+to §3 (date + test/command output).
+
+### A. Immediate — security, git, staging
+
+- [ ] **A1. Rotate the admin bootstrap password.** Local `.env` has `ADMIN_PASSWORD` set and
+  `admin@jarisign.dev` exists on Supabase; shared environments should not keep it. Rotate via
+  admin UI/tinker or re-run database seeding with a new `ADMIN_EMAIL`/`ADMIN_PASSWORD`; note Laravel
+  config caching hides `env()` from seeders, so seed before `config:cache` or pass env explicitly.
+  *Done when:* old password fails, new one works, `.env`/host secret updated (never committed).
+- [ ] **A2. Review and commit the P3 working tree.** No P3 commit exists yet (last commit
+  `8405fcd p1-p2`). Run `git status --short`, `php artisan test`, `vendor\bin\pint --test`,
+  `npm run test:js`, `npm run build`, then commit code + tests + this `progress.md` (and deletion
+  of the old progress files). *Done when:* clean commit exists and CI is green.
+- [ ] **A3. Record host decision + deploy staging (closes P0 exit).** Choose Cloud Run (card) vs
+  Render keep-warm vs Oracle Always Free; document decision here/README. Deploy using
+  [Dockerfile](Dockerfile) or [render.yaml](render.yaml) with host env vars: `APP_ENV=production`,
+  `APP_DEBUG=false`, `APP_KEY`, `APP_URL`, `APP_TIMEZONE=Asia/Kuala_Lumpur`, `LOG_CHANNEL=stderr`,
+  `DB_CONNECTION=pgsql`, `DB_HOST`, `DB_PORT=6543`, `DB_DATABASE=postgres`,
+  `DB_USERNAME`, `DB_PASSWORD`, `DB_SSLMODE=require`, `DB_EMULATE_PREPARES=true`.
+  `php artisan migrate --force` once against the live DB; verify `GET /up`, `/`, `/login`, `/api/signs`.
+  *Done when:* staging URL is reachable and `deploy pipeline green`; Docker image builds (A/B5).
+  *Links:* README §Deploy, [Dockerfile](Dockerfile), [render.yaml](render.yaml).
+
+### B. Credential-gated live verification (P3)
+
+- [ ] **B1. Live Telegram bot + webhook.** Set `TELEGRAM_BOT_TOKEN` (BotFather) and
+  `TELEGRAM_WEBHOOK_SECRET` (long random string) on staging; register webhook to
+  `https://<host>/webhooks/telegram/<secret>` via `setWebhook` (commands §5.4). Exercise `/start`
+  → share contact → `/link <code>` generated from `/teach/classes/{class}`; then `/children`,
+  `/switch`, `/progress`, `/attendance`, `/schedule`, `/report`, `/feedback`; teacher replies from
+  `/teach/feedback` and the parent receives the Telegram push + in-app notification.
+  *Done when:* real Telegram round-trip works with public HTTPS and DB rows are created
+  (`telegram_accounts`, `guardian_links`, `feedback`, notifications). Currently covered only by
+  `Http::fake` tests; token/secret are blank in local `.env`.
+- [ ] **B2. Live Supabase Storage/S3 signed URLs.** Set `AWS_ACCESS_KEY_ID`,
+  `AWS_SECRET_ACCESS_KEY`, `AWS_DEFAULT_REGION`, `AWS_ENDPOINT` (Supabase S3 endpoint),
+  `AWS_USE_PATH_STYLE_ENDPOINT=true`, `FILESYSTEM_DISK=s3` (or the chosen disk),
+  `MODELS_DISK_DRIVER=s3`, `MODELS_BUCKET=models`. Upload an object to private `models`/`signs`
+  buckets, then hit `/api/models` and verify the signed `/models/{id}/file` URL redirects to a
+  working temporary S3 URL; test expired/tampered signatures return 403. Note: no app routes were
+  changed; non-local disk branch (`Storage::temporaryUrl`) is untested live.
+  *Done when:* assets load from Supabase Storage over signed URLs and direct unsigned access fails.
+- [ ] **B3. Seed sign assets.** `sign_assets` table currently has no rows, so `/api/signs` returns
+  `assets: []` for every sign. Add video/skeleton/diagram/ascii assets (private `signs` bucket or
+  local disk) and rows with `kind`, `disk`, `path`, `mime`, `sign_id`; consider variants.
+  *Done when:* `/api/signs` returns signed asset URLs and each streams/redirects (covered on fake
+  local disk in `AssetsTest`).
+- [ ] **B4. Deploy inference sidecar (Wasmer or chosen host) + live `/api/infer/static`.** Build
+  from `sidecar/` (release binary exists locally at `sidecar/target/release/bim-infer-sidecar.exe`;
+  ignored by git), provide ONNX Runtime **1.31+** (`ORT_DYLIB_PATH` or system path), `MODELS_DIR`
+  containing `registry.json` + artifacts, `SIDECAR_TOKEN` matching Laravel `INFER_SIDECAR_TOKEN`,
+  `SIDECAR_BIND`; set Laravel `INFER_SIDECAR_URL` to the public/private service URL. Check
+  `GET /health` lists static models, then authenticated `POST /api/infer/static` returns calibrated
+  top-3 and `/api/infer/sequence` returns 501. Wasmer deployment needs credentials/account not
+  available in this environment.
+  *Done when:* live health + inference smoke checks pass from staging.
+- [ ] **B5. Build and run the Docker image locally/CI.** No Docker daemon on this machine; verify
+  `docker build` + container boot with `$PORT` and required env vars. *Done when:* container serves
+  `/up` and tests/migrations run in the image.
+
+### C. Model validation & evaluation (P1 follow-ups)
+
+Priority order: C1–C4 affect whether the model can be called shippable.
+
+- [ ] **C1. Signer-independent evaluation (highest priority).** Obtain signer/session IDs in
+  `Dataset_MSL` (ask dataset owner or annotate/cluster sessions), or collect ≥3–5 signers per class
+  for letters + numbers. Change `ml/prepare.py` to group by signer instead of 25-frame blocks,
+  freeze split IDs in `splits.json`, rerun train → quantize → eval → `--publish`.
+  *Acceptance:* no signer appears in >1 split; report per-signer + per-class macro-F1 and confusion
+  matrix; gate macro-F1 ≥ 0.90, ECE ≤ 0.05. Until then label all reported metrics **"time-block
+  split, upper bound"** everywhere.
+- [ ] **C2. External-session stress test (cheap, available now).** Extract
+  `Dataset_MSL_Version 2` (`AlphabetsV2` + `NumberV2`) and/or `fami2` as a **test-only** set (do not
+  tune on it); evaluate frozen `v1` artifacts. *Acceptance:* record accuracy/F1/ECE drop vs
+  in-split test and top confusions per source; classify domain shift vs class confusion.
+- [ ] **C3. Rejection / "not sure" policy.** Implement confidence/margin/entropy threshold tuned on
+  validation (or explicit background/unknown class); test on clean held-out, no-hand,
+  background-only, wrong-sign, and motion J/Z frames. *Acceptance:* clean rejection ≤ 8%,
+  false-accept ≤ 2% (plan §4.6); per-threshold curve saved to reports. Current pipeline has no
+  rejection path.
+- [ ] **C4. Motion letters J/Z and hard confusions.** Evaluate J and Z separately; static holds
+  cannot capture motion. Decide to exclude J/Z from static L1 (teach in a sequence module) or add a
+  small temporal model; recheck J→I, G↔H, P→J, O↔0 with targeted extra frames/signers.
+  *Acceptance:* no motion letter is scored by a purely static classifier, or its accuracy is
+  explicitly reported unreliable.
+- [ ] **C5. Mid-range Android device latency + int8 validation.** On a 2020+ mid-range Android in
+  Chrome measure camera → MediaPipe HandLandmarker → 126-dim normalisation → ORT Web → UI (p50/p95
+  over ≥100 frames; fp32 vs int8; load/cache time; try WebGL/WebGPU). *Acceptance:* p95 ≤ 150 ms
+  end-to-end; QDQ int8 runs on device; if int8 is not faster or fails, keep MLP fp32 as default and
+  update `registry.json` `recommended_default`. Desktop measured 0.02–0.06 ms model-only.
+- [ ] **C6. Browser compare page upload/webcam paths.** Manually/automated test image upload,
+  webcam live frame, model subset toggles, no-hand frame, keyboard reachability and labels.
+  *Acceptance:* all 4 models load on cold start; upload and webcam each predict with skeleton
+  overlay; toggles change cards; no console errors. (Keyboard/toggle already visible in DOM;
+  upload/webcam not yet exercised.)
+- [ ] **C7. CI model regression job.** Extend [.github/workflows/ci.yml](.github/workflows/ci.yml)
+  with a Python job: install `ml/requirements.txt`, run `python -m unittest discover -s ml/tests -v`
+  and a fixed-holdout evaluation of published ONNX artifacts. *Acceptance:* CI fails on macro-F1
+  below baseline/gate, ECE > 0.05, registry SHA-256 mismatch, or int8/fp32 agreement < 0.97.
+- [ ] **C8. Reproducibility record.** Store in `registry.json`/report: dataset path + hashes,
+  split seed/block size, training seed, torch/onnxruntime/mediapipe versions, exact commands.
+  Re-run seed 42 and confirm identical test metrics. *Acceptance:* fresh checkout regenerates same
+  metrics/artifact hashes (or documented tolerance).
+
+### D. Content & model expansion
+
+- [ ] **D1. L2 daily words + `SingleWord_MSL` (v2).** Add word classes (e.g. AWAK, MAAF, MAKAN,
+  MINUM, SALAH, SAYA, TOLONG, …) via `CLASSES`/`SOURCES` in `ml/common.py`; rerun extract → prepare
+  → train → quantize → eval under a new `version` (`v2`) keeping `v1`; collect signer-diverse frames;
+  report per-class F1. Then seed L2 modules (~100 daily words per plan) and sign assets.
+  *Acceptance:* coverage + per-class F1 reported, no regression on letters/numbers, registry
+  versioned separately, L2 modules seeded/published once data/assets exist.
+- [ ] **D2. GRU+CTC phrase model (v1.5).** Only after continuous sequence data exists: define
+  frame-window + gloss format, split by signer/session, train/eval GRU+CTC with macro-F1 ≥ 0.80 and
+  WER ≤ 0.25 on held-out signers; register under `task: sequence`, separate from static default;
+  implement real `/infer/sequence` (currently authenticated 501 stub).
+  *Acceptance:* sequence dataset documented + model registered separately.
+
+### E. P4 — Interface & flow (not started)
+
+- [ ] **E1. Landing page final art:** ASCII "hand of god" hero (final art), horizon/halftone gradient.
+- [ ] **E2. Student flow:** onboarding (profile + guardian consent), constellation map, module
+  player (camera + drill/assessment), metrics view, chat/feedback. Wire `OrtStaticClient` from
+  [resources/js/infer/ort-client.js](resources/js/infer/ort-client.js) into the player (currently
+  Node-tested only).
+- [ ] **E3. Teacher flow:** class setup/invite (minimal CRUD exists), module builder (exists minimal),
+  class metrics, CSV/JSON exports, inbox (P3 parent feedback inbox exists; polish it).
+- [ ] **E4. Sign library:** search/filter (API exists), video + skeleton overlay + ASCII diagram, variants
+  (needs `sign_assets` data — see B3).
+- [ ] **E5. Debug panel (teacher/admin):** top-k, landmarks overlay, fps, latency, model version.
+- [ ] **E6. Model/mode switcher:** fp32/int8, client/server, version pin, per-session; use
+  `OrtStaticClient.pinnedModelKey` / `useServer()`.
+- [ ] **E7. Gloss transcript component** with timestamps.
+- [ ] **E8. Telegram summary polish:** `/progress` and `/report` are text-only; plan asks for summary
+  image/PDF. Add render/export when content/pipeline allows.
+- *Exit:* all three roles complete their flow without DB edits.
+
+### F. P5 — Testing & hardening
+
+- [ ] **F1.** Broaden feature tests per role/policy/validation (currently 51 PHPUnit feature tests;
+  plan asks Pest).
+- [ ] **F2.** Playwright E2E: register → learn → assess → teacher review → parent report.
+- [ ] **F3.** Accessibility audit: axe, keyboard, screen reader, contrast (both themes AA).
+- [ ] **F4.** Load test attempts + Telegram webhook; add rate limits (none yet on API/webhook).
+- [ ] **F5.** PDPA: guardian consent, data export, delete, retention job. `attempt_frames` has a
+  30-day purge note in schema only; no job yet.
+- [ ] **F6.** Model eval regression in CI (covered by C7) and full green pipeline.
+- [ ] **F7.** Soft-delete edge: unique `users.email` does not ignore soft-deleted rows, so
+  re-registration with the same email after soft delete fails — revisit in PDPA/delete flow
+  (custom unique rule/partial index).
+- *Exit:* zero P1 bugs, WCAG AA, p95 API < 300 ms.
+
+### G. P6 — Pilot
+
+- [ ] **G1.** 1 class, 1 teacher, 5 parents, 2 weeks; instrument completion, rejection rate, SRS
+  retention, teacher time saved; fix top 3 friction points → v1.1 backlog.
+
+---
+
+## 5. Commands
+
+All commands run from `C:\laragon\www\jarisign_dev` unless noted. Tests use SQLite `:memory:`
+(`phpunit.xml`); local `.env` points at Supabase — **never run `migrate:fresh` / `db:wipe` against
+it**.
+
+### 5.1 App checks
+
+```powershell
+composer install
+npm install
+php artisan test
+php artisan test --filter=ApiTest
+vendor\bin\pint --test
+npm run test:js
+npm run build
+```
+
+### 5.2 Database / Supabase
+
+```powershell
+php artisan migrate:status
+php artisan migrate --force
+php artisan db:seed --force
+php artisan db:seed --class=SignSeeder --force
+php artisan db:seed --class=ModuleSeeder --force
+php artisan db:seed --class=ModelRegistrySeeder --force
+
+# verify P3 objects + counts on live DB
+php artisan tinker --execute="dump(Schema::hasTable('personal_access_tokens'), Schema::hasTable('guardian_link_codes'), Schema::hasColumn('feedback','reply'), Schema::hasColumn('feedback','student_id')); dump(App\Models\Sign::count(), App\Models\Module::count(), App\Models\ModelRegistry::count());"
+```
+
+### 5.3 Rust sidecar (local)
+
+The machine's `C:\Windows\System32\onnxruntime.dll` is 1.17 (incompatible with `ort` 2.0 rc.15 /
+API 31). Use ONNX Runtime 1.31+; the verified local DLL is the Python wheel's 1.32 copy below
+plus the MinGW toolchain for the GNU Rust target.
+
+```powershell
+$env:Path = "C:\Users\ahmad\AppData\Local\Temp\opencode\mingw64\bin;$env:USERPROFILE\.cargo\bin;$env:Path"
+$env:ORT_DYLIB_PATH = "C:\Users\ahmad\AppData\Roaming\Python\Python313\site-packages\onnxruntime\capi\onnxruntime.dll"
+cd C:\laragon\www\jarisign_dev\sidecar
+cargo test
+cargo build --release
+
+# run locally (same shell/env); Laravel side needs matching INFER_SIDECAR_TOKEN
+$env:SIDECAR_TOKEN = "dev-sidecar-token"
+$env:SIDECAR_BIND = "127.0.0.1:8090"
+$env:MODELS_DIR = "C:\laragon\www\jarisign_dev\storage\app\models"
+cargo run --release
+
+# smoke test
+Invoke-RestMethod http://127.0.0.1:8090/health
+```
+
+Laravel `.env` for local sidecar:
+
+```dotenv
+INFER_SIDECAR_URL=http://127.0.0.1:8090
+INFER_SIDECAR_TOKEN=dev-sidecar-token
+```
+
+`sidecar/target/release/bim-infer-sidecar.exe` is the compiled release binary (gitignored).
+
+### 5.4 Telegram webhook registration (after public HTTPS staging exists)
+
+```powershell
+$env:TELEGRAM_BOT_TOKEN = "<from BotFather>"
+$env:TELEGRAM_WEBHOOK_SECRET = "<long random string>"
+$url = "https://<host>/webhooks/telegram/$($env:TELEGRAM_WEBHOOK_SECRET)"
+Invoke-RestMethod "https://api.telegram.org/bot$($env:TELEGRAM_BOT_TOKEN)/setWebhook?url=$([uri]::EscapeDataString($url))"
+Invoke-RestMethod "https://api.telegram.org/bot$($env:TELEGRAM_BOT_TOKEN)/getWebhookInfo"
+```
+
+Set the same `TELEGRAM_BOT_TOKEN` + `TELEGRAM_WEBHOOK_SECRET` in the Laravel environment. The
+webhook path secret is checked by the app; a blank configured secret or wrong path returns 404.
+
+### 5.5 ML pipeline
+
+```powershell
+cd C:\laragon\www\jarisign_dev
+python -m unittest discover -s ml\tests -v
+python ml\extract.py --workers 6
+python ml\prepare.py
+python ml\train.py --model mlp --epochs 40    # or --model cnn
+python ml\quantize.py --model all
+python ml\eval.py --split test --model all --quant all --publish
+
+# browser compare page
+cd ml\compare; npm install
+cd ..\..
+python ml\compare\serve.py                     # http://127.0.0.1:8765/
+```
+
+### 5.6 Deploy
+
+- Cloud Run / Render commands and env checklist: [README.md](README.md) §Deploy.
+- Docker build/run (requires Docker daemon, not present on this dev machine): `docker build -t bim-constellation .` then run with `PORT`, `APP_KEY`, `APP_URL`, DB env vars.
+
+---
+
+## 6. Detailed phase records
+
+### 6.1 P0 — Foundations
+
+| Item | Status | Evidence / note |
+|---|---|---|
+| Repo, CI (Pint + tests + asset build), envs | Done | [.github/workflows/ci.yml](.github/workflows/ci.yml); `.env.example` SQLite default + commented Supabase pooler block (6543, `DB_SSLMODE=require`, `DB_EMULATE_PREPARES=true`) |
+| Laravel 13 + Livewire 4 scaffold; `supabase/buckets.sql` | Done | Laravel 13.48, Livewire 4.4, Tailwind 4, Vite 8; SQL creates private `signs` + `models` buckets |
+| Supabase project created + `buckets.sql` applied | Done (verified 2026-12-19) | `.env` uses pooler; base migrations ran; live `storage.buckets` returns `models` + `signs`, both private |
+| Design tokens, dark/light toggle, layout shell, placeholder landing | Done | `resources/css/app.css`, `resources/views/components/layouts/app.blade.php` (pre-paint theme script, reduced-motion), `home.blade.php`; `HomeTest` asserts toggle/skip link/theme/placeholder |
+| Deploy artifacts (`Dockerfile`, `render.yaml`) | Done | `Dockerfile` `php:8.3-apache` with `$PORT`; `render.yaml` free Docker service, `healthCheckPath: /up`; not built locally (no Docker daemon) |
+| Host decision recorded + staging reachable | **Pending** | Needs host credentials; see actionable A3 |
+
+P0 exit not yet met (external accounts/credentials, not code). Supabase free tier pauses after
+~7 days idle; pilot traffic keeps it warm.
+
+### 6.2 P1 — Model training & comparison
+
+**Scope delivered:** BIM fingerspelling A–Z + numbers 0–10 (37 classes), `Dataset_MSL`
+(`Alphabet_MSL` + `Number_MSL`).
+
+**Pipeline and files**
+
+| Step | Script | Output |
+|---|---|---|
+| Extract landmarks | `python ml/extract.py --workers 6` | `ml/data/landmarks.npz`, `meta.json`, `ml/assets/hand_landmarker.task` |
+| Grouped split | `python ml/prepare.py` | `ml/data/dataset.npz`, `splits.json` |
+| Train + calibrate + ONNX fp32 | `python ml/train.py --model mlp\|cnn --epochs 40` | `ml/artifacts/v1/<model>/model_fp32.onnx`, `model.pt`, `calibration.json`, `train_metrics.json` |
+| int8 quantise | `python ml/quantize.py --model all` | `ml/artifacts/v1/<model>/model_int8.onnx` |
+| Eval / compare / publish | `python ml/eval.py --split test --model all --quant all --publish` | `ml/reports/runs/<split>/*.json`, `comparison_<split>.json/.md`, registry + `storage/app/models/` |
+| Self-checks | `python -m unittest discover -s ml/tests -v` | 7/7 pass |
+| Browser compare | `cd ml/compare && npm install`, `python ml/compare/serve.py` | `http://127.0.0.1:8765/` |
+
+**Data & features**
+- 12,150 input images → **12,047** frames with MediaPipe hand landmarks (99.15%); 103 (0.85%) no
+  detectable hand. MediaPipe HandLandmarker Tasks API, up to 2 hands.
+- 126-dim feature contract: up to 2 hands × 21 landmarks × (x, y, z); per hand subtract wrist,
+  divide by mean wrist→MCP distance (joints 5/9/13/17); hands ordered left-to-right by mean x;
+  missing hand = zeros. Shared by Python (`ml/common.py`) and browser compare (`ml/compare/app.js`).
+- Augmentation: horizontal mirror (negate x + swap hand slots), Gaussian jitter σ=0.02, whole-joint
+  dropout p=0.05, label smoothing 0.05.
+- Split: `Dataset_MSL` has **no signer IDs**; each class looks like one near-continuous capture.
+  Split is **time-block grouped** per class (25-frame blocks, 484 groups, seed 42): 8,347 train /
+  1,850 val / 1,850 test. Adjacent frames never straddle splits, but same signer/session appears
+  in all three.
+- Models: MLP (70,949 params, best epoch 14), 1D-CNN (76,453 params, best epoch 7); fp32 ONNX +
+  static QDQ per-channel int8 ONNX each (4 artifacts).
+- Calibration: temperature scaling on val logits; plain NLL collapsed T to lower bound because val
+  is perfectly separable, so fit uses 2%-smoothed targets. T = 0.9338 (MLP), 0.8416 (1D-CNN);
+  held-out ECE ≤ 0.05 for all four.
+
+**Held-out test results (time-block split, 1,850 frames)**
+
+| Model | Quant | Size | Accuracy | Macro-F1 | ECE cal | ECE raw | p95 (desktop CPU) | int8 ΔF1 | F1 gate | Ship default |
+|---|---|---:|---:|---:|---:|---:|---:|---|---|---|
+| 1D-CNN | fp32 | 314.7 KB | 0.9805 | 0.9802 | 0.0364 | 0.0756 | 0.06 ms | n/a | PASS* | |
+| 1D-CNN | int8 | 100.6 KB | 0.9789 | 0.9786 | 0.0369 | 0.0749 | 0.07 ms | +0.16 pts | PASS* | |
+| MLP | fp32 | 275.3 KB | 0.9892 | 0.9887 | 0.0278 | 0.0405 | 0.02 ms | n/a | PASS* | |
+| MLP | int8 | 79.1 KB | 0.9897 | 0.9893 | 0.0277 | 0.0396 | 0.02 ms | -0.06 pts | PASS* | **YES** |
+
+\* Passes ≥ 0.90 on this time-block split; **not signer-independent**. Validation split: all four
+models macro-F1 1.0000, accuracy 1.0000.
+
+- **Default chosen:** **MLP int8** (`static-mlp-int8-v1`, test macro-F1 0.9893, ECE 0.0277,
+  79.1 KB) — int8 default rule satisfied (F1 drop ≤ 1 pt).
+- **Main error mode:** J↔I (motion letter J looks like I in a static hold). MLP errors essentially
+  only J→I; 1D-CNN also confuses G↔H, P↔J, O↔0.
+- Per-class failures (test): MLP J→I 20/19 of 50 (J F1 0.750/0.765, I 0.833/0.840; other 35
+  classes 1.0). 1D-CNN fp32 J→I 17, G→H 13, P→J 4, O→0 2; int8 P→J 6, O→0 3. int8/fp32 top-1
+  agreement ≥ 0.97 for both models (asserted in `ml/tests/test_pipeline.py`).
+- **Gates vs plan §4.6:** ECE ≤ 0.05 passes; static macro-F1 on held-out **signers** not verified
+  (missing signer IDs); p95 ≤ 150 ms mid-Android not verified; rejection ≤ 8% / false-accept ≤ 2%
+  not measured (no rejection path).
+- **Compare page:** verified in desktop Chromium: `ready · 4/4 models loaded`; samples `5` and `J`
+  predicted correctly; CNN less confident on J (62–63%) than MLP (96.5%). Webcam/upload paths not
+  manually exercised.
+- **Registry & storage:** `ml/artifacts/registry.json` + `storage/app/models/registry.json` and
+  `storage/app/models/v1/<model>/model_<quant>.onnx`, `calibration.json`; SHA-256 checked by tests.
+  Laravel `model_registry` DB table is P2 (seeded).
+- **Reference use:** used `signlandmarks` repo's MediaPipe HandLandmarker Tasks API pattern and
+  `hand_landmarker.task`; did not reuse its 64-dim handedness feature. SignDETR not used.
+- **Blocked:** GRU+CTC phrase model (only isolated frames/no gloss alignments) → v1.5 candidate;
+  signer-aware split blocked on missing metadata. See §4C/D.
+
+### 6.3 P2 — DB & CRUD
+
+**Decisions**
+- Auth: `laravel/fortify` (generated 2FA/passkey features/migrations trimmed). Registration allows
+  `student`/`teacher` only; `admin` from env bootstrap; `parent` via Telegram linking (P3).
+- Sign seed scope: only model-covered signs (A–Z + 0–10, 37); L1 modules only; no placeholder daily
+  words/L2 modules.
+- UI depth: minimal functional CRUD screens (plain accessible tables/forms, design tokens reused);
+  full interface is P4.
+- DB target: migrations + seed applied to Supabase (approved), not just local SQLite.
+
+**Schema (all plan §7 tables; 8 grouped migrations applied to Supabase batch 2)**
+
+| Migration | Tables / change |
+|---|---|
+| `2026_12_19_090000_add_role_and_profile_fields_to_users_table` | alter `users`: `role`, `phone`, `deleted_at` |
+| `2026_12_19_090100_create_profile_tables` | `student_profiles`, `teacher_profiles`, `guardian_profiles`, `guardian_links` |
+| `2026_12_19_090200_create_signs_and_model_registry_tables` | `signs`, `sign_assets`, `model_registry` |
+| `2026_12_19_090300_create_classes_tables` | `classes` (model `ClassRoom`), `class_members`, `invites` |
+| `2026_12_19_090400_create_modules_tables` | `modules`, `module_items`, `module_assignments`, `assessments` |
+| `2026_12_19_090500_create_learning_tables` | `attempts`, `attempt_frames`, `srs_cards`, `srs_reviews`, `milestones`, `checkins` |
+| `2026_12_19_090600_create_communication_tables` | `announcements`, `threads`, `messages`, `feedback`, `telegram_accounts`, `telegram_sessions`, `notifications` |
+| `2026_12_19_090700_create_audit_logs_table` | `audit_logs` |
+
+Schema rules honored:
+- `model_version` on `attempts` and `attempt_frames` (model-scored rows).
+- `attempt_frames` has `created_at` only, indexed, comment noting 30-day purge (job lands P5).
+- Pivot tables (`class_members`, `module_items`, `module_assignments`) carry an **`id` primary key**
+  because audit/soft-delete design needs a single identifier.
+- `audit_logs` has no `updated_at`; model blocks updates/deletes (`LogicException`).
+
+**Roles & policies** (`App\Enums\Role`: student, teacher, parent, admin)
+
+| Policy / Gate | Summary |
+|---|---|
+| `ClassRoomPolicy` | Verified teacher + admin create; owner/admin update/delete; student views only member classes; index teacher/admin |
+| `ModulePolicy` | Verified teacher + admin create; creator (verified)/admin update/delete; students see published only; index teacher/admin |
+| `ModuleAssignmentPolicy` | Verified teacher + admin create; assigner/class owner (verified)/admin update/delete; assigned student or class member view |
+| `AnnouncementPolicy` | Class owner (verified)/admin create/update/delete; class members + owner + admin view |
+| `FeedbackPolicy` | Student/teacher/parent create; author/module-owner teacher/parent-feedback child's class teacher/admin view; resolver rules; P3 added parent-feedback scoping by `feedback.student_id` |
+| `SignPolicy` | Read all; admin-only write |
+| Gate `manage-users` | Admin only (teacher verification screen) |
+
+Admin allowed everything; unverified teacher can sign in and browse `/teach/*` but every
+create/update/delete is blocked by policy (`TeacherProfile::verified_at`).
+
+**CRUD UI (Livewire 4 class components)**
+
+| Route | Component | Capability |
+|---|---|---|
+| `/dashboard` | `Student\Dashboard` | Student: assigned modules, published library, submit/delete own feedback; teacher/admin shortcuts |
+| `/learn/modules/{module}` | `Learn\ModuleShow` | Published module + sign list (placeholder until P4 player) |
+| `/teach/classes` | `Teach\ClassIndex` | List/create/edit/soft-delete classes |
+| `/teach/classes/{class}` | `Teach\ClassShow` | Add/remove member by email, create/revoke invite codes; P3 adds parent link-code generation |
+| `/teach/modules` | `Teach\ModuleIndex` | List/create/soft-delete modules |
+| `/teach/modules/{module}/edit` | `Teach\ModuleEdit` | Edit details + add/remove signs from library |
+| `/teach/assignments` | `Teach\AssignmentIndex` | Assign module to own class (due date, threshold, required model version), delete |
+| `/teach/announcements` | `Teach\AnnouncementIndex` | List/create/edit/publish toggle/soft-delete announcements |
+| `/teach/feedback` | `Teach\FeedbackIndex` | Instructor inbox scoped to own modules + P3 parent feedback; reply/resolve/reopen; admin delete |
+| `/admin/teachers` | `Admin\Teachers` | Admin verify/revoke teacher verification |
+
+Auth pages: `resources/views/auth/{login,register,forgot-password,reset-password}.blade.php`
+(Fortify names `login`, `login.store`, `logout`, `register`, `register.store`,
+`password.request`, `password.email`, `password.reset`, `password.update`). Nav in layout shows
+role links + logout. CSS helpers `.label`, `.input`, `.btn-danger`, `.table`.
+
+**Audit logging & soft deletes**
+- `Auditable` trait writes `audit_logs` on `created`, `updated`, `deleted`, `restored`; top-level
+  attribute diff in `old`/`new` JSON, actor `user_id`, `ip`; strips `password`/`remember_token`.
+  Console/seed operations have `user_id = null`; `DatabaseSeeder` uses `WithoutModelEvents` (no
+  audit rows).
+- Applied to `User`, `StudentProfile`, `TeacherProfile`, `GuardianProfile`, `GuardianLink`,
+  `ClassRoom`, `ClassMember`, `Invite`, `Sign`, `SignAsset`, `ModelRegistry`, `Module`,
+  `ModuleAssignment`, `Announcement`, `Thread`, `Message`, `Feedback`. Not on high-volume/derived
+  `ModuleItem`, `Attempt*`, `Srs*`, `Milestone`, `Checkin`, `Telegram*`.
+- Soft deletes on `User`, `ClassRoom`, `Module`, `ModuleAssignment`, `Announcement`, `Thread`,
+  `Message`, `Feedback`, `Sign`, `Attempt`.
+
+**Seeders**
+- `SignSeeder`: 37 signs — A–Z (`alphabet`, `model_class = code`) + 0–10 (`number`), L1, active.
+- `ModuleSeeder`: `l1-fingerspelling-az` (26 items, A→Z) and `l1-numbers-0-10` (11 items), both L1
+  published, unlock threshold 80; idempotent (`updateOrCreate` + replace items).
+- `ModelRegistrySeeder`: imports `storage/app/models/registry.json` (4 entries; default
+  `static-mlp-int8-v1` with SHA-256, size, temperature, metrics, `published_at`).
+- Admin bootstrap: `DatabaseSeeder` creates admin only when `ADMIN_EMAIL` + `ADMIN_PASSWORD` set;
+  local `.env` has them and `admin@jarisign.dev` exists on Supabase (password only in local `.env`).
+
+**Verification at P2 close**
+- `php artisan test`: 36 tests / 201 assertions pass (SQLite `:memory:`): `AuthTest` 6, `PolicyTest`
+  10, `CrudTest` 12, `AuditAndSeederTest` 5, pre-existing `HomeTest` + `ExampleTest`.
+- Pint clean, `npm run build` green.
+- Live Supabase: `migrate --force` batch 2; `db:seed --force`; counts: 37 signs, 2 modules, 37
+  module_items, 4 model_registry, 1 admin.
+- Not manually clicked in browser; UI flows covered by Livewire tests only.
+
+**Deferred / caveats (status at merge)**
+- **L2 modules not seeded** — daily-word signs (~100) need model coverage + sign assets; no
+  placeholder modules. Open as §4D1.
+- Sanctum not installed at P2 — **resolved in P3**.
+- `ClassRoom` model name instead of `Class` (PHP reserved word); table is `classes`.
+- Secret in local `.env`: rotate admin password (§4A1); config caching hides `env()` in seeders —
+  seed before config cache or pass env explicitly.
+- `ClassRoom`/`Module` unique code/slug generation loops with `withTrashed()`; `users.email`
+  unique constraint doesn't ignore soft-deleted users (re-registration after soft delete fails) —
+  acceptable for now, revisit in P5 PDPA delete flow (§4F7).
+- Threads/messages remain schema + models/policies only (no UI); assessments/attempts/SRS/Telegram
+  have APIs/UI from P3 (P4 is the full interface); guardian profiles/links are now used by P3
+  Telegram linking.
+
+### 6.4 P3 — API & integration
+
+**Status summary**
+
+| Item | Status | Evidence |
+|---|---|---|
+| Attempts/SRS/metrics endpoints + validation | Done | `routes/api.php`, `Api\AttemptController`, `Api\SrsController`, `Api\MetricsController`, `StoreAttemptRequest`, `AttemptService`, `SrsScheduler` |
+| ORT-web client wrapper | Done (Node-tested, not yet wired into UI) | `resources/js/infer/{features,ort-client}.js`, `tests/js/ort-client.test.mjs` (7 tests), `onnxruntime-web` installed |
+| Wasmer Rust sidecar | Done locally; deploy pending credentials | `sidecar/` (axum + ort), `/health`, `/infer/static`, `/infer/sequence`, bearer auth; `cargo test` 5/5, release build green |
+| Telegram bot | Done offline with fakes; live pending credentials | `TelegramWebhookController`, `TelegramClient`, `TelegramBot`; onboarding, pull commands, parent feedback → teacher inbox, teacher reply → Telegram push |
+| Notifications (in-app + Telegram) + signed asset URLs | Done | `FeedbackReplied` database notification, `/notifications` Livewire page, signed `assets.show` / `models.file` routes |
+| Migrations on live Supabase | Done (approved) | `personal_access_tokens`, feedback reply columns, `guardian_link_codes`, `feedback.student_id` migrated (batches 3–4); seed counts preserved |
+| **Exit: attempt → score → SRS update → metric visible** | **Met** | `ApiTest::test_attempt_endpoint_scores_srs_and_exposes_metrics_end_to_end` + full suite |
+
+**Decisions taken**
+- **Offline-first P3:** no Telegram, Wasmer, Supabase Storage or S3 credentials exist yet, so
+  external calls are faked in tests and config keys are placeholders in `.env.example`.
+- **Parent linking flow (user decision):** Telegram `/start` → share contact (phone saved) → enter
+  teacher-issued one-time code (`/link CODE` or bare code). Valid unused/unexpired
+  `guardian_link_codes` row creates/reuses the `parent` user (synthetic `tg_<chatId>@telegram.local`),
+  guardian profile/link to the child, verified `telegram_accounts` row. Already-linked parents can
+  `/link CODE` to add another child (needed for `/children` + `/switch`).
+- **SRS:** FSRS-lite four grades (`again`, `hard`, `good`, `easy`); new-card stability 0.4–4.5
+  days, subsequent stability multiplied by grade, `again` due in 10 minutes, others after
+  ceil(interval) days. Attempt responses auto-review each unique sign once (`good` if all responses
+  for that sign correct, else `again`).
+- **Attempt scoring is server-authoritative:** expected class is `sign.model_class ?? sign.code`;
+  `predicted` compared case-insensitively; client `score` ignored. Threshold precedence:
+  `assessment.pass_threshold` (if supplied) → student/class `module_assignments.unlock_threshold`
+  (student-specific preferred) → `modules.unlock_threshold` (DB default 80). Students may only
+  attempt modules they can view (published; hidden 403); every response sign must belong to the
+  module.
+- **Parent feedback routing:** `feedback.student_id` records which child a Telegram parent message
+  is about; only teachers of a class that child belongs to can view/reply. One reply column per
+  feedback (`reply`, `replied_by`, `replied_at`) rather than an unbounded thread; replying sets
+  status `resolved`, sends database notification to parent and pushes reply via Telegram.
+- **Signed assets:** `/api/signs` asset URLs and `/api/models` model URLs are app-signed
+  `URL::temporarySignedRoute` URLs (15-minute expiry). `assets.show` / `models.file` require valid
+  signature; local disk streams `response()->file`; non-local disks redirect to a 2-minute
+  temporary disk URL (`Storage::temporaryUrl`). Sign asset disk from `sign_assets.disk`; models use
+  `models` disk (`MODELS_DISK_DRIVER=local|s3`, bucket `MODELS_BUCKET`, default `models`).
+- **Inference proxy:** `POST /api/infer/static` (Sanctum) forwards 126-dim feature vector to Rust
+  sidecar with `INFER_SIDECAR_TOKEN` (`services.infer`), pinning `model_key` to request value or
+  registry default; upstream failure → 502, unreachable → 503. `/api/infer/sequence` returns 501
+  (v1.5). Sidecar enforces same bearer token; `/health` public.
+- **Telegram webhook:** `POST /webhooks/telegram/{secret}` (CSRF excluded). Missing/blank
+  configured secret or mismatched path returns 404 (fail closed). Updates deduplicated by
+  `update_id` with `Cache::add('telegram:update:'.$id, true, 3600)` so Telegram retries do not
+  double-send. Blank bot token makes `TelegramClient` log and skip sends.
+- **Inference sidecar stack:** Rust `axum` + `ort` 2.0.0-rc.15 (`load-dynamic`, `api-31`). Local
+  Python `onnxruntime` 1.32 DLL loaded via `ORT_DYLIB_PATH`; system32 has incompatible 1.17.
+  Models loaded and warmed at startup from `MODELS_DIR/registry.json`; startup fails if
+  `SIDECAR_TOKEN` blank or registry/models can't load.
+
+**Schema added**
+
+| Migration | Change |
+|---|---|
+| `2026_12_19_090800_create_personal_access_tokens_table.php` | Sanctum `personal_access_tokens` (API bearer tokens) |
+| `2026_12_19_090900_add_p3_tables_and_columns.php` | `feedback.reply`, `replied_by`, `replied_at`; `guardian_link_codes` (`student_id`, unique `code`, `created_by`, `expires_at`, `used_at`) |
+| `2026_12_19_091000_add_student_id_to_feedback_table.php` | `feedback.student_id` nullable FK + index (per-child parent feedback routing) |
+
+Models added/updated: `GuardianLinkCode`, `Feedback` (reply/student fields + relations), `User`
+(`HasApiTokens`, `telegramAccount`), `FeedbackReplied` notification.
+
+**API routes**
+
+| Method | Route | Auth | Handler |
+|---|---|---|---|
+| GET | `/api/signs` | public | `Api\SignController@index` (filters `category`, `level`, `q`; signed asset URLs) |
+| GET | `/api/models` | public | `Api\ModelController@index` (registry + classes + signed model URLs) |
+| GET | `/api/attempts` | Sanctum | own attempts |
+| POST | `/api/attempts` | Sanctum + student/admin | record attempt → frames → score → SRS |
+| GET | `/api/attempts/{attempt}` | Sanctum | own or admin; includes frames |
+| POST | `/api/srs/review` | Sanctum | manual grade `again\|hard\|good\|easy` |
+| GET | `/api/srs/due` | Sanctum | due cards with sign |
+| GET | `/api/metrics/me` | Sanctum | attempts count/avg/best/passed, latest attempt, SRS card/due counts |
+| POST | `/api/infer/static` | Sanctum | proxy to sidecar `/infer/static` |
+| POST | `/api/infer/sequence` | Sanctum | 501 v1.5 stub |
+| GET | `/assets/signs/{signAsset}` | signed URL | stream/redirect sign asset |
+| GET | `/models/{modelRegistry}/file` | signed URL | stream/redirect model artifact |
+| POST | `/webhooks/telegram/{secret}` | path secret | Telegram update handler |
+
+Test note: Sanctum's `RequestGuard` caches its user across requests in Laravel feature tests;
+`ApiTest` calls `$this->app['auth']->forgetGuards()` when switching bearer tokens. Normal
+PHP-FPM requests are unaffected.
+
+**Client wrapper (ORT Web)** — [resources/js/infer/ort-client.js](resources/js/infer/ort-client.js)
+- `load(entry?)`: fetches `/api/models` if no registry/entry, selects pinned or default model,
+  creates WASM session, warms up with zero 126-vector; returns `{key, sha256, size_bytes, warmup_ms, mode}`.
+- `predict(handLandmarks)` / `predictFeatures(Float32Array(126))`: local ORT Web inference with
+  temperature-scaled softmax and top-3; client error clears session and falls back to
+  `POST /api/infer/static` with same pinned/default model key.
+- Version pin: `pinnedModelKey` refuses any other registry entry (no silent substitution); missing
+  key throws. `useServer(true)` forces server mode; `detectStaticCapabilities()` recommends server
+  when `WebAssembly` absent.
+- `features.js`: 126-dim normalization matching `ml/common.py` and sidecar (2 hands × 21 × xyz,
+  wrist origin, mean wrist→MCP scale, leftmost hand first, missing hand zeros).
+- `onnxruntime-web` added to `package.json`; covered by Node tests only, not yet imported by a P4
+  component.
+
+**Rust sidecar** — [sidecar/src/main.rs](sidecar/src/main.rs)
+- `GET /health` → `{status:"ok", models:[...]}` (public).
+- `POST /infer/static` → requires `Authorization: Bearer $SIDECAR_TOKEN`; validates 126 finite
+  floats, optional `model_key` must be registered static model; returns
+  `{model_key, top:{label,p}, top3, latency_ms}` with temperature softmax.
+- `POST /infer/sequence` → authenticated 501 stub.
+- Local verification: `cargo test` 5/5 (health, auth, validation, default + pinned inference
+  against real `storage/app/models` artifacts, sequence stub); `cargo build --release` green.
+- `sidecar/README.md` documents env vars (`ORT_DYLIB_PATH`, `SIDECAR_TOKEN`, `MODELS_DIR`,
+  `SIDECAR_BIND`).
+
+**Telegram & notifications UI**
+- `/teach/classes/{class}` (`ClassShow`): teachers/admins can generate a parent link code per
+  member; active unused/unexpired codes shown (`Parent code: XXXXXXXX`), 8 chars, 7-day expiry.
+- `/teach/feedback` (`FeedbackIndex`): lists own-module feedback plus parent feedback about linked
+  students in the teacher's classes; reply textarea (max 2000, non-empty) saves reply, resolves,
+  notifies parent in-app (`FeedbackReplied`) and pushes via Telegram.
+- `/notifications` (`Notifications\Index`): latest 50 notifications, mark one/all read; nav link
+  shows unread count. Auth required.
+- Bot commands: `/start`, `/help`, `/children`, `/switch <name>`, `/link <code>`, `/progress`,
+  `/attendance`, `/schedule`, `/report [week|month]` (text summary), `/feedback [child] <message>`.
+
+**Verification performed**
+- `php artisan test`: **51 tests, 469 assertions** (SQLite `:memory:`):
+  - P0–P2: 36 tests / 201 assertions.
+  - `ApiTest` (5): attempt → score → SRS → metrics end-to-end, frames ownership, assessment
+    threshold, validation/401/403/unpublished module, SRS review/due, infer proxy (auth header/
+    model key/default/422/502/503/501), no-default 503.
+  - `AssetsTest` (3): signed sign asset URLs (serve/unsigned/tampered/expired/missing), sign
+    filters, signed model URLs + 37 classes (serve/unsigned/expired/missing).
+  - `TelegramTest` (5): webhook secret fail-closed + duplicate update, contact-share + link-code
+    onboarding, expired/reused/unverified-code rejection, multi-child linking + pull commands +
+    feedback creation, teacher inbox isolation (same-parent different-teacher child) + reply push +
+    database notification.
+  - `NotificationsAndLinkCodeTest` (2): class page parent link code (+ forbidden other/unverified
+    teacher), notifications list/read/ownership scoping and nav unread count.
+- `npm run test:js`: **7 pass** (normalize, softmax, load/warmup/infer, pin enforcement,
+  client-error fallback, forced server/default resolution, capability detection).
+- `npm run build`: green (Vite 8.4.4; fontaine optional warning only).
+- `vendor/bin/pint --test`: clean.
+- Rust: `cargo test` 5/5, `cargo build --release` green (requires ONNX Runtime ≥1.31 + MinGW gcc on
+  PATH as in §5.3).
+- Live Supabase: `migrate --force` batches 3–4; verified `personal_access_tokens`,
+  `guardian_link_codes`, `feedback.reply`/`replied_by`/`replied_at`/`student_id` exist; counts 37
+  signs / 4 model_registry preserved.
+
+**Deferred / caveats**
+- **Live Telegram untested:** token/secret blank in local `.env`; webhook registration, real sends,
+  and Telegram API error behavior covered only by `Http::fake` tests → §4B1.
+- **Live Supabase Storage / S3 redirect branch untested:** `FILESYSTEM_DISK=local`, keys blank;
+  signed route streaming tested on local/fake disks; non-local `temporaryUrl` redirect needs bucket
+  credentials + `MODELS_DISK_DRIVER=s3` → §4B2. `sign_assets` rows/seeding absent, so `/api/signs`
+  returns `assets: []` for seeded signs until assets exist → §4B3.
+- **Wasmer deploy pending:** sidecar compiled/tested natively and not deployed (no
+  credentials/account); needs ONNX Runtime 1.31+ + shared token env → §4B4.
+- **Text-only Telegram summaries:** `/progress` and `/report` do not generate image/PDF summaries
+  or charts (plan mentions summary image/PDF) → §4E8.
+- **Single reply per feedback** rather than threaded messages (`threads`/`messages` remain unused).
+- **Attempts don't store/verify frames or client inference:** `attempt_frames` are stored from
+  submitted responses (retention purge P5); ORT wrapper tested in Node but not wired into student
+  UI (P4); no rate limiting on attempts/webhook (P5).
+- **Other P2 caveats still apply:** L2 modules/daily-word signs not seeded; L1-only model coverage;
+  admin password in local `.env` unrotated; `admin@jarisign.dev` exists on Supabase.
+
+---
+
+## 7. Known risks / cross-phase caveats
+
+- **Model claims:** all high F1 scores are on a time-block split with the same signer in every
+  split; they are an upper bound, not proof of the §4.6 signer-independent gate. J/Z motion signs
+  are a known static-model weakness (J→I).
+- **Live integration gap:** Telegram, S3/Storage signed redirects, Wasmer deployment, and Docker
+  build are verified only by fakes/local/native builds; closing §4A3/B1–B5 requires external
+  credentials and a public HTTPS host.
+- **Data/content gap:** L2 daily words and sign assets don't exist yet; `/api/signs` has no media
+  rows, and `/infer/sequence` is a 501 stub until v1.5 data/model exists.
+- **Security/housekeeping:** rotate local admin password, commit P3 work, add rate limits + PDPA
+  retention/export/delete in P5, and fix soft-deleted email uniqueness.

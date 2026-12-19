@@ -35,4 +35,16 @@ return [
         ],
     ],
 
+    'telegram' => [
+        'bot_token' => env('TELEGRAM_BOT_TOKEN'),
+        'webhook_secret' => env('TELEGRAM_WEBHOOK_SECRET'),
+        'api_base' => env('TELEGRAM_API_BASE', 'https://api.telegram.org'),
+    ],
+
+    'infer' => [
+        'url' => env('INFER_SIDECAR_URL', 'http://127.0.0.1:8090'),
+        'token' => env('INFER_SIDECAR_TOKEN'),
+        'timeout' => (int) env('INFER_SIDECAR_TIMEOUT', 5),
+    ],
+
 ];
