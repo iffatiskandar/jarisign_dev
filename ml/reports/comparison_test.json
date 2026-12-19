@@ -1,0 +1,91 @@
+{
+  "split": "test",
+  "gate": {
+    "macro_f1_min": 0.9,
+    "p95_ms_max": 150.0,
+    "int8_max_f1_drop": 0.01
+  },
+  "rows": [
+    {
+      "model": "cnn",
+      "model_name": "1D-CNN",
+      "quant": "fp32",
+      "size_bytes": 322302,
+      "size_kb": 314.7,
+      "accuracy": 0.9805405405405405,
+      "macro_f1": 0.9801937658416993,
+      "weighted_f1": 0.980193765841699,
+      "ece": 0.03640010009376818,
+      "ece_uncalibrated": 0.07557648183260954,
+      "p50_ms": 0.0540999899385497,
+      "p95_ms": 0.06400499332812615,
+      "f1_drop_vs_fp32": null,
+      "int8_default_eligible": null,
+      "gate_f1": true,
+      "gate_p95": true,
+      "recommended_default": false
+    },
+    {
+      "model": "cnn",
+      "model_name": "1D-CNN",
+      "quant": "int8",
+      "size_bytes": 103023,
+      "size_kb": 100.6,
+      "accuracy": 0.9789189189189189,
+      "macro_f1": 0.978592446415864,
+      "weighted_f1": 0.978592446415864,
+      "ece": 0.03691176017185864,
+      "ece_uncalibrated": 0.0749348523988462,
+      "p50_ms": 0.060699996538460255,
+      "p95_ms": 0.06802000862080604,
+      "f1_drop_vs_fp32": 0.0016013194258353014,
+      "int8_default_eligible": true,
+      "gate_f1": true,
+      "gate_p95": true,
+      "recommended_default": false
+    },
+    {
+      "model": "mlp",
+      "model_name": "MLP",
+      "quant": "fp32",
+      "size_bytes": 281936,
+      "size_kb": 275.3,
+      "accuracy": 0.9891891891891892,
+      "macro_f1": 0.9887387387387389,
+      "weighted_f1": 0.9887387387387387,
+      "ece": 0.027762490551212833,
+      "ece_uncalibrated": 0.04047843016867878,
+      "p50_ms": 0.017599995771888644,
+      "p95_ms": 0.019499989139148965,
+      "f1_drop_vs_fp32": null,
+      "int8_default_eligible": null,
+      "gate_f1": true,
+      "gate_p95": true,
+      "recommended_default": false
+    },
+    {
+      "model": "mlp",
+      "model_name": "MLP",
+      "quant": "int8",
+      "size_bytes": 80962,
+      "size_kb": 79.1,
+      "accuracy": 0.9897297297297297,
+      "macro_f1": 0.9893450873843032,
+      "weighted_f1": 0.989345087384303,
+      "ece": 0.027738109040283107,
+      "ece_uncalibrated": 0.03964882377172989,
+      "p50_ms": 0.02099999983329326,
+      "p95_ms": 0.02350500362808816,
+      "f1_drop_vs_fp32": -0.000606348645564303,
+      "int8_default_eligible": true,
+      "gate_f1": true,
+      "gate_p95": true,
+      "recommended_default": true
+    }
+  ],
+  "recommended_default": {
+    "model": "mlp",
+    "quant": "int8",
+    "macro_f1": 0.9893450873843032
+  }
+}

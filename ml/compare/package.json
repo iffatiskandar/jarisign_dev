@@ -1,0 +1,10 @@
+{
+  "name": "jarisign-model-compare",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Local model/quantisation comparison page for JariSign Phase 1 static models",
+  "dependencies": {
+    "onnxruntime-web": "1.31.1",
+    "@mediapipe/tasks-vision": "1.4.0"
+  }
+}

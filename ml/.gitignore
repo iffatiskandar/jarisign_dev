@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+*.log
+data/
+compare/node_modules/
+compare/server*.log
+compare/package-lock.json

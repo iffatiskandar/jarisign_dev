@@ -27,15 +27,39 @@
     <a href="#main" class="skip-link">Skip to content</a>
 
     <header class="border-b border-line">
-        <div class="mx-auto flex w-full max-w-6xl items-center justify-between gap-4 px-4 py-4 sm:px-6">
+        <div class="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-4 px-4 py-4 sm:px-6">
             <a href="{{ route('home') }}" class="font-mono text-sm font-medium tracking-wider text-ink">
                 BIM<span class="text-accent" aria-hidden="true">·</span>CONSTELLATION
             </a>
 
-            <button type="button" class="btn btn-ghost" data-theme-toggle aria-label="Switch to light theme">
-                <span class="theme-glyph mr-2" aria-hidden="true"></span>
-                <span data-theme-label>Light</span>
-            </button>
+            <nav aria-label="Main" class="flex flex-wrap items-center gap-3 text-sm">
+                @auth
+                    <a href="{{ route('dashboard') }}" class="hover:underline">Dashboard</a>
+                    @if (auth()->user()->role === \App\Enums\Role::Teacher || auth()->user()->isAdmin())
+                        <a href="{{ route('teach.classes') }}" class="hover:underline">Classes</a>
+                        <a href="{{ route('teach.modules') }}" class="hover:underline">Modules</a>
+                        <a href="{{ route('teach.assignments') }}" class="hover:underline">Assignments</a>
+                        <a href="{{ route('teach.announcements') }}" class="hover:underline">Announcements</a>
+                        <a href="{{ route('teach.feedback') }}" class="hover:underline">Feedback</a>
+                    @endif
+                    @if (auth()->user()->isAdmin())
+                        <a href="{{ route('admin.teachers') }}" class="hover:underline">Teachers</a>
+                    @endif
+                    <span class="text-muted">{{ auth()->user()->name }} ({{ auth()->user()->role->value }})</span>
+                    <form method="POST" action="{{ route('logout') }}">
+                        @csrf
+                        <button type="submit" class="btn btn-ghost">Log out</button>
+                    </form>
+                @else
+                    <a href="{{ route('login') }}" class="hover:underline">Log in</a>
+                    <a href="{{ route('register') }}" class="btn btn-primary">Register</a>
+                @endauth
+
+                <button type="button" class="btn btn-ghost" data-theme-toggle aria-label="Switch to light theme">
+                    <span class="theme-glyph mr-2" aria-hidden="true"></span>
+                    <span data-theme-label>Light</span>
+                </button>
+            </nav>
         </div>
     </header>
 

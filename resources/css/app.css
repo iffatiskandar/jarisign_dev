@@ -107,6 +107,30 @@
     .horizon-glow {
         background: linear-gradient(to top, transparent, var(--accent) 100%);
     }
+
+    .label {
+        @apply block text-sm font-medium;
+    }
+
+    .input {
+        @apply mt-1 w-full rounded border border-line bg-surface px-3 py-2 text-sm text-ink;
+    }
+
+    .btn-danger {
+        @apply border border-line bg-surface-2 text-ink hover:opacity-80;
+    }
+
+    .table {
+        @apply w-full border-collapse text-left text-sm;
+    }
+
+    .table th {
+        @apply border-b border-line py-2 pr-4 font-mono text-xs font-medium uppercase tracking-wider text-muted;
+    }
+
+    .table td {
+        @apply border-b border-line py-2 pr-4 align-top;
+    }
 }
 
 /* Theme toggle glyph: shows the mode you are switching to. */

@@ -1,0 +1,91 @@
+{
+  "split": "val",
+  "gate": {
+    "macro_f1_min": 0.9,
+    "p95_ms_max": 150.0,
+    "int8_max_f1_drop": 0.01
+  },
+  "rows": [
+    {
+      "model": "cnn",
+      "model_name": "1D-CNN",
+      "quant": "fp32",
+      "size_bytes": 322302,
+      "size_kb": 314.7,
+      "accuracy": 1.0,
+      "macro_f1": 1.0,
+      "weighted_f1": 1.0,
+      "ece": 0.04598167161388407,
+      "ece_uncalibrated": 0.0849877954743225,
+      "p50_ms": 0.055900003644637764,
+      "p95_ms": 0.062305008759722114,
+      "f1_drop_vs_fp32": null,
+      "int8_default_eligible": null,
+      "gate_f1": true,
+      "gate_p95": true,
+      "recommended_default": false
+    },
+    {
+      "model": "cnn",
+      "model_name": "1D-CNN",
+      "quant": "int8",
+      "size_bytes": 103023,
+      "size_kb": 100.6,
+      "accuracy": 1.0,
+      "macro_f1": 1.0,
+      "weighted_f1": 1.0,
+      "ece": 0.0456542570983112,
+      "ece_uncalibrated": 0.08440024849866999,
+      "p50_ms": 0.0542499910807237,
+      "p95_ms": 0.06202000658959151,
+      "f1_drop_vs_fp32": 0.0,
+      "int8_default_eligible": true,
+      "gate_f1": true,
+      "gate_p95": true,
+      "recommended_default": false
+    },
+    {
+      "model": "mlp",
+      "model_name": "MLP",
+      "quant": "fp32",
+      "size_bytes": 281936,
+      "size_kb": 275.3,
+      "accuracy": 1.0,
+      "macro_f1": 1.0,
+      "weighted_f1": 1.0,
+      "ece": 0.039613101509533094,
+      "ece_uncalibrated": 0.05198790309065249,
+      "p50_ms": 0.017600003047846258,
+      "p95_ms": 0.018404994625598192,
+      "f1_drop_vs_fp32": null,
+      "int8_default_eligible": null,
+      "gate_f1": true,
+      "gate_p95": true,
+      "recommended_default": false
+    },
+    {
+      "model": "mlp",
+      "model_name": "MLP",
+      "quant": "int8",
+      "size_bytes": 80962,
+      "size_kb": 79.1,
+      "accuracy": 1.0,
+      "macro_f1": 1.0,
+      "weighted_f1": 1.0,
+      "ece": 0.039428029639512537,
+      "ece_uncalibrated": 0.0518426527253646,
+      "p50_ms": 0.016900012269616127,
+      "p95_ms": 0.01819999306462705,
+      "f1_drop_vs_fp32": 0.0,
+      "int8_default_eligible": true,
+      "gate_f1": true,
+      "gate_p95": true,
+      "recommended_default": true
+    }
+  ],
+  "recommended_default": {
+    "model": "mlp",
+    "quant": "int8",
+    "macro_f1": 1.0
+  }
+}

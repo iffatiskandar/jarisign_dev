@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>JariSign — Model &amp; Quantisation Compare (Phase 1)</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header class="top">
+    <div>
+      <p class="eyebrow">JariSign · Phase 1 static models · local debug page</p>
+      <h1>Model &amp; quantisation compare</h1>
+      <p class="sub">BIM fingerspelling A–Z + numbers 0–10 · landmarks → 37 classes · runs fully in this browser (ONNX Runtime Web WASM + MediaPipe HandLandmarker).</p>
+    </div>
+    <div id="runtime-status" class="pill" role="status" aria-live="polite">loading runtime…</div>
+  </header>
+
+  <main>
+    <section class="panel" aria-labelledby="registry-title">
+      <div class="panel-head">
+        <h2 id="registry-title">Held-out test metrics (registry)</h2>
+        <p class="hint">From <code>ml/artifacts/registry.json</code>. Split is time-block grouped per class — not signer-independent (dataset has no signer IDs).</p>
+      </div>
+      <div class="table-wrap">
+        <table id="metrics-table">
+          <thead>
+            <tr>
+              <th>Model</th><th>Quant</th><th>Size</th><th>Accuracy</th><th>Macro-F1</th><th>ECE</th><th>p95 (desktop CPU)</th><th>Default</th>
+            </tr>
+          </thead>
+          <tbody><tr><td colspan="8">loading…</td></tr></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="panel" aria-labelledby="input-title">
+      <div class="panel-head">
+        <h2 id="input-title">Input</h2>
+        <p class="hint">Pick a test-split sample, upload an image, or use the webcam. One frame is classified at a time.</p>
+      </div>
+      <div class="controls">
+        <label class="field">
+          <span>Test sample class</span>
+          <select id="sample-class" aria-label="Sample class"></select>
+        </label>
+        <button id="btn-sample" type="button">Load test sample</button>
+        <label class="field file-field">
+          <span>Or upload image</span>
+          <input id="file-input" type="file" accept="image/*">
+        </label>
+        <button id="btn-webcam" type="button">Start webcam</button>
+        <button id="btn-capture" type="button" disabled>Run on webcam frame</button>
+        <span id="sample-truth" class="pill" aria-live="polite">no input</span>
+      </div>
+      <div class="stage">
+        <div class="preview-wrap">
+          <canvas id="preview" width="640" height="480" aria-label="Input frame with detected hand skeleton"></canvas>
+          <video id="webcam" playsinline muted hidden></video>
+        </div>
+        <div class="selection">
+          <h3>Models to compare</h3>
+          <p class="hint">Toggle any combination of model + quantisation. Sessions are preloaded and warmed up.</p>
+          <div id="model-toggles" class="toggles"></div>
+          <button id="btn-run" type="button" class="primary" disabled>Compare selected models</button>
+          <p id="input-status" class="hint" role="status" aria-live="polite"></p>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel" aria-labelledby="results-title">
+      <div class="panel-head">
+        <h2 id="results-title">Predictions</h2>
+        <p class="hint">Confidence = softmax(logits ÷ temperature) using temperature fitted on the validation split. Latency is measured in this browser after warmup (single inference).</p>
+      </div>
+      <div id="results" class="results" aria-live="polite">
+        <p class="empty">Run a model comparison to see predictions side by side.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <p>Phase 1 comparison harness · models in <code>ml/artifacts/v1/</code> · see <code>p0-p1-progress.md</code>.</p>
+  </footer>
+  <script type="module" src="/app.js"></script>
+</body>
+</html>

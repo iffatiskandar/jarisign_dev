@@ -30,9 +30,11 @@ Laragon: serve with document root `public/`. SQLite file lives at `database/data
 - [x] Design tokens, dark/light toggle (pre-paint, persisted, reduced-motion), layout shell, placeholder landing
 - [x] Deploy artifacts: `Dockerfile` (php:8.3-apache, `$PORT`), `render.yaml`
 - [x] `supabase/buckets.sql` — private `signs` and `models` buckets
-- [ ] Supabase project created + `supabase/buckets.sql` applied *(needs account)*
+- [x] Supabase project created + `supabase/buckets.sql` applied *(verified 2026-12-19: pooler connection, base migrations, private `models` + `signs` buckets; Storage disk wiring is P3)*
 - [ ] Host decision recorded: Cloud Run (card) vs Render keep-warm / Oracle Always Free
 - [ ] Staging deployed and reachable *(needs host credentials)*
+
+**Phase 1 (static fingerspelling A–Z + numbers 0–10, MLP/1D-CNN, fp32/int8 ONNX, eval + compare page)** is delivered under `ml/` (default: MLP int8). Consolidated P0 + P1 progress, results, caveats and testing/evaluation actions: [p0-p1-progress.md](p0-p1-progress.md).
 
 ## Environments
 
@@ -42,11 +44,12 @@ Laragon: serve with document root `public/`. SQLite file lives at `database/data
 | Cache / session / queue | database | database |
 | Secrets | `.env` (gitignored) | host env vars only |
 
-Supabase setup:
+Supabase status (verified 2026-12-19):
 
-1. Create the project, then run `supabase/buckets.sql` in the SQL editor (or via Supabase CLI).
-2. Copy host, user (`postgres.<project-ref>`), password from **Connect → Transaction pooler (6543)**.
-3. Set `APP_KEY`, `APP_URL`, `APP_ENV=production`, `APP_DEBUG=false`, and the `DB_*` vars on the host.
+1. The project exists and `supabase/buckets.sql` has been applied (private `models` + `signs`).
+2. The local `.env` currently points at the Supabase transaction pooler (port 6543); `.env.example` keeps SQLite as the zero-setup default. Base migrations have run on Supabase.
+3. For staging, copy host, user (`postgres.<project-ref>`), password from **Connect → Transaction pooler (6543)** and set `APP_KEY`, `APP_URL`, `APP_ENV=production`, `APP_DEBUG=false`, plus the `DB_*` vars on the host.
+4. Laravel Storage is still the local disk; Supabase Storage (S3-compatible endpoint/keys + signed URLs) is P3 work.
 
 Supabase free pauses projects after ~7 days without DB activity; pilot traffic keeps it warm.
 
