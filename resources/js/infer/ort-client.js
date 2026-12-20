@@ -18,6 +18,8 @@ export class OrtStaticClient {
         classes = null,
         topK = 3,
         wasmPaths = null,
+        serverUrl = null,
+        extraHeaders = {},
         now = () => performance.now(),
     } = {}) {
         if (!ort) throw new Error('OrtStaticClient requires an onnxruntime-web compatible module');
@@ -29,6 +31,8 @@ export class OrtStaticClient {
         this.classes = classes;
         this.topK = topK;
         this.wasmPaths = wasmPaths;
+        this.serverUrl = serverUrl;
+        this.extraHeaders = extraHeaders;
         this.now = now;
 
         this.registry = null;
@@ -47,7 +51,7 @@ export class OrtStaticClient {
     }
 
     headers() {
-        const headers = { Accept: 'application/json' };
+        const headers = { Accept: 'application/json', ...this.extraHeaders };
         if (this.authToken) headers.Authorization = `Bearer ${this.authToken}`;
         return headers;
     }
@@ -155,7 +159,7 @@ export class OrtStaticClient {
     }
 
     async serverFallback(features, modelKey) {
-        const response = await this.fetchImpl(`${this.apiBase}/api/infer/static`, {
+        const response = await this.fetchImpl(this.serverUrl ?? `${this.apiBase}/api/infer/static`, {
             method: 'POST',
             headers: { ...this.headers(), 'Content-Type': 'application/json' },
             body: JSON.stringify({ landmarks: Array.from(features), model_key: modelKey }),

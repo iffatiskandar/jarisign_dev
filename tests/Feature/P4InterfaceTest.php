@@ -1,0 +1,592 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Enums\Role;
+use App\Livewire\Debug\Panel as DebugPanel;
+use App\Livewire\Learn\ModulePlayer;
+use App\Livewire\Learn\SignLibrary;
+use App\Livewire\Messages\Index as MessagesIndex;
+use App\Livewire\Student\Dashboard;
+use App\Livewire\Student\Onboarding;
+use App\Livewire\Teach\ClassMetrics;
+use App\Models\Attempt;
+use App\Models\ClassMember;
+use App\Models\ClassRoom;
+use App\Models\GuardianLink;
+use App\Models\Invite;
+use App\Models\ModelRegistry;
+use App\Models\Module;
+use App\Models\ModuleAssignment;
+use App\Models\Sign;
+use App\Models\SignAsset;
+use App\Models\SrsCard;
+use App\Models\Thread;
+use App\Models\User;
+use App\Services\Attempts\AttemptService;
+use App\Services\Transcript\GlossTranscript;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
+use Livewire\Livewire;
+use Tests\TestCase;
+
+class P4InterfaceTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private function makeSign(string $code = 'A'): Sign
+    {
+        return Sign::create([
+            'code' => $code,
+            'name' => "Letter {$code}",
+            'gloss' => $code,
+            'category' => 'alphabet',
+            'model_class' => $code,
+            'is_active' => true,
+        ]);
+    }
+
+    private function makeModule(User $teacher, array $attributes = []): Module
+    {
+        return Module::create($attributes + [
+            'title' => 'Alphabet',
+            'slug' => 'alphabet',
+            'level' => 'L1',
+            'position' => 1,
+            'is_published' => true,
+            'created_by' => $teacher->id,
+        ]);
+    }
+
+    private function makeModel(string $key = 'static-mlp-int8-v1', bool $default = true): ModelRegistry
+    {
+        return ModelRegistry::create([
+            'key' => $key,
+            'version' => 'v1',
+            'task' => 'static',
+            'vocabulary' => 'fingerspelling_numbers',
+            'model' => 'mlp',
+            'quant' => str_contains($key, 'int8') ? 'int8' : 'fp32',
+            'path' => 'v1/mlp/model_int8.onnx',
+            'sha256' => str_repeat('a', 64),
+            'size_bytes' => 80962,
+            'temperature' => 0.93,
+            'metrics' => ['test' => ['macro_f1' => 0.98]],
+            'is_default' => $default,
+            'published_at' => now(),
+        ]);
+    }
+
+    private function makeClass(User $teacher, string $name = 'Form 1 Bestari'): ClassRoom
+    {
+        return ClassRoom::create([
+            'teacher_id' => $teacher->id,
+            'name' => $name,
+            'code' => ClassRoom::newCode(),
+        ]);
+    }
+
+    public function test_landing_page_shows_final_ascii_hero_and_horizon_band(): void
+    {
+        $this->get('/')
+            ->assertOk()
+            ->assertSee('skeletal hand of god', false)
+            ->assertSee('horizon-band', false)
+            ->assertSee('Start learning')
+            ->assertDontSee('placeholder motif');
+    }
+
+    public function test_student_onboarding_saves_level_guardian_and_consent(): void
+    {
+        $student = User::factory()->student()->create();
+
+        Livewire::actingAs($student)
+            ->test(Onboarding::class)
+            ->assertSet('onboarded', false)
+            ->set('level', 'L2')
+            ->set('guardianName', 'Pn Salma')
+            ->set('guardianPhone', '60123456789')
+            ->set('guardianRelation', 'Mother')
+            ->set('consent', true)
+            ->call('save')
+            ->assertHasNoErrors()
+            ->assertSet('onboarded', true)
+            ->assertSee('Onboarding saved.');
+
+        $profile = $student->studentProfile()->firstOrFail();
+        $this->assertSame('L2', $profile->level);
+        $this->assertNotNull($profile->guardian_consent_at);
+        $this->assertTrue($profile->hasCompletedOnboarding());
+        $this->assertDatabaseHas('guardian_profiles', ['name' => 'Pn Salma', 'phone' => '60123456789']);
+        $this->assertDatabaseCount('guardian_links', 1);
+        $this->assertNotNull(GuardianLink::firstOrFail()->consent_at);
+
+        Livewire::actingAs($student)
+            ->test(Onboarding::class)
+            ->set('guardianName', 'Pn Salma')
+            ->set('guardianPhone', '')
+            ->call('save')
+            ->assertHasErrors('guardianPhone');
+
+        $guardian = User::factory()->teacher()->create();
+        $this->actingAs($guardian)->get(route('learn.onboarding'))->assertForbidden();
+    }
+
+    public function test_dashboard_shows_constellation_map_and_student_joins_class_by_code(): void
+    {
+        $teacher = User::factory()->teacher()->create();
+        $student = User::factory()->student()->create();
+        $first = $this->makeModule($teacher, ['title' => 'Alphabet', 'slug' => 'alphabet', 'position' => 1]);
+        $this->makeModule($teacher, ['title' => 'Numbers', 'slug' => 'numbers', 'position' => 2]);
+        $class = $this->makeClass($teacher);
+        Invite::create([
+            'class_id' => $class->id,
+            'code' => 'INVITE01',
+            'created_by' => $teacher->id,
+            'expires_at' => now()->addDay(),
+        ]);
+
+        $response = $this->actingAs($student)->get(route('dashboard'));
+        $response->assertOk()
+            ->assertSee('Constellation progress map')
+            ->assertSee('Alphabet')
+            ->assertSee('Numbers')
+            ->assertSee('available')
+            ->assertSee('locked')
+            ->assertSee('Finish')
+            ->assertSee(route('learn.onboarding'), false);
+
+        Livewire::actingAs($student)
+            ->test(Dashboard::class)
+            ->set('joinCode', 'invite01')
+            ->call('joinClass')
+            ->assertHasNoErrors()
+            ->assertSee('Joined '.$class->name);
+
+        $this->assertDatabaseHas('class_members', ['class_id' => $class->id, 'student_id' => $student->id]);
+        $this->assertNotNull(Invite::where('code', 'INVITE01')->firstOrFail()->used_at);
+
+        Livewire::actingAs($student)
+            ->test(Dashboard::class)
+            ->set('joinCode', 'NOPE')
+            ->call('joinClass')
+            ->assertHasErrors('joinCode');
+
+        Attempt::create([
+            'user_id' => $student->id,
+            'module_id' => $first->id,
+            'score' => 90,
+            'passed' => true,
+            'status' => 'completed',
+            'model_version' => 'static-mlp-int8-v1',
+            'completed_at' => now(),
+        ]);
+
+        Livewire::actingAs($student)
+            ->test(Dashboard::class)
+            ->assertSee('mastered');
+    }
+
+    public function test_module_player_records_attempt_scores_and_renders_transcript(): void
+    {
+        $teacher = User::factory()->teacher()->create();
+        $student = User::factory()->student()->create();
+        $this->makeModel();
+        $signA = $this->makeSign('A');
+        $signB = $this->makeSign('B');
+        $module = $this->makeModule($teacher);
+        $module->items()->create(['sign_id' => $signA->id, 'position' => 1]);
+        $module->items()->create(['sign_id' => $signB->id, 'position' => 2]);
+
+        $this->actingAs($student)->get(route('learn.modules.play', $module))
+            ->assertOk()
+            ->assertSee('Start practice');
+
+        $component = Livewire::actingAs($student)
+            ->test(ModulePlayer::class, ['module' => $module])
+            ->call('startDrill')
+            ->assertSet('phase', 'drill')
+            ->assertSee('data-capture', false)
+            ->assertSee('data-capture-prompt', false)
+            ->assertSet('modelVersion', 'static-mlp-int8-v1');
+
+        $token = $component->get('token');
+        $component->call('recordCapture', $signA->id, 'A', 0.95, 'stale-token')
+            ->assertSet('index', 0);
+
+        $component->call('recordCapture', $signA->id, 'A', 0.95, $token)
+            ->assertSet('index', 1);
+
+        $nextToken = $component->get('token');
+        $component->call('recordCapture', $signB->id, 'A', 0.6, $nextToken)
+            ->assertSet('phase', 'result')
+            ->assertSet('result.total', 2)
+            ->assertSet('result.correct_count', 1)
+            ->assertSet('result.passed', false)
+            ->assertSee('Gloss transcript')
+            ->assertSee('correct')
+            ->assertSee('miss');
+
+        $attempt = Attempt::with('frames')->firstOrFail();
+        $this->assertSame($student->id, $attempt->user_id);
+        $this->assertSame(50.0, $attempt->score);
+        $this->assertSame('static-mlp-int8-v1', $attempt->model_version);
+        $this->assertCount(2, $attempt->frames);
+        $this->assertSame($signA->id, $attempt->frames[0]->prediction['sign_id']);
+        $this->assertIsInt($attempt->frames[0]->prediction['at']);
+        $this->assertDatabaseCount('srs_cards', 2);
+
+        $lines = app(GlossTranscript::class)->forAttempt($attempt);
+        $this->assertSame('A', $lines[0]['gloss']);
+        $this->assertTrue($lines[0]['correct']);
+        $this->assertFalse($lines[1]['correct']);
+        $this->assertMatchesRegularExpression('/^\d{2}:\d{2}$/', $lines[0]['timestamp']);
+    }
+
+    public function test_module_player_requires_model_registry_and_allows_skip(): void
+    {
+        $teacher = User::factory()->teacher()->create();
+        $student = User::factory()->student()->create();
+        $sign = $this->makeSign('C');
+        $module = $this->makeModule($teacher, ['title' => 'No model', 'slug' => 'no-model']);
+        $module->items()->create(['sign_id' => $sign->id, 'position' => 1]);
+
+        Livewire::actingAs($student)
+            ->test(ModulePlayer::class, ['module' => $module])
+            ->call('startDrill')
+            ->call('skip')
+            ->assertSet('phase', 'drill')
+            ->assertSet('error', fn ($error) => $error !== '');
+
+        $this->assertDatabaseCount('attempts', 0);
+
+        $this->makeModel();
+        Livewire::actingAs($student)
+            ->test(ModulePlayer::class, ['module' => $module])
+            ->call('startDrill')
+            ->call('skip')
+            ->assertSet('phase', 'result')
+            ->assertSet('result.score', 0.0);
+
+        $this->assertSame('-', Attempt::firstOrFail()->frames()->firstOrFail()->prediction['label']);
+    }
+
+    public function test_assignment_pinned_model_is_enforced_in_player(): void
+    {
+        $teacher = User::factory()->teacher()->create();
+        $student = User::factory()->student()->create();
+        $this->makeModel('static-mlp-fp32-v1', false);
+        $this->makeModel('static-mlp-int8-v1', true);
+        $sign = $this->makeSign('A');
+        $module = $this->makeModule($teacher);
+        $module->items()->create(['sign_id' => $sign->id, 'position' => 1]);
+        $class = $this->makeClass($teacher);
+        ClassMember::create(['class_id' => $class->id, 'student_id' => $student->id, 'status' => 'active', 'joined_at' => now()]);
+        ModuleAssignment::create([
+            'module_id' => $module->id,
+            'class_id' => $class->id,
+            'assigned_by' => $teacher->id,
+            'unlock_threshold' => 80,
+            'required_model_version' => 'static-mlp-fp32-v1',
+        ]);
+
+        $component = Livewire::actingAs($student)
+            ->test(ModulePlayer::class, ['module' => $module])
+            ->assertSet('modelVersion', 'static-mlp-fp32-v1')
+            ->call('startDrill')
+            ->assertSee('Pinned to static-mlp-fp32-v1')
+            ->assertSee('static-mlp-int8-v1');
+
+        $component->call('captureModel', 'static-mlp-int8-v1')
+            ->assertSet('modelVersion', 'static-mlp-fp32-v1');
+    }
+
+    public function test_metrics_page_lists_attempts_transcripts_and_due_reviews(): void
+    {
+        $teacher = User::factory()->teacher()->create();
+        $student = User::factory()->student()->create();
+        $sign = $this->makeSign('A');
+        $module = $this->makeModule($teacher);
+        $module->items()->create(['sign_id' => $sign->id, 'position' => 1]);
+
+        $attempt = Attempt::create([
+            'user_id' => $student->id,
+            'module_id' => $module->id,
+            'score' => 88,
+            'passed' => true,
+            'status' => 'completed',
+            'model_version' => 'static-mlp-int8-v1',
+            'started_at' => now()->subMinute(),
+            'completed_at' => now(),
+        ]);
+        $attempt->frames()->create([
+            'frame_index' => 0,
+            'prediction' => ['label' => 'A', 'correct' => true, 'sign_id' => $sign->id, 'at' => 12],
+            'confidence' => 0.97,
+            'model_version' => 'static-mlp-int8-v1',
+            'created_at' => now(),
+        ]);
+        SrsCard::create([
+            'user_id' => $student->id,
+            'sign_id' => $sign->id,
+            'stability' => 1.0,
+            'difficulty' => 4.0,
+            'reps' => 1,
+            'due_at' => now()->subMinute(),
+        ]);
+
+        $this->actingAs($student)->get(route('learn.metrics'))
+            ->assertOk()
+            ->assertSee('88%')
+            ->assertSee('00:12')
+            ->assertSee('Gloss transcript')
+            ->assertSee('Due now');
+
+        $this->actingAs($teacher)->get(route('learn.metrics'))->assertForbidden();
+
+        $lines = app(GlossTranscript::class)->forAttempt($attempt);
+        $this->assertSame('00:12', $lines[0]['timestamp']);
+        $this->assertSame('A', $lines[0]['gloss']);
+        $this->assertSame(0.97, $lines[0]['confidence']);
+    }
+
+    public function test_sign_library_filters_and_renders_diagram_and_media_slots(): void
+    {
+        $sign = $this->makeSign('A');
+        $this->makeSign('B');
+        Sign::create([
+            'code' => '1',
+            'name' => 'Number 1',
+            'gloss' => '1',
+            'category' => 'number',
+            'level' => 'L1',
+            'model_class' => '1',
+            'is_active' => true,
+        ]);
+        SignAsset::create([
+            'sign_id' => $sign->id,
+            'kind' => 'video',
+            'disk' => 'local',
+            'path' => 'signs/A.mp4',
+            'mime' => 'video/mp4',
+            'meta' => ['variant' => 'MSL'],
+        ]);
+
+        $this->get(route('library.index'))
+            ->assertOk()
+            ->assertSee('Sign library')
+            ->assertSee('Letter A')
+            ->assertSee('variant: MSL');
+
+        $this->get(route('library.index'))
+            ->assertOk()
+            ->assertSee('<video', false)
+            ->assertSee('/assets/signs/', false)
+            ->assertSee('No video or skeleton media yet.');
+
+        Livewire::test(SignLibrary::class)
+            ->set('q', 'Letter B')
+            ->assertSee('Letter B')
+            ->assertDontSee('Letter A')
+            ->set('q', '')
+            ->set('category', 'number')
+            ->assertSee('Number 1')
+            ->assertDontSee('Letter B')
+            ->call('clearFilters')
+            ->assertSet('category', '')
+            ->assertSee('Letter A');
+    }
+
+    public function test_teacher_sees_class_metrics_and_exports_csv_and_json(): void
+    {
+        $teacher = User::factory()->teacher()->create();
+        $student = User::factory()->student()->create(['name' => 'Aisyah', 'email' => 'aisyah@example.test']);
+        $otherTeacher = User::factory()->teacher()->create();
+        $this->makeModel();
+        $module = $this->makeModule($teacher, ['title' => 'Alphabet']);
+        $class = $this->makeClass($teacher);
+        ClassMember::create(['class_id' => $class->id, 'student_id' => $student->id, 'status' => 'active', 'joined_at' => now()]);
+        ModuleAssignment::create([
+            'module_id' => $module->id,
+            'class_id' => $class->id,
+            'assigned_by' => $teacher->id,
+            'unlock_threshold' => 80,
+        ]);
+
+        $attempt = Attempt::create([
+            'user_id' => $student->id,
+            'module_id' => $module->id,
+            'score' => 85,
+            'passed' => true,
+            'status' => 'completed',
+            'model_version' => 'static-mlp-int8-v1',
+            'started_at' => now()->subMinute(),
+            'completed_at' => now(),
+        ]);
+        $attempt->frames()->create([
+            'frame_index' => 0,
+            'prediction' => ['label' => 'A', 'correct' => true],
+            'confidence' => 0.9,
+            'model_version' => 'static-mlp-int8-v1',
+            'created_at' => now(),
+        ]);
+
+        $this->actingAs($teacher)->get(route('teach.classes.metrics', $class))
+            ->assertOk()
+            ->assertSee('Aisyah')
+            ->assertSee('85')
+            ->assertSee('Alphabet')
+            ->assertSee('Export CSV')
+            ->assertSee('Export JSON');
+
+        Livewire::actingAs($teacher)
+            ->test(ClassMetrics::class, ['class' => $class])
+            ->assertSee('Session transcript')
+            ->assertSee('correct');
+
+        $csv = $this->actingAs($teacher)->get(route('teach.classes.export', [$class, 'csv']));
+        $csv->assertOk()->assertHeader('content-type', 'text/csv; charset=UTF-8');
+        $this->assertStringContainsString('aisyah@example.test', $csv->streamedContent());
+        $this->assertStringContainsString('Alphabet', $csv->streamedContent());
+
+        $this->actingAs($teacher)->get(route('teach.classes.export', [$class, 'json']))
+            ->assertOk()
+            ->assertJsonPath('class.code', $class->code)
+            ->assertJsonPath('attempts.0.student_email', 'aisyah@example.test')
+            ->assertJsonPath('attempts.0.score', 85);
+
+        $this->actingAs($otherTeacher)->get(route('teach.classes.metrics', $class))->assertForbidden();
+        $this->actingAs($otherTeacher)->get(route('teach.classes.export', [$class, 'csv']))->assertForbidden();
+        $this->actingAs($student)->get(route('teach.classes.metrics', $class))->assertForbidden();
+        $this->actingAs($student)->get(route('teach.classes.export', [$class, 'json']))->assertForbidden();
+        $this->actingAs($teacher)->get(route('teach.classes.export', [$class, 'pdf']))->assertNotFound();
+        auth()->logout();
+        $this->get(route('teach.classes.metrics', $class))->assertRedirect('/login');
+    }
+
+    public function test_debug_panel_is_limited_to_teachers_and_admins(): void
+    {
+        $this->makeModel();
+        $teacher = User::factory()->teacher()->create();
+        $admin = User::factory()->admin()->create();
+        $student = User::factory()->student()->create();
+
+        $this->actingAs($teacher)->get(route('teach.debug'))
+            ->assertOk()
+            ->assertSee('Debug panel')
+            ->assertSee('data-debug="1"', false)
+            ->assertSee('data-capture-topk', false)
+            ->assertSee('data-debug-fps', false)
+            ->assertSee('static-mlp-int8-v1');
+
+        Livewire::actingAs($admin)->test(DebugPanel::class)->assertSee('Top-k predictions');
+        $this->actingAs($student)->get(route('teach.debug'))->assertForbidden();
+    }
+
+    public function test_chat_threads_are_scoped_to_student_creator_and_class_teacher(): void
+    {
+        $teacher = User::factory()->teacher()->create();
+        $otherTeacher = User::factory()->teacher()->create();
+        $student = User::factory()->student()->create();
+        $otherStudent = User::factory()->student()->create();
+        $parent = User::factory()->create(['role' => Role::Parent]);
+        $class = $this->makeClass($teacher);
+        ClassMember::create(['class_id' => $class->id, 'student_id' => $student->id, 'status' => 'active', 'joined_at' => now()]);
+
+        $this->actingAs($parent)->get(route('messages.index'))->assertForbidden();
+
+        Livewire::actingAs($student)
+            ->test(MessagesIndex::class)
+            ->set('newClassId', (string) $class->id)
+            ->set('newSubject', 'How do I sign A?')
+            ->set('newBody', 'I struggle with the thumb position.')
+            ->call('createThread')
+            ->assertHasNoErrors()
+            ->assertSee('How do I sign A?');
+
+        $thread = Thread::with('messages')->firstOrFail();
+        $this->assertSame($student->id, $thread->created_by);
+        $this->assertCount(1, $thread->messages);
+
+        Livewire::actingAs($teacher)
+            ->test(MessagesIndex::class)
+            ->assertSee('How do I sign A?')
+            ->call('openThread', $thread->id)
+            ->assertSee('I struggle with the thumb position.')
+            ->set('replyBody', 'Keep the thumb tucked!')
+            ->call('reply')
+            ->assertHasNoErrors();
+
+        $this->assertDatabaseCount('messages', 2);
+        $this->assertNotNull($thread->messages()->where('sender_id', $student->id)->firstOrFail()->read_at);
+
+        Livewire::actingAs($otherTeacher)
+            ->test(MessagesIndex::class)
+            ->assertDontSee('How do I sign A?')
+            ->call('openThread', $thread->id)
+            ->assertForbidden();
+
+        Livewire::actingAs($otherStudent)
+            ->test(MessagesIndex::class)
+            ->call('openThread', $thread->id)
+            ->assertForbidden();
+
+        Livewire::actingAs($otherStudent)
+            ->test(MessagesIndex::class)
+            ->set('newClassId', (string) $class->id)
+            ->set('newSubject', 'Nope')
+            ->set('newBody', 'Not in this class')
+            ->call('createThread')
+            ->assertForbidden();
+
+        $this->assertDatabaseCount('threads', 1);
+    }
+
+    public function test_web_session_inference_route_forwards_to_sidecar_with_auth(): void
+    {
+        $student = User::factory()->student()->create();
+        $this->makeModel();
+
+        Http::fake([
+            '*' => Http::response([
+                'model_key' => 'static-mlp-int8-v1',
+                'top' => ['label' => 'A', 'p' => 0.93],
+                'top3' => [['label' => 'A', 'p' => 0.93]],
+                'latency_ms' => 3.2,
+            ]),
+        ]);
+
+        $this->post(route('learn.infer'), [
+            'landmarks' => array_fill(0, 126, 0.0),
+            'model_key' => 'static-mlp-int8-v1',
+        ])->assertRedirect('/login');
+
+        $this->actingAs($student)->post(route('learn.infer'), [
+            'landmarks' => array_fill(0, 126, 0.0),
+            'model_key' => 'static-mlp-int8-v1',
+        ])->assertOk()->assertJsonPath('top.label', 'A');
+
+        Http::assertSent(fn ($request) => str_ends_with($request->url(), '/infer/static'));
+    }
+
+    public function test_attempt_service_accepts_optional_frame_timestamps_from_api(): void
+    {
+        $teacher = User::factory()->teacher()->create();
+        $student = User::factory()->student()->create();
+        $this->makeModel();
+        $sign = $this->makeSign('A');
+        $module = $this->makeModule($teacher);
+        $module->items()->create(['sign_id' => $sign->id, 'position' => 1]);
+
+        $result = app(AttemptService::class)->record($student, [
+            'module_id' => $module->id,
+            'model_version' => 'static-mlp-int8-v1',
+            'responses' => [
+                ['sign_id' => $sign->id, 'predicted' => 'A', 'confidence' => 0.9, 'at' => 7],
+            ],
+        ]);
+
+        $this->assertSame(7, $result['attempt']->frames()->firstOrFail()->prediction['at']);
+        $this->assertSame('00:07', app(GlossTranscript::class)->forAttempt($result['attempt'])[0]['timestamp']);
+    }
+}

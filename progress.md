@@ -1,10 +1,10 @@
-# BIM Constellation — Progress (P0–P3, single source of truth)
+# BIM Constellation — Progress (P0–P4, single source of truth)
 
-Last updated: 2026-12-19
+Last updated: 2026-12-20
 Plan: `C:\Users\ahmad\Desktop\2_work\2_degree\jarisign_doc\edu\bim-constellation-plan.md` (§9 phases + §10 risks)
 Repo: `C:\laragon\www\jarisign_dev`
 
-This is the **only progress record** for phases P0–P3. It merges the former
+This is the **only progress record** for phases P0–P4. It merges the former
 `p0-p1-progress.md`, `p2-progress.md` and `p3-progress.md` (deleted; do not recreate separate
 phase files). Update this file at the end of every work session and keep the plan checkboxes in
 sync.
@@ -19,19 +19,21 @@ sync.
 | **P1** Model training & comparison | Static fingerspelling A–Z + numbers 0–10 (MLP + 1D-CNN, fp32/int8), eval harness, registry, browser compare | **Static pipeline delivered**; GRU+CTC phrases blocked (no sequence data); signer-independent gate blocked (no signer IDs) | Partial: time-block split passes F1/ECE; signer-independent gate + mobile latency unverified |
 | **P2** DB & CRUD | Migrations, policies/roles, Livewire CRUD, audit logging, soft deletes, seeders | **Done** — Live Supabase migrated (batch 2) + seeded; L1 modules only | **Met:** full CRUD via UI, policy tests pass (36 tests / 201 assertions at P2 close) |
 | **P3** API & integration | Attempts/SRS/metrics API, ORT-web wrapper, Rust sidecar, Telegram bot, notifications, signed asset URLs | **Done offline** — all credential-dependent live paths pending; feedback routing fix added | **Met:** attempt → score → SRS update → metric visible (tests); PHP 51 tests / 469 assertions, JS 7, Rust 5 |
-| **P4–P6** | Interface & flow, testing & hardening, pilot | **Not started** | See §4E–G and plan §9 |
+| **P4** Interface & flow | Landing art, student flow, teacher metrics/exports, sign library, debug panel, model/mode switcher, gloss transcript | **Done offline (E1–E7)** — live camera/MediaPipe/ORT browser E2E + sign media data pending; E8 deferred | **Met by tests only:** PHP 64 tests / 617 assertions, JS 10; all roles' routes/flows covered without DB edits; real browser camera unverified |
+| **P5–P6** | Testing & hardening, pilot | **Not started** | See §4F–G and plan §9 |
 
-### Verified baseline (2026-12-19)
+### Verified baseline (2026-12-20)
 
-- `php artisan test`: **51 passed, 469 assertions** (SQLite `:memory:`); existing P0–P2 36 tests still included.
+- `php artisan test`: **64 passed, 617 assertions** (SQLite `:memory:`); P0–P3 51 tests still pass + 13
+  new `P4InterfaceTest` cases.
 - `vendor\bin\pint --test`: clean.
-- `npm run test:js`: **7 passed**; `npm run build`: green (only the optional `fontaine` font-fallback warning).
+- `npm run test:js`: **10 passed** (8 ORT + 2 capture); `npm run build`: green (also copies runtime
+  assets into gitignored `public/ort`, `public/mediapipe/wasm`, `public/models`).
 - Rust `cargo test`: **5 passed**; `cargo build --release` green, 0 warnings (~4.3 MB `bim-infer-sidecar.exe`).
-- Live Supabase (project pointed to by local `.env`): migrations applied batches 2, 3, 4; P3 tables
-  `personal_access_tokens`, `guardian_link_codes`, `feedback.reply`/`replied_by`/`replied_at`,
-  `feedback.student_id` verified present; counts: **37 signs, 2 modules, 4 model_registry rows, 1 admin**
+- Live Supabase (project pointed to by local `.env`): migrations applied batches 2, 3, 4; P3/P4 need
+  **no new migrations**; counts: **37 signs, 2 modules, 4 model_registry rows, 1 admin**
   (`admin@jarisign.dev`); private buckets `models` + `signs` exist.
-- Working tree: P3 code, tests and docs are **not yet committed** (last commit `8405fcd p1-p2`).
+- Working tree: P3 + P4 code, tests and docs are **not yet committed** (last commit `1125fd1 p3 + progress update`).
 
 ---
 
@@ -54,18 +56,18 @@ sync.
 | API request validation | [app/Http/Requests/StoreAttemptRequest.php](app/Http/Requests/StoreAttemptRequest.php) |
 | Signed asset controllers | [app/Http/Controllers/Assets/](app/Http/Controllers/Assets/) (`SignAssetController`, `ModelFileController`) |
 | Telegram webhook | [app/Http/Controllers/Telegram/TelegramWebhookController.php](app/Http/Controllers/Telegram/TelegramWebhookController.php) |
-| Services | [app/Services/Attempts/AttemptService.php](app/Services/Attempts/AttemptService.php), [app/Services/Srs/SrsScheduler.php](app/Services/Srs/SrsScheduler.php), [app/Services/Assets/AssetUrl.php](app/Services/Assets/AssetUrl.php), [app/Services/Telegram/TelegramBot.php](app/Services/Telegram/TelegramBot.php), [app/Services/Telegram/TelegramClient.php](app/Services/Telegram/TelegramClient.php) |
+| Services | [app/Services/Attempts/AttemptService.php](app/Services/Attempts/AttemptService.php), [app/Services/Srs/SrsScheduler.php](app/Services/Srs/SrsScheduler.php), [app/Services/Assets/AssetUrl.php](app/Services/Assets/AssetUrl.php), [app/Services/Telegram/TelegramBot.php](app/Services/Telegram/TelegramBot.php), [app/Services/Telegram/TelegramClient.php](app/Services/Telegram/TelegramClient.php), [app/Services/Transcript/GlossTranscript.php](app/Services/Transcript/GlossTranscript.php) |
 | Policies | [app/Policies/](app/Policies/) (6 policies + `manage-users` gate) |
-| Livewire UI | [app/Livewire/](app/Livewire/) + [resources/views/livewire/](resources/views/livewire/); new P3: `Notifications/Index`, `Teach/ClassShow` link codes, `Teach/FeedbackIndex` inbox/reply |
+| Livewire UI | [app/Livewire/](app/Livewire/) + [resources/views/livewire/](resources/views/livewire/); P3: `Notifications/Index`, `Teach/ClassShow` link codes, `Teach/FeedbackIndex` inbox/reply; P4: `Student/Onboarding`, `Student/Metrics`, `Learn/ModulePlayer`, `Learn/SignLibrary`, `Messages/Index`, `Teach/ClassMetrics`, `Debug/Panel`, `Http/Controllers/Teach/ClassExportController` |
 | Notifications | [app/Notifications/FeedbackReplied.php](app/Notifications/FeedbackReplied.php), [app/Models/Feedback.php](app/Models/Feedback.php), [app/Models/GuardianLinkCode.php](app/Models/GuardianLinkCode.php) |
-| ORT-web wrapper | [resources/js/infer/ort-client.js](resources/js/infer/ort-client.js), [resources/js/infer/features.js](resources/js/infer/features.js), [tests/js/ort-client.test.mjs](tests/js/ort-client.test.mjs) |
+| ORT-web wrapper | [resources/js/infer/ort-client.js](resources/js/infer/ort-client.js), [resources/js/infer/features.js](resources/js/infer/features.js), [resources/js/infer/capture.js](resources/js/infer/capture.js) (MediaPipe + ORT camera widget), [resources/views/components/capture-widget.blade.php](resources/views/components/capture-widget.blade.php), [scripts/copy-runtime-assets.mjs](scripts/copy-runtime-assets.mjs), [tests/js/ort-client.test.mjs](tests/js/ort-client.test.mjs), [tests/js/capture.test.mjs](tests/js/capture.test.mjs) |
 | Rust sidecar | [sidecar/src/main.rs](sidecar/src/main.rs), [sidecar/Cargo.toml](sidecar/Cargo.toml), [sidecar/README.md](sidecar/README.md) |
 | Config | [config/services.php](config/services.php) (`telegram`, `infer`), [config/filesystems.php](config/filesystems.php) (`models` disk) |
 | Migrations | [database/migrations/](database/migrations/) — P2 8 grouped files + P3 3 files |
 | Seeders | [database/seeders/](database/seeders/) — `DatabaseSeeder`, `SignSeeder`, `ModuleSeeder`, `ModelRegistrySeeder` |
 | Model pipeline | [ml/README.md](ml/README.md), [ml/artifacts/registry.json](ml/artifacts/registry.json), [ml/reports/](ml/reports/), [ml/compare/](ml/compare/) |
 | Model artifacts | [storage/app/models/registry.json](storage/app/models/registry.json), `storage/app/models/v1/<model>/` (fp32 + int8 ONNX) |
-| Feature tests | [tests/Feature/](tests/Feature/) — `ApiTest`, `AssetsTest`, `TelegramTest`, `NotificationsAndLinkCodeTest`, plus P0–P2 suites |
+| Feature tests | [tests/Feature/](tests/Feature/) — `ApiTest`, `AssetsTest`, `TelegramTest`, `NotificationsAndLinkCodeTest`, `P4InterfaceTest`, plus P0–P2 suites |
 
 ### Routes added in P3
 
@@ -73,6 +75,16 @@ sync.
 - Webhook: `POST /webhooks/telegram/{secret}` (CSRF excluded).
 - Web auth: `GET /notifications` (`notifications.index`).
 - API: see §6.4 route table.
+
+### Routes added in P4
+
+- Public: `GET /library` (`library.index`, `Learn\SignLibrary`).
+- Auth: `GET /messages` (`messages.index`), `GET /learn/onboarding` (`learn.onboarding`),
+  `GET /learn/metrics` (`learn.metrics`), `GET /learn/modules/{module}/play` (`learn.modules.play`),
+  `POST /learn/infer` (`learn.infer`, CSRF, forwards to sidecar like `Api\InferController@static`).
+- Teacher/admin (guarded in component/controller): `GET /teach/classes/{class}/metrics`
+  (`teach.classes.metrics`), `GET /teach/classes/{class}/export/{format}` (`teach.classes.export`,
+  format `csv|json`), `GET /teach/debug` (`teach.debug`).
 
 ### External documentation links
 
@@ -126,6 +138,20 @@ sync.
 - `p0-p1-progress.md`, `p2-progress.md`, `p3-progress.md` merged into this `progress.md` as the
   single source of truth; README + plan status references updated. Next phases/actionables below.
 
+### 2026-12-20 — P4 interface & flow delivered offline (E1–E7)
+- E1–E7 implemented as minimal functional UI, no new DB migrations: final ASCII hand-of-god landing
+  art + horizon/halftone; student onboarding/consent, constellation map, class join, module player
+  with real MediaPipe HandLandmarker + `OrtStaticClient` client/server inference and auto-record,
+  metrics + gloss transcripts, `/messages` chat; teacher class metrics + CSV/JSON exports + debug
+  panel; sign library with filters/ASCII diagram/media slots/variants; model (fp32/int8) + mode
+  (client/server) switcher persisted per session; assignment model pin; timestamped
+  `x-gloss-transcript`; `POST /learn/infer` web-session fallback.
+- Added `@mediapipe/tasks-vision@1.5.0`; `scripts/copy-runtime-assets.mjs` copies ORT wasm,
+  MediaPipe wasm and `hand_landmarker.task` into gitignored `public/` dirs. npm here has
+  `ignore-scripts=true`, so `dev`/`build` invoke the copy explicitly (not lifecycle hooks).
+- Tests: PHP 64 / 617 assertions (`P4InterfaceTest` 13 cases), JS 10, Pint clean, Vite build green.
+- Details, caveats and verification scope: §6.5.
+
 ---
 
 ## 4. Follow-up actionables
@@ -140,8 +166,8 @@ to §3 (date + test/command output).
   admin UI/tinker or re-run database seeding with a new `ADMIN_EMAIL`/`ADMIN_PASSWORD`; note Laravel
   config caching hides `env()` from seeders, so seed before `config:cache` or pass env explicitly.
   *Done when:* old password fails, new one works, `.env`/host secret updated (never committed).
-- [ ] **A2. Review and commit the P3 working tree.** No P3 commit exists yet (last commit
-  `8405fcd p1-p2`). Run `git status --short`, `php artisan test`, `vendor\bin\pint --test`,
+- [ ] **A2. Review and commit the P3 + P4 working tree.** No P3/P4 commit exists yet (last commit
+  `1125fd1 p3 + progress update`). Run `git status --short`, `php artisan test`, `vendor\bin\pint --test`,
   `npm run test:js`, `npm run build`, then commit code + tests + this `progress.md` (and deletion
   of the old progress files). *Done when:* clean commit exists and CI is green.
 - [ ] **A3. Record host decision + deploy staging (closes P0 exit).** Choose Cloud Run (card) vs
@@ -249,24 +275,25 @@ Priority order: C1–C4 affect whether the model can be called shippable.
   implement real `/infer/sequence` (currently authenticated 501 stub).
   *Acceptance:* sequence dataset documented + model registered separately.
 
-### E. P4 — Interface & flow (not started)
+### E. P4 — Interface & flow (E1–E7 done offline; E8 open)
 
-- [ ] **E1. Landing page final art:** ASCII "hand of god" hero (final art), horizon/halftone gradient.
-- [ ] **E2. Student flow:** onboarding (profile + guardian consent), constellation map, module
+- [x] **E1. Landing page final art:** ASCII "hand of god" hero (final art), horizon/halftone gradient.
+- [x] **E2. Student flow:** onboarding (profile + guardian consent), constellation map, module
   player (camera + drill/assessment), metrics view, chat/feedback. Wire `OrtStaticClient` from
   [resources/js/infer/ort-client.js](resources/js/infer/ort-client.js) into the player (currently
   Node-tested only).
-- [ ] **E3. Teacher flow:** class setup/invite (minimal CRUD exists), module builder (exists minimal),
+- [x] **E3. Teacher flow:** class setup/invite (minimal CRUD exists), module builder (exists minimal),
   class metrics, CSV/JSON exports, inbox (P3 parent feedback inbox exists; polish it).
-- [ ] **E4. Sign library:** search/filter (API exists), video + skeleton overlay + ASCII diagram, variants
-  (needs `sign_assets` data — see B3).
-- [ ] **E5. Debug panel (teacher/admin):** top-k, landmarks overlay, fps, latency, model version.
-- [ ] **E6. Model/mode switcher:** fp32/int8, client/server, version pin, per-session; use
+- [x] **E4. Sign library:** search/filter (API exists), video + skeleton overlay + ASCII diagram, variants
+  (needs `sign_assets` data — see B3). *UI slots render when rows exist; no fake assets seeded.*
+- [x] **E5. Debug panel (teacher/admin):** top-k, landmarks overlay, fps, latency, model version.
+- [x] **E6. Model/mode switcher:** fp32/int8, client/server, version pin, per-session; use
   `OrtStaticClient.pinnedModelKey` / `useServer()`.
-- [ ] **E7. Gloss transcript component** with timestamps.
+- [x] **E7. Gloss transcript component** with timestamps.
 - [ ] **E8. Telegram summary polish:** `/progress` and `/report` are text-only; plan asks for summary
   image/PDF. Add render/export when content/pipeline allows.
-- *Exit:* all three roles complete their flow without DB edits.
+- *Exit:* all three roles complete their flow without DB edits. **Met by PHP/Node tests only;
+  live browser + camera E2E and real sign media remain unverified — see §6.5.**
 
 ### F. P5 — Testing & hardening
 
@@ -306,6 +333,8 @@ php artisan test --filter=ApiTest
 vendor\bin\pint --test
 npm run test:js
 npm run build
+# build/dev run scripts/copy-runtime-assets.mjs explicitly (copies ORT wasm, MediaPipe wasm,
+# hand_landmarker.task into gitignored public/ort, public/mediapipe/wasm, public/models)
 ```
 
 ### 5.2 Database / Supabase
@@ -682,8 +711,8 @@ PHP-FPM requests are unaffected.
   when `WebAssembly` absent.
 - `features.js`: 126-dim normalization matching `ml/common.py` and sidecar (2 hands × 21 × xyz,
   wrist origin, mean wrist→MCP scale, leftmost hand first, missing hand zeros).
-- `onnxruntime-web` added to `package.json`; covered by Node tests only, not yet imported by a P4
-  component.
+- `onnxruntime-web` added to `package.json`; covered by Node tests only at P3 close (P4 wired it
+  into `resources/js/infer/capture.js` — see §6.5).
 
 **Rust sidecar** — [sidecar/src/main.rs](sidecar/src/main.rs)
 - `GET /health` → `{status:"ok", models:[...]}` (public).
@@ -742,12 +771,113 @@ PHP-FPM requests are unaffected.
   credentials/account); needs ONNX Runtime 1.31+ + shared token env → §4B4.
 - **Text-only Telegram summaries:** `/progress` and `/report` do not generate image/PDF summaries
   or charts (plan mentions summary image/PDF) → §4E8.
-- **Single reply per feedback** rather than threaded messages (`threads`/`messages` remain unused).
+- **Single reply per feedback** rather than threaded messages (`threads`/`messages` were unused at
+  P3 close; P4 adds `/messages` over them — see §6.5).
 - **Attempts don't store/verify frames or client inference:** `attempt_frames` are stored from
-  submitted responses (retention purge P5); ORT wrapper tested in Node but not wired into student
-  UI (P4); no rate limiting on attempts/webhook (P5).
+  submitted responses (retention purge P5); ORT wrapper was Node-tested only at P3 close (P4 wires
+  it into the player/debug panel — see §6.5; browser E2E still unverified); no rate limiting on
+  attempts/webhook (P5).
 - **Other P2 caveats still apply:** L2 modules/daily-word signs not seeded; L1-only model coverage;
   admin password in local `.env` unrotated; `admin@jarisign.dev` exists on Supabase.
+
+### 6.5 P4 - Interface & flow (E1-E7, offline)
+
+**Delivered UI / flows (no new DB migrations; live Supabase untouched)**
+- **E1 Landing:** `resources/views/home.blade.php` final ASCII hand-of-god hero with
+  `horizon-band` + halftone backdrop; `HomeTest` assertions preserved, new landing test in
+  `P4InterfaceTest`.
+- **E2 Student:** `/learn/onboarding` (`Student\Onboarding`) sets `student_profiles.level` and
+  `baseline.onboarded_at`; optional guardian name/phone/relation creates/updates `guardian_profiles`
+  + `guardian_links`, consent toggles `guardian_consent_at` on profile/link (unchecking clears).
+  Dashboard (`Student\Dashboard`) shows onboarding prompt until done, constellation map
+  (`x-constellation-map`: SVG with role/title/desc + text list states mastered/available/locked,
+  no colour-only state), and "Join a class" by class code or unused/unexpired invite code (creates
+  `class_members`, marks invite used). `/learn/modules/{module}/play` (`Learn\ModulePlayer`) does
+  intro -> drill -> result: camera capture via `<x-capture-widget>` auto-records Livewire
+  `capture-result` events server-side through `AttemptService::record()` (same scoring/SRS as API);
+  `Skip this sign` records label `-`; result shows score/threshold and gloss transcript.
+  `/learn/metrics` (`Student\Metrics`) shows attempt/SRS stats, due cards (read-only list), attempt
+  history and per-attempt gloss transcripts. `/messages` (`Messages\Index`) allows student/teacher/
+  admin threads over existing `threads`/`messages` (create thread only for admin/class teacher/
+  active class member; view/reply only admin, creator, or class teacher; parent forbidden).
+  Student feedback form already existed on dashboard.
+- **E3 Teacher:** existing class setup/invite and module builder kept; `Teach\ClassMetrics`
+  (`/teach/classes/{class}/metrics`) adds student attempt/avg/best/passed/last, per-module
+  attempts/avg/pass count, recent attempts with expandable gloss transcripts; `Teach\ClassExportController`
+  (`/teach/classes/{class}/export/{csv|json}`) exports attempt rows (`student_name, student_email,
+  module, score, passed, model_version, started_at, completed_at`) to owner teacher/admin only;
+  class show links to metrics; `/messages` + existing `/teach/feedback` cover inbox/chat.
+- **E4 Sign library:** `/library` (`Learn\SignLibrary`) filters active signs by `q` (code/name),
+  `category`, `level`; cards render `x-sign-diagram` (ASCII hand + figcaption text alternative) and
+  media/variants when `sign_assets` rows exist (video with controls + text caption, other kinds as
+  signed links, `meta.variant` shown). No fake assets seeded: with current empty `sign_assets`,
+  cards show "No video or skeleton media yet."
+- **E5 Debug panel:** `/teach/debug` (`Debug\Panel`, teacher/admin only; students 403) renders
+  capture widget in debug mode with top-k list, canvas landmarks overlay (21 MediaPipe connections),
+  fps (inference loop rate, ~5 Hz throttle), latency, source and model version.
+- **E6 Switcher:** every capture widget has model select (all registry models incl. fp32/int8) and
+  mode select (client/server); choices persist in `sessionStorage` (`bim:model`, `bim:mode`).
+  Assignment `required_model_version` pins the model: select disabled + server-side
+  `ModulePlayer::captureModel` ignores switches. Client errors fall back to server inference.
+- **E7 Gloss transcript:** `App\Services\Transcript\GlossTranscript::forAttempt()` builds
+  timestamped lines (`mm:ss`) from stored frames, with `x-gloss-transcript`; shown in player result,
+  student metrics and teacher class metrics. `AttemptService`/`StoreAttemptRequest` accept optional
+  `responses.*.at` and store `sign_id` + `at` in frame `prediction` JSON (no schema change; legacy
+  frames fall back to `frame_index * 2` seconds and label only).
+
+**Camera / inference wiring**
+- `@mediapipe/tasks-vision@1.5.0` installed; `resources/js/infer/capture.js` loads MediaPipe
+  `HandLandmarker` (`/mediapipe/wasm`, `/models/hand_landmarker.task`), runs ~180 ms throttled
+  frames, normalizes 21 landmarks/hand to 126 features, and calls `OrtStaticClient` (`wasmPaths='/ort/'`).
+  Auto-record fires when top label has confidence >= 0.8 for 2 consecutive frames for the current
+  prompt token; server mode calls `POST /learn/infer`.
+- `OrtStaticClient` extended with `serverUrl` and `extraHeaders` (defaults unchanged); web fallback
+  sends CSRF + `X-Requested-With` headers. `/learn/infer` reuses `Api\InferController@static`.
+- `scripts/copy-runtime-assets.mjs` copies ORT wasm/mjs (all simd-threaded variants), MediaPipe
+  vision wasm (4 files, skips mask tracker), and `hand_landmarker.task` into `public/ort`,
+  `public/mediapipe/wasm`, `public/models` (all gitignored). npm config here has
+  `ignore-scripts=true`, so `dev`/`build` call the script explicitly (`node scripts/... && vite`).
+- `resources/js/app.js` initializes capture widgets on load/navigation and via a `MutationObserver`
+  so Livewire-rendered widgets (after Start practice / phase swap) bind correctly.
+
+**Files (new)**
+- PHP: `app/Livewire/{Student/Onboarding,Student/Metrics,Learn/ModulePlayer,Learn/SignLibrary,Messages/Index,Teach/ClassMetrics,Debug/Panel}.php`,
+  `app/Http/Controllers/Teach/ClassExportController.php`, `app/Services/Transcript/GlossTranscript.php`.
+- Views/components: `capture-widget`, `constellation-map`, `gloss-transcript`, `sign-diagram`; Livewire views
+  `student/{onboarding,metrics}`, `learn/{module-player,sign-library}`, `messages/index`,
+  `teach/class-metrics`, `debug/panel`.
+- JS/tests/scripts: `resources/js/infer/capture.js`, `scripts/copy-runtime-assets.mjs`,
+  `tests/js/capture.test.mjs`, `tests/Feature/P4InterfaceTest.php`.
+
+**Verification performed (2026-12-20)**
+- `php artisan test`: **64 passed, 617 assertions** (includes 13 `P4InterfaceTest` cases covering
+  landing hero, onboarding/consent + role guard, map + join class + unlocked/mastered state,
+  player scoring/transcript/frames/SRS + token check, skip + missing model handling, pinned model,
+  metrics + due cards, library filters/media/diagram, teacher metrics + CSV/JSON + auth isolation,
+  debug role gating, chat scoping/read marks, `/learn/infer` sidecar proxy, API `at` timestamp).
+- `npm run test:js`: **10 passed** (8 ORT incl. custom `serverUrl`/`extraHeaders`; 2 capture).
+- `vendor\bin\pint --test`: clean. `npm run build`: green; confirmed build regenerates all
+  runtime asset dirs from scratch.
+- No new migrations; test DB SQLite `:memory:` only.
+
+**Deferred / caveats (P4)**
+- **No live browser/device verification:** MediaPipe model load, webcam capture, WASM inference,
+  real hand-landmarker prediction and auto-record events are wired but untested in a real
+  browser/camera; PHP/Node tests use fake ORT, manual Livewire event calls and stub DOM. Needs
+  Playwright/webcam smoke test (P5/F2) and sidecar running for server mode.
+- **Sign media absent:** `sign_assets` is empty, so video/skeleton/variant UI is rendered only by
+  tests with fixture rows; seeding/upload remains §4B3. No video overlays are synthesized; skeletons
+  are external signed assets shown as links.
+- **SRS review UI not built:** `/learn/metrics` lists due cards but there is no manual review flow;
+  SRS is still updated by attempts and reviewed via API.
+- **Model/mode switcher scope:** all registry models are selectable (currently 4 static CNN/MLP
+  fp32/int8); sequence models are not present. FPS is inference-loop rate, not hardware camera FPS.
+- **Chat model limits:** threads/messages have no policy classes or schema changes; authorization
+  is manual in `Messages\Index`, read state is one `read_at` per message, no polling/websocket
+  realtime refresh, no unread badge in nav.
+- **Onboarding consent:** single guardian link per latest link (minimal), no OTP verification;
+  Telegram guardian linking flow remains separate (P3).
+- **E8 not started:** Telegram `/progress` + `/report` summaries remain text-only.
 
 ---
 
@@ -761,5 +891,5 @@ PHP-FPM requests are unaffected.
   credentials and a public HTTPS host.
 - **Data/content gap:** L2 daily words and sign assets don't exist yet; `/api/signs` has no media
   rows, and `/infer/sequence` is a 501 stub until v1.5 data/model exists.
-- **Security/housekeeping:** rotate local admin password, commit P3 work, add rate limits + PDPA
-  retention/export/delete in P5, and fix soft-deleted email uniqueness.
+- **Security/housekeeping:** rotate local admin password, commit P3 + P4 work, add rate limits +
+  PDPA retention/export/delete in P5, and fix soft-deleted email uniqueness.

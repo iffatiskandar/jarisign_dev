@@ -8,6 +8,32 @@
     @if (auth()->user()->role === App\Enums\Role::Student)
         <p class="mt-1 text-sm text-muted">Your assigned modules, published library and feedback.</p>
 
+        @unless ($onboarded)
+            <p class="mt-4 rounded border border-line bg-surface-2 px-3 py-2 text-sm" role="status">
+                Finish <a href="{{ route('learn.onboarding') }}" class="font-semibold underline">onboarding</a> to set your level and optional guardian consent.
+            </p>
+        @endunless
+
+        <div class="mt-4 flex flex-wrap gap-4 text-sm">
+            <a href="{{ route('learn.metrics') }}" class="underline">My metrics</a>
+            <a href="{{ route('messages.index') }}" class="underline">Messages</a>
+            <a href="{{ route('learn.onboarding') }}" class="underline">Onboarding</a>
+        </div>
+
+        <x-constellation-map :nodes="$nodes" class="mt-8" />
+
+        <section class="card mt-6">
+            <h2 class="text-lg font-semibold">Join a class</h2>
+            <form wire:submit="joinClass" class="mt-3 flex flex-wrap items-end gap-3">
+                <div class="min-w-56 flex-1">
+                    <label for="join-code" class="label">Class or invite code</label>
+                    <input id="join-code" type="text" wire:model="joinCode" class="input" autocomplete="off" required>
+                    @error('joinCode') <p class="mt-1 text-sm text-accent">{{ $message }}</p> @enderror
+                </div>
+                <button type="submit" class="btn btn-primary">Join class</button>
+            </form>
+        </section>
+
         <section class="card mt-8 overflow-x-auto">
             <h2 class="text-lg font-semibold">Assigned modules</h2>
             @if ($assignments->isEmpty())

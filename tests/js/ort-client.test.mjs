@@ -179,6 +179,42 @@ test('useServer forces server mode and resolves the default key from the registr
     assert.equal(requests[0].url, '/api/models');
 });
 
+test('custom serverUrl and extraHeaders are used for web-session server fallback', async () => {
+    const { ort } = makeFakeOrt();
+    const requests = [];
+    const baseFetch = makeFetch(requests);
+    const fetchImpl = async (url, init = {}) => {
+        if (url === '/learn/infer') {
+            requests.push({ url, init });
+            const body = JSON.parse(init.body);
+            return jsonResponse({
+                model_key: body.model_key,
+                top: { label: 'B', p: 0.9 },
+                top3: [{ label: 'B', p: 0.9 }],
+                latency_ms: 5,
+            });
+        }
+        return baseFetch(url, init);
+    };
+    const client = new OrtStaticClient({
+        ort,
+        fetchImpl,
+        serverUrl: '/learn/infer',
+        extraHeaders: { 'X-CSRF-TOKEN': 'csrf-123', 'X-Requested-With': 'XMLHttpRequest' },
+    });
+    client.useServer(true);
+
+    const result = await client.predictFeatures(new Float32Array(FEATURE_DIM));
+    assert.equal(result.model_key, 'static-mlp-int8-v1');
+    const registryCall = requests.find((r) => r.url.endsWith('/api/models'));
+    assert.equal(registryCall.init.headers['X-CSRF-TOKEN'], 'csrf-123');
+    const inferCall = requests.find((r) => r.url === '/learn/infer');
+    assert.ok(inferCall, 'server fallback posts to the custom serverUrl');
+    assert.equal(inferCall.init.headers['X-CSRF-TOKEN'], 'csrf-123');
+    assert.equal(inferCall.init.headers['X-Requested-With'], 'XMLHttpRequest');
+    assert.equal(inferCall.init.headers.Authorization, undefined);
+});
+
 test('capability check recommends server when WebAssembly is missing', () => {
     assert.deepEqual(detectStaticCapabilities({}), { wasm: false, recommendedSource: 'server' });
     assert.equal(detectStaticCapabilities({ WebAssembly: {} }).recommendedSource, 'client');

@@ -10,6 +10,11 @@
     @if ($items->isEmpty())
         <p class="card mt-8 text-sm text-muted">This module has no signs yet.</p>
     @else
+        <div class="mt-6 flex flex-wrap items-center gap-3">
+            <a href="{{ route('learn.modules.play', $module) }}" class="btn btn-primary">Start guided practice</a>
+            <a href="{{ route('learn.metrics') }}" class="btn btn-ghost">My metrics</a>
+        </div>
+
         <ol class="mt-8 grid gap-3 sm:grid-cols-2">
             @foreach ($items as $item)
                 <li wire:key="sign-{{ $item->id }}" class="card flex items-center gap-4">
@@ -21,6 +26,5 @@
                 </li>
             @endforeach
         </ol>
-        <p class="mt-6 text-sm text-muted">Guided practice, video and skeleton overlay arrive in P4.</p>
     @endif
 </div>

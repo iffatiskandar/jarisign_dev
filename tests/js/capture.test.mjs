@@ -1,0 +1,67 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { HAND_CONNECTIONS, initCaptureWidget, initCaptureWidgets } from '../../resources/js/infer/capture.js';
+
+function makeElement(extra = {}) {
+    return {
+        addEventListener() {},
+        disabled: false,
+        value: '',
+        options: [],
+        textContent: '',
+        ...extra,
+    };
+}
+
+function makeRoot() {
+    const elements = {
+        '[data-capture-video]': makeElement(),
+        '[data-capture-overlay]': makeElement(),
+        '[data-capture-status]': makeElement(),
+        '[data-capture-error]': makeElement(),
+        '[data-capture-start]': makeElement(),
+        '[data-capture-stop]': makeElement(),
+        '[data-capture-model]': makeElement(),
+        '[data-capture-mode]': makeElement(),
+        '[data-capture-topk]': makeElement(),
+        '[data-debug-fps]': makeElement(),
+        '[data-debug-latency]': makeElement(),
+        '[data-debug-model]': makeElement(),
+        '[data-debug-source]': makeElement(),
+    };
+    return {
+        dataset: { pinned: '', threshold: '0.8' },
+        querySelector: (selector) => elements[selector] ?? null,
+        elements,
+    };
+}
+
+test('hand landmark connections cover all 21 joints of the MediaPipe hand graph', () => {
+    assert.equal(HAND_CONNECTIONS.length, 21);
+    const seen = new Set();
+    for (const [a, b] of HAND_CONNECTIONS) {
+        assert.ok(a >= 0 && a <= 20 && b >= 0 && b <= 20);
+        assert.notEqual(a, b);
+        seen.add(a);
+        seen.add(b);
+    }
+    assert.equal(seen.size, 21);
+});
+
+test('capture widget init is idempotent and tolerates scopes without widgets', () => {
+    assert.doesNotThrow(() => initCaptureWidgets({ querySelectorAll: () => [] }));
+
+    const root = makeRoot();
+    initCaptureWidget(root);
+    const first = root.__capture;
+    assert.equal(root.dataset.captureInit, '1');
+    assert.equal(typeof first.start, 'function');
+    assert.equal(typeof first.stop, 'function');
+    assert.equal(typeof first.reloadModel, 'function');
+    assert.equal(first.lastResult, null);
+
+    initCaptureWidget(root);
+    assert.equal(root.__capture, first, 'second init is a no-op');
+
+    assert.doesNotThrow(() => initCaptureWidget({ dataset: {}, querySelector: () => null }));
+});

@@ -1,0 +1,221 @@
+{
+  "version": "v1",
+  "task": "static",
+  "vocabulary": "fingerspelling_numbers",
+  "classes": [
+    "0",
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8",
+    "9",
+    "10",
+    "A",
+    "B",
+    "C",
+    "D",
+    "E",
+    "F",
+    "G",
+    "H",
+    "I",
+    "J",
+    "K",
+    "L",
+    "M",
+    "N",
+    "O",
+    "P",
+    "Q",
+    "R",
+    "S",
+    "T",
+    "U",
+    "V",
+    "W",
+    "X",
+    "Y",
+    "Z"
+  ],
+  "feature_spec": "126-dim: 2 hands x 21 landmarks x (x,y,z), wrist origin, palm-length scale, leftmost hand first, missing hand zeros",
+  "split_note": "Dataset_MSL has no signer IDs; split is time-block grouped per class, not signer-independent.",
+  "published_at": "2026-12-18T08:14:37Z",
+  "entries": [
+    {
+      "id": "static-cnn-fp32-v1",
+      "task": "static",
+      "vocabulary": "fingerspelling_numbers",
+      "model": "cnn",
+      "model_name": "1D-CNN",
+      "quant": "fp32",
+      "version": "v1",
+      "file": "v1/cnn/model_fp32.onnx",
+      "sha256": "ec36c80f02f48e14229bc5638a37ac1dc823973cd879abd8fab641f951eeb850",
+      "size_bytes": 322302,
+      "input": {
+        "name": "landmarks",
+        "shape": [
+          1,
+          126
+        ],
+        "dtype": "float32"
+      },
+      "output": {
+        "name": "logits",
+        "shape": [
+          1,
+          37
+        ],
+        "dtype": "float32"
+      },
+      "temperature": 0.8416406058967801,
+      "recommended_default": false,
+      "metrics": {
+        "test": {
+          "macro_f1": 0.9801937658416993,
+          "accuracy": 0.9805405405405405,
+          "ece": 0.03640010009376818,
+          "p95_ms": 0.06400499332812615
+        },
+        "val": {
+          "macro_f1": 1.0,
+          "accuracy": 1.0,
+          "ece": 0.04598167161388407
+        }
+      }
+    },
+    {
+      "id": "static-cnn-int8-v1",
+      "task": "static",
+      "vocabulary": "fingerspelling_numbers",
+      "model": "cnn",
+      "model_name": "1D-CNN",
+      "quant": "int8",
+      "version": "v1",
+      "file": "v1/cnn/model_int8.onnx",
+      "sha256": "b48a136ab1f54aabf46cae4989db628fc1ee1481d780d2c622b38ceb5f410d9d",
+      "size_bytes": 103023,
+      "input": {
+        "name": "landmarks",
+        "shape": [
+          1,
+          126
+        ],
+        "dtype": "float32"
+      },
+      "output": {
+        "name": "logits",
+        "shape": [
+          1,
+          37
+        ],
+        "dtype": "float32"
+      },
+      "temperature": 0.8416406058967801,
+      "recommended_default": false,
+      "metrics": {
+        "test": {
+          "macro_f1": 0.978592446415864,
+          "accuracy": 0.9789189189189189,
+          "ece": 0.03691176017185864,
+          "p95_ms": 0.06802000862080604
+        },
+        "val": {
+          "macro_f1": 1.0,
+          "accuracy": 1.0,
+          "ece": 0.0456542570983112
+        }
+      }
+    },
+    {
+      "id": "static-mlp-fp32-v1",
+      "task": "static",
+      "vocabulary": "fingerspelling_numbers",
+      "model": "mlp",
+      "model_name": "MLP",
+      "quant": "fp32",
+      "version": "v1",
+      "file": "v1/mlp/model_fp32.onnx",
+      "sha256": "f82fa8d3cf87611ed49e6c6d33874e575e5697a2664dc0ccae992dcca6200527",
+      "size_bytes": 281936,
+      "input": {
+        "name": "landmarks",
+        "shape": [
+          1,
+          126
+        ],
+        "dtype": "float32"
+      },
+      "output": {
+        "name": "logits",
+        "shape": [
+          1,
+          37
+        ],
+        "dtype": "float32"
+      },
+      "temperature": 0.9338323334703115,
+      "recommended_default": false,
+      "metrics": {
+        "test": {
+          "macro_f1": 0.9887387387387389,
+          "accuracy": 0.9891891891891892,
+          "ece": 0.027762490551212833,
+          "p95_ms": 0.019499989139148965
+        },
+        "val": {
+          "macro_f1": 1.0,
+          "accuracy": 1.0,
+          "ece": 0.039613101509533094
+        }
+      }
+    },
+    {
+      "id": "static-mlp-int8-v1",
+      "task": "static",
+      "vocabulary": "fingerspelling_numbers",
+      "model": "mlp",
+      "model_name": "MLP",
+      "quant": "int8",
+      "version": "v1",
+      "file": "v1/mlp/model_int8.onnx",
+      "sha256": "c0297c647c46d55c852e736f57077b5368b424aeff9f1d4c64ba933fbb8692fc",
+      "size_bytes": 80962,
+      "input": {
+        "name": "landmarks",
+        "shape": [
+          1,
+          126
+        ],
+        "dtype": "float32"
+      },
+      "output": {
+        "name": "logits",
+        "shape": [
+          1,
+          37
+        ],
+        "dtype": "float32"
+      },
+      "temperature": 0.9338323334703115,
+      "recommended_default": true,
+      "metrics": {
+        "test": {
+          "macro_f1": 0.9893450873843032,
+          "accuracy": 0.9897297297297297,
+          "ece": 0.027738109040283107,
+          "p95_ms": 0.02350500362808816
+        },
+        "val": {
+          "macro_f1": 1.0,
+          "accuracy": 1.0,
+          "ece": 0.039428029639512537
+        }
+      }
+    }
+  ]
+}

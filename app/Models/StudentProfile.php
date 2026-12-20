@@ -30,4 +30,9 @@ class StudentProfile extends Model
     {
         return $this->hasMany(GuardianLink::class);
     }
+
+    public function hasCompletedOnboarding(): bool
+    {
+        return isset($this->baseline['onboarded_at']);
+    }
 }

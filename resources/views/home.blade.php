@@ -2,6 +2,7 @@
     {{-- Hero --}}
     <section class="relative overflow-hidden border-b border-line">
         <div class="halftone pointer-events-none absolute inset-0" aria-hidden="true"></div>
+        <div class="horizon-band pointer-events-none absolute inset-x-0 bottom-0 h-48" aria-hidden="true"></div>
 
         <div class="relative mx-auto grid w-full max-w-6xl gap-10 px-4 py-16 sm:px-6 lg:grid-cols-[1.1fr_1fr] lg:items-center lg:py-24">
             <div>
@@ -19,27 +20,37 @@
                 </p>
 
                 <div class="mt-8 flex flex-wrap gap-3">
-                    <a href="#motifs" class="btn btn-primary">See how it works</a>
-                    <a href="#roles" class="btn btn-ghost">For teachers &amp; parents</a>
+                    @auth
+                        <a href="{{ route('dashboard') }}" class="btn btn-primary">Open dashboard</a>
+                    @else
+                        <a href="{{ route('register') }}" class="btn btn-primary">Start learning</a>
+                        <a href="{{ route('login') }}" class="btn btn-ghost">Log in</a>
+                    @endauth
+                    <a href="#motifs" class="btn btn-ghost">See how it works</a>
                 </div>
             </div>
 
-            {{-- Placeholder motif until the final ASCII hand-of-god art lands in P4. --}}
             <figure class="card halftone relative">
-                <div class="horizon-glow pointer-events-none absolute inset-x-0 bottom-0 h-1.5" aria-hidden="true"></div>
-                <pre aria-hidden="true" class="overflow-x-auto font-mono text-xs leading-snug text-ink sm:text-sm">              ·
-          .-"""-.
-    ✦   .'  ╱╲   '.   ✦
-       /   ╱  ╲    \
-  ·   |   ╱    ╲    |   ·
-      |  ╱  ✦   ╲   |
-   ✦   \╱________╲  /   ✦
-        |  |  |  |
-        |  |  |  |
-   ·    |  |  |  |    ·
-        '--+--+--'</pre>
+                <pre aria-hidden="true" class="overflow-x-auto font-mono text-[11px] leading-tight text-ink sm:text-xs">                    ✦       ·
+               ·         ✦         .
+          ·          ╭────○────╮          ·
+                ╭────┤    │    ├────╮
+           ✦   ╭┤    ╰────┼────╯    ├╮   ✦
+               │╰─○───────┼───────○─╯│
+          ·    │  │   ╭───┴───╮   │  │    ·
+               ╰──┤   │   ●   │   ├──╯
+         ✦        │   ╰───┬───╯   │        ✦
+               ╭──○───────┼───────○──╮
+               │   ╲      │      ╱   │
+               ╰────╲─────┼─────╱────╯
+                     ╲    │    ╱
+                      ○───●───○
+                     ╱    │    ╲
+                    ╱     │     ╲
+          ·───────────────●───────────────·
+        ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░</pre>
                 <figcaption class="mt-4 font-mono text-xs text-muted">
-                    placeholder motif — skeletal hand, constellation points
+                    skeletal hand of god — constellation nodes at every joint
                 </figcaption>
             </figure>
         </div>

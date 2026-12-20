@@ -33,8 +33,15 @@
             </a>
 
             <nav aria-label="Main" class="flex flex-wrap items-center gap-3 text-sm">
+                <a href="{{ route('library.index') }}" class="hover:underline">Library</a>
                 @auth
                     <a href="{{ route('dashboard') }}" class="hover:underline">Dashboard</a>
+                    @if (auth()->user()->role === \App\Enums\Role::Student)
+                        <a href="{{ route('learn.metrics') }}" class="hover:underline">Metrics</a>
+                    @endif
+                    @if (auth()->user()->role !== \App\Enums\Role::Parent)
+                        <a href="{{ route('messages.index') }}" class="hover:underline">Messages</a>
+                    @endif
                     <a href="{{ route('notifications.index') }}" class="hover:underline">
                         Notifications @if (($unreadCount = auth()->user()->unreadNotifications()->count()) > 0)({{ $unreadCount }})@endif
                     </a>
@@ -44,6 +51,7 @@
                         <a href="{{ route('teach.assignments') }}" class="hover:underline">Assignments</a>
                         <a href="{{ route('teach.announcements') }}" class="hover:underline">Announcements</a>
                         <a href="{{ route('teach.feedback') }}" class="hover:underline">Feedback</a>
+                        <a href="{{ route('teach.debug') }}" class="hover:underline">Debug</a>
                     @endif
                     @if (auth()->user()->isAdmin())
                         <a href="{{ route('admin.teachers') }}" class="hover:underline">Teachers</a>

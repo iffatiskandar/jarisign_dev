@@ -3,7 +3,11 @@
 namespace App\Livewire\Student;
 
 use App\Enums\Role;
+use App\Models\Attempt;
+use App\Models\ClassMember;
+use App\Models\ClassRoom;
 use App\Models\Feedback;
+use App\Models\Invite;
 use App\Models\Module;
 use App\Models\ModuleAssignment;
 use Livewire\Component;
@@ -15,6 +19,43 @@ class Dashboard extends Component
     public string $subject = '';
 
     public string $body = '';
+
+    public string $joinCode = '';
+
+    public function joinClass(): void
+    {
+        $user = auth()->user();
+        abort_unless($user->role === Role::Student, 403);
+
+        $code = strtoupper(trim($this->joinCode));
+        if ($code === '') {
+            $this->addError('joinCode', 'Enter a class or invite code.');
+
+            return;
+        }
+
+        $invite = Invite::where('code', $code)
+            ->whereNull('used_at')
+            ->where(fn ($query) => $query->whereNull('expires_at')->orWhere('expires_at', '>', now()))
+            ->with('classRoom')
+            ->first();
+        $class = $invite?->classRoom ?? ClassRoom::where('code', $code)->first();
+
+        if (! $class) {
+            $this->addError('joinCode', 'No class matches that code.');
+
+            return;
+        }
+
+        ClassMember::firstOrCreate(
+            ['class_id' => $class->id, 'student_id' => $user->id],
+            ['status' => 'active', 'joined_at' => now()],
+        );
+        $invite?->update(['used_at' => now()]);
+
+        $this->reset('joinCode');
+        session()->flash('status', 'Joined '.$class->name.'.');
+    }
 
     public function submitFeedback(): void
     {
@@ -54,6 +95,8 @@ class Dashboard extends Component
         $assignments = collect();
         $myFeedback = collect();
         $modules = collect();
+        $onboarded = true;
+        $nodes = [];
 
         if ($user->role === Role::Student) {
             $classIds = $user->memberships()->where('status', 'active')->pluck('class_id');
@@ -69,12 +112,50 @@ class Dashboard extends Component
 
             $myFeedback = Feedback::where('author_id', $user->id)->with('module')->latest('id')->get();
             $modules = Module::where('is_published', true)->orderBy('level')->orderBy('position')->get();
+            $onboarded = (bool) $user->studentProfile?->hasCompletedOnboarding();
+            $nodes = $this->constellationNodes($user, $modules);
         }
 
         return view('livewire.student.dashboard', [
             'assignments' => $assignments,
             'myFeedback' => $myFeedback,
             'modules' => $modules,
+            'onboarded' => $onboarded,
+            'nodes' => $nodes,
         ])->layout('components.layouts.app', ['title' => 'Dashboard — BIM Constellation']);
+    }
+
+    /**
+     * Constellation nodes: modules as stars, mastered when best attempt reaches the unlock threshold,
+     * available when the previous module is mastered, otherwise locked.
+     */
+    private function constellationNodes($user, $modules): array
+    {
+        $best = Attempt::query()
+            ->where('user_id', $user->id)
+            ->where('status', 'completed')
+            ->whereNotNull('module_id')
+            ->selectRaw('module_id, max(score) as best')
+            ->groupBy('module_id')
+            ->pluck('best', 'module_id');
+
+        $nodes = [];
+        $priorMastered = true;
+
+        foreach ($modules as $module) {
+            $score = isset($best[$module->id]) ? (float) $best[$module->id] : null;
+            $mastered = $score !== null && $score >= max((int) $module->unlock_threshold, 1);
+            $nodes[] = [
+                'id' => $module->id,
+                'title' => $module->title,
+                'level' => $module->level,
+                'state' => $mastered ? 'mastered' : ($priorMastered ? 'available' : 'locked'),
+                'score' => $score,
+                'url' => route('learn.modules.show', $module),
+            ];
+            $priorMastered = $priorMastered && $mastered;
+        }
+
+        return $nodes;
     }
 }

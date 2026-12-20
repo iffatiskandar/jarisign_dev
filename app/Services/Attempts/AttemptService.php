@@ -55,6 +55,7 @@ class AttemptService
                 'predicted' => $predicted,
                 'confidence' => isset($response['confidence']) ? (float) $response['confidence'] : null,
                 'landmarks' => $response['landmarks'] ?? null,
+                'at' => $response['at'] ?? null,
                 'correct' => $correct,
             ];
         }
@@ -80,7 +81,12 @@ class AttemptService
                 $attempt->frames()->create([
                     'frame_index' => $r['index'],
                     'landmarks' => $r['landmarks'],
-                    'prediction' => ['label' => $r['predicted'], 'correct' => $r['correct']],
+                    'prediction' => [
+                        'label' => $r['predicted'],
+                        'correct' => $r['correct'],
+                        'sign_id' => $r['sign_id'],
+                        'at' => $r['at'],
+                    ],
                     'confidence' => $r['confidence'],
                     'model_version' => $data['model_version'],
                     'created_at' => $now,
