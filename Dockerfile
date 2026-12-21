@@ -12,6 +12,7 @@ RUN npm ci
 COPY vite.config.js ./
 COPY resources ./resources
 COPY scripts ./scripts
+COPY ml/assets ./ml/assets
 RUN npm run build
 
 FROM php:8.3-apache
