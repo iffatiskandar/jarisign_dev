@@ -1,11 +1,12 @@
 <x-layouts.app :title="config('app.name').' — Belajar Bahasa Isyarat Malaysia'">
     {{-- Hero --}}
     <section class="relative overflow-hidden border-b border-line">
-        <div class="halftone pointer-events-none absolute inset-0" aria-hidden="true"></div>
-        <div class="horizon-band pointer-events-none absolute inset-x-0 bottom-0 h-48" aria-hidden="true"></div>
+        <div class="halftone pointer-events-none absolute inset-0 opacity-70" aria-hidden="true"></div>
+        <div class="starfield pointer-events-none absolute inset-0 opacity-80" aria-hidden="true"></div>
+        <div class="horizon-band pointer-events-none absolute inset-x-0 bottom-0 h-24" aria-hidden="true"></div>
 
-        <div class="relative mx-auto grid w-full max-w-6xl gap-10 px-4 py-16 sm:px-6 lg:grid-cols-[1.1fr_1fr] lg:items-center lg:py-24">
-            <div>
+        <div class="relative mx-auto w-full max-w-6xl px-4 pt-16 pb-32 sm:px-6 lg:pt-24 lg:pb-40">
+            <div class="max-w-3xl">
                 <p class="font-mono text-xs uppercase tracking-widest text-accent">
                     Bahasa Isyarat Malaysia · L1–L4
                 </p>
@@ -29,30 +30,6 @@
                     <a href="#motifs" class="btn btn-ghost">See how it works</a>
                 </div>
             </div>
-
-            <figure class="card halftone relative">
-                <pre aria-hidden="true" class="overflow-x-auto font-mono text-[11px] leading-tight text-ink sm:text-xs">                    ✦       ·
-               ·         ✦         .
-          ·          ╭────○────╮          ·
-                ╭────┤    │    ├────╮
-           ✦   ╭┤    ╰────┼────╯    ├╮   ✦
-               │╰─○───────┼───────○─╯│
-          ·    │  │   ╭───┴───╮   │  │    ·
-               ╰──┤   │   ●   │   ├──╯
-         ✦        │   ╰───┬───╯   │        ✦
-               ╭──○───────┼───────○──╮
-               │   ╲      │      ╱   │
-               ╰────╲─────┼─────╱────╯
-                     ╲    │    ╱
-                      ○───●───○
-                     ╱    │    ╲
-                    ╱     │     ╲
-          ·───────────────●───────────────·
-        ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░</pre>
-                <figcaption class="mt-4 font-mono text-xs text-muted">
-                    skeletal hand of god — constellation nodes at every joint
-                </figcaption>
-            </figure>
         </div>
     </section>
 

@@ -26,7 +26,7 @@
 <body class="flex min-h-screen flex-col">
     <a href="#main" class="skip-link">Skip to content</a>
 
-    <header class="border-b border-line">
+    <header class="app-header border-b border-line">
         <div class="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-4 px-4 py-4 sm:px-6">
             <a href="{{ route('home') }}" class="font-mono text-sm font-medium tracking-wider text-ink">
                 BIM<span class="text-accent" aria-hidden="true">·</span>CONSTELLATION
@@ -78,7 +78,7 @@
         {{ $slot }}
     </main>
 
-    <footer class="border-t border-line">
+    <footer class="app-footer border-t border-line">
         <div class="mx-auto flex w-full max-w-6xl flex-col gap-1 px-4 py-6 text-sm text-muted sm:flex-row sm:items-center sm:justify-between sm:px-6">
             <p>{{ config('app.name') }} — Bahasa Isyarat Malaysia, star by star.</p>
             <p class="font-mono text-xs">L1–L4 · static signs first</p>

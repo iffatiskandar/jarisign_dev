@@ -23,6 +23,9 @@
     --accent: var(--horizon);
     --accent-ink: var(--void);
     --halftone: rgb(244 241 234 / 0.16);
+    --dither: rgb(244 241 234 / 0.09);
+    --scanline: rgb(244 241 234 / 0.035);
+    --star-dot: rgb(244 241 234 / 0.45);
 }
 
 :root[data-theme='light'] {
@@ -37,6 +40,9 @@
     --accent: #7a4e0a;
     --accent-ink: #ffffff;
     --halftone: rgb(11 13 26 / 0.14);
+    --dither: rgb(11 13 26 / 0.07);
+    --scanline: rgb(11 13 26 / 0.035);
+    --star-dot: rgb(42 45 110 / 0.32);
 }
 
 @theme inline {
@@ -61,6 +67,13 @@
 
     body {
         @apply bg-bg font-sans text-ink antialiased;
+        background-image:
+            radial-gradient(circle at 18% 24%, var(--star-dot) 0 0.8px, transparent 1.3px),
+            radial-gradient(circle at 74% 68%, var(--star-dot) 0 0.7px, transparent 1.2px),
+            radial-gradient(circle at 42% 82%, var(--star-dot) 0 0.6px, transparent 1.1px),
+            repeating-linear-gradient(to bottom, var(--scanline) 0 1px, transparent 1px 4px);
+        background-size: 210px 210px, 330px 330px, 470px 470px, 100% 4px;
+        background-attachment: fixed;
     }
 
     :focus-visible {
@@ -89,6 +102,8 @@
 
     .btn-primary {
         @apply bg-accent text-accent-ink hover:opacity-90;
+        background-image: radial-gradient(circle at 1px 1px, rgb(5 6 10 / 0.16) 0.7px, transparent 0.85px);
+        background-size: 4px 4px;
     }
 
     .btn-ghost {
@@ -97,11 +112,35 @@
 
     .card {
         @apply rounded-lg border border-line bg-surface p-6;
+        background-image:
+            radial-gradient(circle at 1px 1px, var(--dither) 0.75px, transparent 0.9px),
+            repeating-linear-gradient(to bottom, var(--scanline) 0 1px, transparent 1px 4px);
+        background-size: 5px 5px, 100% 4px;
     }
 
     .halftone {
-        background-image: radial-gradient(var(--halftone) 1px, transparent 1px);
-        background-size: 12px 12px;
+        background-image:
+            radial-gradient(circle at 1px 1px, var(--halftone) 0.9px, transparent 1.05px),
+            radial-gradient(circle at 4px 4px, var(--halftone) 0.55px, transparent 0.75px),
+            repeating-linear-gradient(to bottom, var(--scanline) 0 1px, transparent 1px 4px);
+        background-size: 4px 4px, 8px 8px, 100% 4px;
+    }
+
+    .starfield {
+        background-image:
+            radial-gradient(circle at 22% 28%, var(--star-dot) 0 1px, transparent 1.4px),
+            radial-gradient(circle at 68% 58%, var(--star-dot) 0 0.8px, transparent 1.2px),
+            radial-gradient(circle at 44% 78%, var(--star-dot) 0 0.7px, transparent 1.1px);
+        background-size: 170px 170px, 250px 250px, 310px 310px;
+    }
+
+    .scanlines {
+        background-image: repeating-linear-gradient(to bottom, var(--scanline) 0 1px, transparent 1px 4px);
+    }
+
+    .app-header,
+    .app-footer {
+        background-image: repeating-linear-gradient(to bottom, var(--scanline) 0 1px, transparent 1px 4px);
     }
 
     .horizon-glow {
@@ -114,6 +153,7 @@
 
     .input {
         @apply mt-1 w-full rounded border border-line bg-surface px-3 py-2 text-sm text-ink;
+        background-image: repeating-linear-gradient(to bottom, var(--scanline) 0 1px, transparent 1px 4px);
     }
 
     .btn-danger {
@@ -147,8 +187,10 @@
     .horizon-band {
         background:
             radial-gradient(ellipse 65% 100% at 50% 100%, var(--accent), transparent 72%),
+            repeating-linear-gradient(to bottom, var(--scanline) 0 1px, transparent 1px 3px),
             linear-gradient(to top, var(--nebula), transparent 85%);
         mask-image: linear-gradient(to top, black 25%, transparent 100%);
+        -webkit-mask-image: linear-gradient(to top, black 25%, transparent 100%);
     }
 }
 

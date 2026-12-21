@@ -86,13 +86,13 @@ class P4InterfaceTest extends TestCase
         ]);
     }
 
-    public function test_landing_page_shows_final_ascii_hero_and_horizon_band(): void
+    public function test_landing_page_shows_hero_and_horizon_band(): void
     {
         $this->get('/')
             ->assertOk()
-            ->assertSee('skeletal hand of god', false)
             ->assertSee('horizon-band', false)
             ->assertSee('Start learning')
+            ->assertDontSee('hand-art', false)
             ->assertDontSee('placeholder motif');
     }
 
