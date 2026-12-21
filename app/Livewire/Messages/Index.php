@@ -39,6 +39,12 @@ class Index extends Component
             ->update(['read_at' => now()]);
     }
 
+    public function closeThread(): void
+    {
+        $this->activeId = null;
+        $this->replyBody = '';
+    }
+
     public function createThread(): void
     {
         $user = auth()->user();

@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\ModelRegistry;
 use App\Models\Sign;
 use App\Models\SignAsset;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
@@ -58,6 +59,11 @@ class AssetsTest extends TestCase
             'mime' => 'image/png',
         ]);
 
+        $this->getJson('/api/signs')->assertUnauthorized();
+        $this->getJson('/api/models')->assertUnauthorized();
+
+        $this->actingAs(User::factory()->student()->create());
+
         $response = $this->getJson('/api/signs')
             ->assertOk()
             ->assertJsonPath('data.0.id', $sign->id)
@@ -93,6 +99,7 @@ class AssetsTest extends TestCase
 
     public function test_signs_api_filters_by_category_level_and_search_term(): void
     {
+        $this->actingAs(User::factory()->student()->create());
         $this->makeSign(['code' => 'A', 'name' => 'Letter A', 'category' => 'alphabet', 'level' => 'L1']);
         $this->makeSign(['code' => 'B', 'name' => 'Letter B', 'category' => 'alphabet', 'level' => 'L2']);
         $this->makeSign(['code' => 'ONE', 'name' => 'Number One', 'gloss' => '1', 'category' => 'number', 'level' => 'L1', 'model_class' => '1']);
@@ -107,6 +114,8 @@ class AssetsTest extends TestCase
         Storage::fake('models');
         Storage::disk('models')->put('v1/mlp/model_int8.onnx', 'model-bytes');
         $model = $this->makeModel();
+
+        $this->actingAs(User::factory()->student()->create());
 
         $response = $this->getJson('/api/models')
             ->assertOk()

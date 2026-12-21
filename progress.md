@@ -1,6 +1,6 @@
 # BIM Constellation — Progress (P0–P4, single source of truth)
 
-Last updated: 2026-12-20
+Last updated: 2026-12-21
 Plan: `C:\Users\ahmad\Desktop\2_work\2_degree\jarisign_doc\edu\bim-constellation-plan.md` (§9 phases + §10 risks)
 Repo: `C:\laragon\www\jarisign_dev`
 
@@ -19,13 +19,13 @@ sync.
 | **P1** Model training & comparison | Static fingerspelling A–Z + numbers 0–10 (MLP + 1D-CNN, fp32/int8), eval harness, registry, browser compare | **Static pipeline delivered**; GRU+CTC phrases blocked (no sequence data); signer-independent gate blocked (no signer IDs) | Partial: time-block split passes F1/ECE; signer-independent gate + mobile latency unverified |
 | **P2** DB & CRUD | Migrations, policies/roles, Livewire CRUD, audit logging, soft deletes, seeders | **Done** — Live Supabase migrated (batch 2) + seeded; L1 modules only | **Met:** full CRUD via UI, policy tests pass (36 tests / 201 assertions at P2 close) |
 | **P3** API & integration | Attempts/SRS/metrics API, ORT-web wrapper, Rust sidecar, Telegram bot, notifications, signed asset URLs | **Done offline** — all credential-dependent live paths pending; feedback routing fix added | **Met:** attempt → score → SRS update → metric visible (tests); PHP 51 tests / 469 assertions, JS 7, Rust 5 |
-| **P4** Interface & flow | Landing art, student flow, teacher metrics/exports, sign library, debug panel, model/mode switcher, gloss transcript | **Done offline (E1–E7)** — live camera/MediaPipe/ORT browser E2E + sign media data pending; E8 deferred | **Met by tests only:** PHP 64 tests / 617 assertions, JS 10; all roles' routes/flows covered without DB edits; real browser camera unverified |
+| **P4** Interface & flow | Landing art, student flow, teacher metrics/exports, sign library, debug panel, model/mode switcher, gloss transcript | **Done offline (E1–E7)** + system/UI audit fixes (2026-12-21) — live camera/MediaPipe/ORT browser E2E + sign media data pending; E8 deferred | **Met by tests only:** PHP 67 tests / 630 assertions, JS 10; all roles' routes/flows covered without DB edits; real browser camera unverified |
 | **P5–P6** | Testing & hardening, pilot | **Not started** | See §4F–G and plan §9 |
 
-### Verified baseline (2026-12-20)
+### Verified baseline (2026-12-21)
 
-- `php artisan test`: **64 passed, 617 assertions** (SQLite `:memory:`); P0–P3 51 tests still pass + 13
-  new `P4InterfaceTest` cases.
+- `php artisan test`: **67 passed, 630 assertions** (SQLite `:memory:`); P0–P3 51 tests still pass +
+  16 `P4InterfaceTest` cases (13 P4 + 3 audit regression tests).
 - `vendor\bin\pint --test`: clean.
 - `npm run test:js`: **10 passed** (8 ORT + 2 capture); `npm run build`: green (also copies runtime
   assets into gitignored `public/ort`, `public/mediapipe/wasm`, `public/models`).
@@ -33,7 +33,7 @@ sync.
 - Live Supabase (project pointed to by local `.env`): migrations applied batches 2, 3, 4; P3/P4 need
   **no new migrations**; counts: **37 signs, 2 modules, 4 model_registry rows, 1 admin**
   (`admin@jarisign.dev`); private buckets `models` + `signs` exist.
-- Working tree: P3 + P4 code, tests and docs are **not yet committed** (last commit `1125fd1 p3 + progress update`).
+- Working tree: P3 + P4 + audit-fix code, tests and docs are **not yet committed** (last commit `1125fd1 p3 + progress update`).
 
 ---
 
@@ -152,6 +152,32 @@ sync.
 - Tests: PHP 64 / 617 assertions (`P4InterfaceTest` 13 cases), JS 10, Pint clean, Vite build green.
 - Details, caveats and verification scope: §6.5.
 
+### 2026-12-21 — System + interface audit fixes (theme retained)
+- **Security/flow:** `ModulePlayer` state locked (`#[Locked]`, tampering throws) and transcript
+  attempt lookup scoped to `auth()->id()`; `/api/signs` + `/api/models` moved behind
+  `auth:sanctum`; whole API group throttled `60/min` (infer endpoints `30/min`); module unlocking
+  enforced in `ModulePolicy` via `Module::isUnlockedFor()` (earlier published modules mastered at
+  their `unlock_threshold`, or explicit student/class assignment); student dashboard shows
+  published class announcements and teacher feedback replies (reply box + "Next up" card + due
+  SRS count); `ClassShow::addMember` accepts student accounts only; `removeMember` deletes via
+  model so audit logging fires.
+- **UI (BIM Constellation theme untouched):** home page redesigned off the double 3-column card
+  grids into an asymmetric panel + definition-list role register, and unbuilt claims removed
+  (no "speed blitz", "plain Malay or English", deadlines/next review, skeleton clips);
+  header nav grouped into a "Teach" menu with `aria-current`; 13 views reuse `<x-auth-status />`;
+  messages get a mobile back action and `aria-pressed`; styled `errors/minimal.blade.php`;
+  CSS gains `overflow-x: clip`, input `--line-strong` contrast, button active/disabled states,
+  dead `.scanlines`/`.horizon-glow`/`.btn-danger` removed; capture mode selector hidden outside
+  debug; sign library no longer leaks `model_class`; debug-only raw capture selector.
+- **CI:** `npm run test:js` added after Pint.
+- **Tests:** PHP **67 passed / 630 assertions** (new: locked-module 403 → unlocked/assigned,
+  `ModulePlayer` locked-property tamper, student announcements + outsider isolation;
+  `AssetsTest` now sends authenticated requests and asserts 401 unauthenticated); JS 10, Pint
+  clean, Vite build green.
+- **Still open:** predicted label still client-supplied to `AttemptService` (server-side
+  re-inference from landmarks not done; `shortcut:` comment in `ModulePlayer`); JS/ML tests still
+  not in CI beyond `test:js`; sidecar has no tests; webhook still unthrottled.
+
 ---
 
 ## 4. Follow-up actionables
@@ -166,7 +192,7 @@ to §3 (date + test/command output).
   admin UI/tinker or re-run database seeding with a new `ADMIN_EMAIL`/`ADMIN_PASSWORD`; note Laravel
   config caching hides `env()` from seeders, so seed before `config:cache` or pass env explicitly.
   *Done when:* old password fails, new one works, `.env`/host secret updated (never committed).
-- [ ] **A2. Review and commit the P3 + P4 working tree.** No P3/P4 commit exists yet (last commit
+- [ ] **A2. Review and commit the P3 + P4 + audit-fix working tree.** No P3/P4/audit commit exists yet (last commit
   `1125fd1 p3 + progress update`). Run `git status --short`, `php artisan test`, `vendor\bin\pint --test`,
   `npm run test:js`, `npm run build`, then commit code + tests + this `progress.md` (and deletion
   of the old progress files). *Done when:* clean commit exists and CI is green.
@@ -297,11 +323,12 @@ Priority order: C1–C4 affect whether the model can be called shippable.
 
 ### F. P5 — Testing & hardening
 
-- [ ] **F1.** Broaden feature tests per role/policy/validation (currently 51 PHPUnit feature tests;
+- [ ] **F1.** Broaden feature tests per role/policy/validation (currently 67 PHPUnit feature tests;
   plan asks Pest).
 - [ ] **F2.** Playwright E2E: register → learn → assess → teacher review → parent report.
 - [ ] **F3.** Accessibility audit: axe, keyboard, screen reader, contrast (both themes AA).
-- [ ] **F4.** Load test attempts + Telegram webhook; add rate limits (none yet on API/webhook).
+- [ ] **F4.** Load test attempts + Telegram webhook. API routes are throttled (`60/min`; infer
+  `30/min`) since 2026-12-21; webhook still has no rate limit. Add webhook throttling under load test.
 - [ ] **F5.** PDPA: guardian consent, data export, delete, retention job. `attempt_frames` has a
   30-day purge note in schema only; no job yet.
 - [ ] **F6.** Model eval regression in CI (covered by C7) and full green pipeline.
@@ -775,8 +802,8 @@ PHP-FPM requests are unaffected.
   P3 close; P4 adds `/messages` over them — see §6.5).
 - **Attempts don't store/verify frames or client inference:** `attempt_frames` are stored from
   submitted responses (retention purge P5); ORT wrapper was Node-tested only at P3 close (P4 wires
-  it into the player/debug panel — see §6.5; browser E2E still unverified); no rate limiting on
-  attempts/webhook (P5).
+  it into the player/debug panel — see §6.5; browser E2E still unverified); API group throttled
+  `60/min` since 2026-12-21 (infer `30/min`); Telegram webhook and web routes still unthrottled (P5).
 - **Other P2 caveats still apply:** L2 modules/daily-word signs not seeded; L1-only model coverage;
   admin password in local `.env` unrotated; `admin@jarisign.dev` exists on Supabase.
 
@@ -891,5 +918,8 @@ PHP-FPM requests are unaffected.
   credentials and a public HTTPS host.
 - **Data/content gap:** L2 daily words and sign assets don't exist yet; `/api/signs` has no media
   rows, and `/infer/sequence` is a 501 stub until v1.5 data/model exists.
-- **Security/housekeeping:** rotate local admin password, commit P3 + P4 work, add rate limits +
-  PDPA retention/export/delete in P5, and fix soft-deleted email uniqueness.
+- **Security/housekeeping:** rotate local admin password, commit P3 + P4 + audit fixes, add
+  webhook throttling + PDPA retention/export/delete in P5, and fix soft-deleted email uniqueness.
+- **Client-asserted scores:** `/api/attempts` and `ModulePlayer` still receive `predicted` from the
+  browser, so a student can forge a passing label; server-side re-inference from landmarks is the
+  remaining fix (marked `shortcut:` in `ModulePlayer::recordCapture`).

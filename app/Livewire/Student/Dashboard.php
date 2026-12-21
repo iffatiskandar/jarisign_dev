@@ -3,6 +3,7 @@
 namespace App\Livewire\Student;
 
 use App\Enums\Role;
+use App\Models\Announcement;
 use App\Models\Attempt;
 use App\Models\ClassMember;
 use App\Models\ClassRoom;
@@ -10,6 +11,7 @@ use App\Models\Feedback;
 use App\Models\Invite;
 use App\Models\Module;
 use App\Models\ModuleAssignment;
+use App\Models\SrsCard;
 use Livewire\Component;
 
 class Dashboard extends Component
@@ -95,7 +97,9 @@ class Dashboard extends Component
         $assignments = collect();
         $myFeedback = collect();
         $modules = collect();
+        $announcements = collect();
         $onboarded = true;
+        $dueCount = 0;
         $nodes = [];
 
         if ($user->role === Role::Student) {
@@ -112,7 +116,15 @@ class Dashboard extends Component
 
             $myFeedback = Feedback::where('author_id', $user->id)->with('module')->latest('id')->get();
             $modules = Module::where('is_published', true)->orderBy('level')->orderBy('position')->get();
+            $announcements = Announcement::query()
+                ->whereNotNull('published_at')
+                ->whereIn('class_id', $classIds)
+                ->with('classRoom:id,name')
+                ->latest('published_at')
+                ->limit(10)
+                ->get();
             $onboarded = (bool) $user->studentProfile?->hasCompletedOnboarding();
+            $dueCount = SrsCard::where('user_id', $user->id)->where('due_at', '<=', now())->count();
             $nodes = $this->constellationNodes($user, $modules);
         }
 
@@ -120,7 +132,9 @@ class Dashboard extends Component
             'assignments' => $assignments,
             'myFeedback' => $myFeedback,
             'modules' => $modules,
+            'announcements' => $announcements,
             'onboarded' => $onboarded,
+            'dueCount' => $dueCount,
             'nodes' => $nodes,
         ])->layout('components.layouts.app', ['title' => 'Dashboard — BIM Constellation']);
     }
@@ -140,20 +154,19 @@ class Dashboard extends Component
             ->pluck('best', 'module_id');
 
         $nodes = [];
-        $priorMastered = true;
-
         foreach ($modules as $module) {
             $score = isset($best[$module->id]) ? (float) $best[$module->id] : null;
-            $mastered = $score !== null && $score >= max((int) $module->unlock_threshold, 1);
+            $threshold = max((int) $module->unlock_threshold, 1);
+            $mastered = $score !== null && $score >= $threshold;
             $nodes[] = [
                 'id' => $module->id,
                 'title' => $module->title,
                 'level' => $module->level,
-                'state' => $mastered ? 'mastered' : ($priorMastered ? 'available' : 'locked'),
+                'state' => $mastered ? 'mastered' : ($module->isUnlockedFor($user) ? 'available' : 'locked'),
                 'score' => $score,
+                'threshold' => $threshold,
                 'url' => route('learn.modules.show', $module),
             ];
-            $priorMastered = $priorMastered && $mastered;
         }
 
         return $nodes;

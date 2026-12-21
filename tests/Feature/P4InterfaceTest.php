@@ -10,9 +10,11 @@ use App\Livewire\Messages\Index as MessagesIndex;
 use App\Livewire\Student\Dashboard;
 use App\Livewire\Student\Onboarding;
 use App\Livewire\Teach\ClassMetrics;
+use App\Models\Announcement;
 use App\Models\Attempt;
 use App\Models\ClassMember;
 use App\Models\ClassRoom;
+use App\Models\Feedback;
 use App\Models\GuardianLink;
 use App\Models\Invite;
 use App\Models\ModelRegistry;
@@ -27,6 +29,7 @@ use App\Services\Attempts\AttemptService;
 use App\Services\Transcript\GlossTranscript;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
+use Livewire\Features\SupportLockedProperties\CannotUpdateLockedPropertyException;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -588,5 +591,95 @@ class P4InterfaceTest extends TestCase
 
         $this->assertSame(7, $result['attempt']->frames()->firstOrFail()->prediction['at']);
         $this->assertSame('00:07', app(GlossTranscript::class)->forAttempt($result['attempt'])[0]['timestamp']);
+    }
+
+    public function test_locked_module_is_forbidden_until_previous_is_mastered_or_assigned(): void
+    {
+        $teacher = User::factory()->teacher()->create();
+        $student = User::factory()->student()->create();
+        $first = $this->makeModule($teacher, ['title' => 'Alphabet', 'slug' => 'alphabet', 'position' => 1]);
+        $second = $this->makeModule($teacher, ['title' => 'Numbers', 'slug' => 'numbers', 'position' => 2]);
+
+        $this->actingAs($student)->get(route('learn.modules.show', $first))->assertOk();
+        $this->actingAs($student)->get(route('learn.modules.show', $second))->assertForbidden();
+
+        Attempt::create([
+            'user_id' => $student->id,
+            'module_id' => $first->id,
+            'score' => 90,
+            'passed' => true,
+            'status' => 'completed',
+            'model_version' => 'static-mlp-int8-v1',
+            'completed_at' => now(),
+        ]);
+        $this->actingAs($student)->get(route('learn.modules.show', $second))->assertOk();
+
+        $assigned = User::factory()->student()->create();
+        ModuleAssignment::create([
+            'module_id' => $second->id,
+            'student_id' => $assigned->id,
+            'assigned_by' => $teacher->id,
+            'unlock_threshold' => 80,
+        ]);
+        $this->actingAs($assigned)->get(route('learn.modules.show', $second))->assertOk();
+    }
+
+    public function test_module_player_state_cannot_be_tampered_from_the_client(): void
+    {
+        $teacher = User::factory()->teacher()->create();
+        $student = User::factory()->student()->create();
+        $this->makeModel();
+        $module = $this->makeModule($teacher);
+
+        $this->expectException(CannotUpdateLockedPropertyException::class);
+
+        Livewire::actingAs($student)
+            ->test(ModulePlayer::class, ['module' => $module])
+            ->call('startDrill')
+            ->set('responses', [['sign_id' => 1, 'predicted' => 'A']]);
+    }
+
+    public function test_dashboard_shows_published_announcements_and_teacher_reply_to_class_members_only(): void
+    {
+        $teacher = User::factory()->teacher()->create();
+        $student = User::factory()->student()->create();
+        $outsider = User::factory()->student()->create();
+        $class = $this->makeClass($teacher);
+        ClassMember::create(['class_id' => $class->id, 'student_id' => $student->id, 'status' => 'active', 'joined_at' => now()]);
+
+        Announcement::create([
+            'class_id' => $class->id,
+            'author_id' => $teacher->id,
+            'title' => 'Class starts Monday',
+            'body' => 'Bring a notebook.',
+            'published_at' => now(),
+        ]);
+        Announcement::create([
+            'class_id' => $class->id,
+            'author_id' => $teacher->id,
+            'title' => 'Draft note',
+            'body' => 'Not yet published.',
+        ]);
+        Feedback::create([
+            'author_id' => $student->id,
+            'subject' => 'Camera question',
+            'body' => 'Where do I stand?',
+            'status' => 'resolved',
+            'reply' => 'Stand one metre back.',
+            'replied_by' => $teacher->id,
+            'replied_at' => now(),
+        ]);
+
+        Livewire::actingAs($student)
+            ->test(Dashboard::class)
+            ->assertSee('Class starts Monday')
+            ->assertSee('Bring a notebook.')
+            ->assertDontSee('Draft note')
+            ->assertSee('Teacher reply')
+            ->assertSee('Stand one metre back.');
+
+        Livewire::actingAs($outsider)
+            ->test(Dashboard::class)
+            ->assertDontSee('Class starts Monday');
     }
 }

@@ -67,7 +67,7 @@
             <ol class="mt-2 grid gap-2 text-sm sm:grid-cols-2">
                 @foreach ($nodes as $node)
                     <li wire:key="map-node-{{ $node['id'] }}" class="flex flex-wrap items-center gap-2 rounded border border-line px-3 py-2">
-                        @if (! empty($node['url']))
+                        @if ($node['state'] !== 'locked' && ! empty($node['url']))
                             <a href="{{ $node['url'] }}" class="font-medium underline">{{ $node['title'] }}</a>
                         @else
                             <span class="font-medium">{{ $node['title'] }}</span>
@@ -79,7 +79,7 @@
                             @elseif ($node['state'] === 'available')
                                 available
                             @else
-                                locked
+                                locked · reach {{ $node['threshold'] ?? 80 }}% on the previous module to unlock
                             @endif
                         </span>
                     </li>

@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Teach;
 
+use App\Enums\Role;
 use App\Models\ClassMember;
 use App\Models\ClassRoom;
 use App\Models\GuardianLinkCode;
@@ -27,10 +28,10 @@ class ClassShow extends Component
         $this->authorize('update', $this->class);
 
         $email = trim($this->memberEmail);
-        $student = User::where('email', $email)->first();
+        $student = User::where('email', $email)->where('role', Role::Student)->first();
 
         if (! $student) {
-            $this->addError('memberEmail', 'No account uses that email.');
+            $this->addError('memberEmail', 'No student account uses that email.');
 
             return;
         }
@@ -48,7 +49,7 @@ class ClassShow extends Component
     {
         $this->authorize('update', $this->class);
 
-        $this->class->members()->whereKey($memberId)->delete();
+        $this->class->members()->findOrFail($memberId)->delete();
         session()->flash('status', 'Member removed.');
     }
 

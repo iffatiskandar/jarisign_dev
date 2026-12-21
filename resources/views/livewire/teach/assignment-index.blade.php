@@ -2,9 +2,7 @@
     <h1 class="text-2xl font-semibold tracking-tight">Assignments</h1>
     <p class="mt-1 text-sm text-muted">Assign a module to a class with a deadline, threshold and required model version.</p>
 
-    @if (session('status'))
-        <p class="mt-4 rounded border border-line bg-surface-2 px-3 py-2 text-sm" role="status">{{ session('status') }}</p>
-    @endif
+    <x-auth-status />
 
     @can('create', App\Models\ModuleAssignment::class)
         <form wire:submit="save" class="card mt-6 space-y-4">

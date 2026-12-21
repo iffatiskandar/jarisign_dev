@@ -20,6 +20,7 @@
     --ink: var(--star);
     --muted: #a9abbd;
     --line: #272a55;
+    --line-strong: #464b8c;
     --accent: var(--horizon);
     --accent-ink: var(--void);
     --halftone: rgb(244 241 234 / 0.16);
@@ -37,6 +38,7 @@
     --ink: #0b0d1a;
     --muted: #4b4e64;
     --line: #cfcab9;
+    --line-strong: #8a8672;
     --accent: #7a4e0a;
     --accent-ink: #ffffff;
     --halftone: rgb(11 13 26 / 0.14);
@@ -55,6 +57,7 @@
     --color-ink: var(--ink);
     --color-muted: var(--muted);
     --color-line: var(--line);
+    --color-line-strong: var(--line-strong);
     --color-accent: var(--accent);
     --color-accent-ink: var(--accent-ink);
     --color-nebula: var(--nebula);
@@ -63,6 +66,11 @@
 @layer base {
     html {
         scroll-behavior: smooth;
+    }
+
+    html,
+    body {
+        overflow-x: clip;
     }
 
     body {
@@ -85,6 +93,11 @@
         background: var(--accent);
         color: var(--accent-ink);
     }
+
+    [aria-current='page'] {
+        text-decoration: underline;
+        text-underline-offset: 3px;
+    }
 }
 
 @layer components {
@@ -97,7 +110,16 @@
     }
 
     .btn {
-        @apply inline-flex items-center justify-center rounded px-4 py-2 text-sm font-semibold transition-colors;
+        @apply inline-flex items-center justify-center rounded px-4 py-2 text-sm font-semibold whitespace-nowrap transition-colors;
+    }
+
+    .btn:active {
+        opacity: 0.8;
+    }
+
+    .btn:disabled {
+        opacity: 0.55;
+        cursor: not-allowed;
     }
 
     .btn-primary {
@@ -107,7 +129,7 @@
     }
 
     .btn-ghost {
-        @apply border border-line text-ink hover:bg-surface-2;
+        @apply border border-line-strong text-ink hover:bg-surface-2;
     }
 
     .card {
@@ -134,17 +156,9 @@
         background-size: 170px 170px, 250px 250px, 310px 310px;
     }
 
-    .scanlines {
-        background-image: repeating-linear-gradient(to bottom, var(--scanline) 0 1px, transparent 1px 4px);
-    }
-
     .app-header,
     .app-footer {
         background-image: repeating-linear-gradient(to bottom, var(--scanline) 0 1px, transparent 1px 4px);
-    }
-
-    .horizon-glow {
-        background: linear-gradient(to top, transparent, var(--accent) 100%);
     }
 
     .label {
@@ -152,12 +166,8 @@
     }
 
     .input {
-        @apply mt-1 w-full rounded border border-line bg-surface px-3 py-2 text-sm text-ink;
+        @apply mt-1 w-full rounded border border-line-strong bg-surface px-3 py-2 text-sm text-ink;
         background-image: repeating-linear-gradient(to bottom, var(--scanline) 0 1px, transparent 1px 4px);
-    }
-
-    .btn-danger {
-        @apply border border-line bg-surface-2 text-ink hover:opacity-80;
     }
 
     .table {

@@ -33,67 +33,71 @@
         </div>
     </section>
 
-    {{-- Learning motifs --}}
+    {{-- Learning loop: one panel, three asymmetric columns, not three equal cards --}}
     <section id="motifs" class="mx-auto w-full max-w-6xl px-4 py-16 sm:px-6">
-        <h2 class="text-2xl font-semibold tracking-tight">Three ideas, one loop</h2>
-        <p class="mt-2 max-w-2xl text-muted">
-            Every module runs the same cycle: watch, try, recall, repeat at the right moment.
-        </p>
+        <div class="max-w-2xl">
+            <p class="font-mono text-xs uppercase tracking-widest text-accent">Watch &middot; try &middot; recall</p>
+            <h2 class="mt-2 text-2xl font-semibold tracking-tight">Three ideas, one loop</h2>
+            <p class="mt-2 text-muted">
+                Every module runs the same cycle: watch the sign, try it at the camera, review the transcript.
+            </p>
+        </div>
 
-        <div class="mt-8 grid gap-4 md:grid-cols-3">
-            <article class="card">
-                <p class="font-mono text-xs text-accent" aria-hidden="true">✦ ─── ✦ ─── ✦</p>
-                <h3 class="mt-3 text-lg font-semibold">Constellation map</h3>
+        <div class="card mt-8 grid gap-8 md:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)_minmax(0,0.85fr)]">
+            <article class="md:border-r md:border-line md:pr-8">
+                <p class="font-mono text-xs text-accent" aria-hidden="true">01</p>
+                <h3 class="mt-2 text-lg font-semibold">Constellation map</h3>
                 <p class="mt-2 text-sm text-muted">
-                    Modules unlock as stars on a map. Each node shows mastery, deadlines and the next review.
+                    Published modules sit as stars on your dashboard. Mastered ones light up, the next open module is available,
+                    and the rest show the score needed to unlock them.
                 </p>
             </article>
 
-            <article class="card">
-                <p class="font-mono text-xs text-accent" aria-hidden="true">○──○──○──○</p>
-                <h3 class="mt-3 text-lg font-semibold">Skeletal overlay</h3>
+            <article class="md:border-r md:border-line md:pr-8">
+                <p class="font-mono text-xs text-accent" aria-hidden="true">02</p>
+                <h3 class="mt-2 text-lg font-semibold">Sign library</h3>
                 <p class="mt-2 text-sm text-muted">
-                    Sign library clips carry a hand-landmark skeleton, so handshape and movement are readable at a glance.
+                    Every sign has a searchable card with an ASCII hand diagram, plus video or skeleton media where seeded.
                 </p>
             </article>
 
-            <article class="card">
-                <p class="font-mono text-xs text-accent" aria-hidden="true">GLOSS → text</p>
-                <h3 class="mt-3 text-lg font-semibold">Gloss transcript</h3>
+            <article>
+                <p class="font-mono text-xs text-accent" aria-hidden="true">03</p>
+                <h3 class="mt-2 text-lg font-semibold">Gloss transcript</h3>
                 <p class="mt-2 text-sm text-muted">
-                    Every attempt produces a timestamped transcript: what the model read, in gloss and in plain Malay or English.
+                    Every attempt produces a timestamped transcript: the sign, what the model read, its confidence and whether it was a hit or a miss.
                 </p>
             </article>
         </div>
     </section>
 
-    {{-- Roles --}}
+    {{-- Roles: a typographic register, not a second card grid --}}
     <section id="roles" class="border-t border-line">
         <div class="mx-auto w-full max-w-6xl px-4 py-16 sm:px-6">
             <h2 class="text-2xl font-semibold tracking-tight">Built for the whole classroom</h2>
 
-            <div class="mt-8 grid gap-4 md:grid-cols-3">
-                <article class="card">
-                    <h3 class="text-lg font-semibold">Students</h3>
-                    <p class="mt-2 text-sm text-muted">
-                        Structured modules by level, spaced-repetition reviews, speed blitz and progress check-ins.
-                    </p>
-                </article>
+            <dl class="mt-8 max-w-4xl divide-y divide-line border-y border-line">
+                <div class="grid gap-2 py-5 sm:grid-cols-[10rem_minmax(0,1fr)] sm:gap-8">
+                    <dt class="text-lg font-semibold">Students</dt>
+                    <dd class="text-sm text-muted">
+                        Structured modules by level, spaced-repetition reviews and a per-attempt gloss transcript.
+                    </dd>
+                </div>
 
-                <article class="card">
-                    <h3 class="text-lg font-semibold">Teachers</h3>
-                    <p class="mt-2 text-sm text-muted">
-                        Classes and invites, module builder from the sign library, deadlines, thresholds and class metrics.
-                    </p>
-                </article>
+                <div class="grid gap-2 py-5 sm:grid-cols-[10rem_minmax(0,1fr)] sm:gap-8">
+                    <dt class="text-lg font-semibold">Teachers</dt>
+                    <dd class="text-sm text-muted">
+                        Classes and invites, a module builder from the sign library, deadlines, thresholds and class metrics with CSV/JSON export.
+                    </dd>
+                </div>
 
-                <article class="card">
-                    <h3 class="text-lg font-semibold">Parents <span class="font-mono text-xs text-muted">(Telegram)</span></h3>
-                    <p class="mt-2 text-sm text-muted">
+                <div class="grid gap-2 py-5 sm:grid-cols-[10rem_minmax(0,1fr)] sm:gap-8">
+                    <dt class="text-lg font-semibold">Parents <span class="font-mono text-xs font-normal text-muted">(Telegram)</span></dt>
+                    <dd class="text-sm text-muted">
                         Pull progress, attendance, schedule and reports from the phone; reply feedback straight into the teacher inbox.
-                    </p>
-                </article>
-            </div>
+                    </dd>
+                </div>
+            </dl>
         </div>
     </section>
 </x-layouts.app>

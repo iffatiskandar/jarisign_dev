@@ -37,6 +37,7 @@
                 <p class="mt-1 font-mono text-xs text-muted">Pinned to {{ $pinned }}</p>
             @endif
         </div>
+        @if ($debug)
         <div>
             <label for="capture-mode-{{ $debug ? 'debug' : 'player' }}" class="label">Mode</label>
             <select id="capture-mode-{{ $debug ? 'debug' : 'player' }}" data-capture-mode class="input">
@@ -44,6 +45,7 @@
                 <option value="server">Server (sidecar)</option>
             </select>
         </div>
+        @endif
         <button type="button" data-capture-start class="btn btn-primary">Start camera</button>
         <button type="button" data-capture-stop class="btn btn-ghost" disabled>Stop</button>
     </div>

@@ -3,9 +3,7 @@
     <h1 class="mt-2 text-2xl font-semibold tracking-tight">Onboarding</h1>
     <p class="mt-1 text-sm text-muted">Set your starting level and, optionally, a guardian contact with consent.</p>
 
-    @if (session('status'))
-        <p class="mt-4 rounded border border-line bg-surface-2 px-3 py-2 text-sm" role="status">{{ session('status') }}</p>
-    @endif
+    <x-auth-status />
 
     <form wire:submit="save" class="card mt-6 space-y-5">
         <div>

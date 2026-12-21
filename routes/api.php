@@ -8,10 +8,10 @@ use App\Http\Controllers\Api\SignController;
 use App\Http\Controllers\Api\SrsController;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/signs', [SignController::class, 'index']);
-Route::get('/models', [ModelController::class, 'index']);
+Route::middleware(['auth:sanctum', 'throttle:60,1'])->group(function () {
+    Route::get('/signs', [SignController::class, 'index']);
+    Route::get('/models', [ModelController::class, 'index']);
 
-Route::middleware('auth:sanctum')->group(function () {
     Route::get('/attempts', [AttemptController::class, 'index']);
     Route::post('/attempts', [AttemptController::class, 'store']);
     Route::get('/attempts/{attempt}', [AttemptController::class, 'show']);
@@ -21,6 +21,6 @@ Route::middleware('auth:sanctum')->group(function () {
 
     Route::get('/metrics/me', [MetricsController::class, 'me']);
 
-    Route::post('/infer/static', [InferController::class, 'static']);
-    Route::post('/infer/sequence', [InferController::class, 'sequence']);
+    Route::post('/infer/static', [InferController::class, 'static'])->middleware('throttle:30,1');
+    Route::post('/infer/sequence', [InferController::class, 'sequence'])->middleware('throttle:30,1');
 });

@@ -39,7 +39,7 @@
             @foreach ($signs as $sign)
                 <article wire:key="library-sign-{{ $sign->id }}" class="card">
                     <x-sign-diagram :sign="$sign" />
-                    <p class="mt-2 font-mono text-xs text-muted">{{ $sign->category }} · {{ $sign->level }} · model class {{ $sign->model_class }}</p>
+                    <p class="mt-2 font-mono text-xs text-muted">{{ $sign->category }} &middot; {{ $sign->level }}</p>
                     @if ($sign->description)
                         <p class="mt-2 text-sm">{{ $sign->description }}</p>
                     @endif

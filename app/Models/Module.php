@@ -63,4 +63,44 @@ class Module extends Model
     {
         return $this->hasMany(Assessment::class);
     }
+
+    /** A student can open a module once every earlier published module is mastered, or when it is assigned to them. */
+    public function isUnlockedFor(User $user): bool
+    {
+        $classIds = $user->memberships()->where('status', 'active')->pluck('class_id');
+
+        $assigned = $this->assignments()
+            ->where(fn ($query) => $query->where('student_id', $user->id)->orWhereIn('class_id', $classIds))
+            ->exists();
+        if ($assigned) {
+            return true;
+        }
+
+        $position = (int) ($this->position ?? 0);
+        $prior = static::where('is_published', true)
+            ->where(function ($query) use ($position) {
+                $query->where('level', '<', $this->level)
+                    ->orWhere(fn ($q) => $q->where('level', $this->level)->where('position', '<', $position))
+                    ->orWhere(fn ($q) => $q->where('level', $this->level)->where('position', $position)->where('id', '<', $this->id));
+            })
+            ->get();
+        if ($prior->isEmpty()) {
+            return true;
+        }
+
+        $best = Attempt::where('user_id', $user->id)
+            ->where('status', 'completed')
+            ->whereIn('module_id', $prior->pluck('id'))
+            ->selectRaw('module_id, max(score) as best')
+            ->groupBy('module_id')
+            ->pluck('best', 'module_id');
+
+        foreach ($prior as $module) {
+            if (! isset($best[$module->id]) || (float) $best[$module->id] < max((int) $module->unlock_threshold, 1)) {
+                return false;
+            }
+        }
+
+        return true;
+    }
 }

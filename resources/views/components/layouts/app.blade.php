@@ -33,30 +33,35 @@
             </a>
 
             <nav aria-label="Main" class="flex flex-wrap items-center gap-3 text-sm">
-                <a href="{{ route('library.index') }}" class="hover:underline">Library</a>
+                <a href="{{ route('library.index') }}" class="whitespace-nowrap hover:underline" @if (request()->routeIs('library.index')) aria-current="page" @endif>Library</a>
                 @auth
-                    <a href="{{ route('dashboard') }}" class="hover:underline">Dashboard</a>
+                    <a href="{{ route('dashboard') }}" class="whitespace-nowrap hover:underline" @if (request()->routeIs('dashboard')) aria-current="page" @endif>Dashboard</a>
                     @if (auth()->user()->role === \App\Enums\Role::Student)
-                        <a href="{{ route('learn.metrics') }}" class="hover:underline">Metrics</a>
+                        <a href="{{ route('learn.metrics') }}" class="whitespace-nowrap hover:underline" @if (request()->routeIs('learn.metrics')) aria-current="page" @endif>Metrics</a>
                     @endif
                     @if (auth()->user()->role !== \App\Enums\Role::Parent)
-                        <a href="{{ route('messages.index') }}" class="hover:underline">Messages</a>
+                        <a href="{{ route('messages.index') }}" class="whitespace-nowrap hover:underline" @if (request()->routeIs('messages.index')) aria-current="page" @endif>Messages</a>
                     @endif
-                    <a href="{{ route('notifications.index') }}" class="hover:underline">
+                    <a href="{{ route('notifications.index') }}" class="whitespace-nowrap hover:underline" @if (request()->routeIs('notifications.index')) aria-current="page" @endif>
                         Notifications @if (($unreadCount = auth()->user()->unreadNotifications()->count()) > 0)({{ $unreadCount }})@endif
                     </a>
                     @if (auth()->user()->role === \App\Enums\Role::Teacher || auth()->user()->isAdmin())
-                        <a href="{{ route('teach.classes') }}" class="hover:underline">Classes</a>
-                        <a href="{{ route('teach.modules') }}" class="hover:underline">Modules</a>
-                        <a href="{{ route('teach.assignments') }}" class="hover:underline">Assignments</a>
-                        <a href="{{ route('teach.announcements') }}" class="hover:underline">Announcements</a>
-                        <a href="{{ route('teach.feedback') }}" class="hover:underline">Feedback</a>
-                        <a href="{{ route('teach.debug') }}" class="hover:underline">Debug</a>
+                        <details class="relative">
+                            <summary class="cursor-pointer list-none whitespace-nowrap hover:underline @if (request()->routeIs('teach.*', 'admin.*')) font-semibold @endif">Teach</summary>
+                            <div class="absolute right-0 z-40 mt-2 flex w-56 flex-col rounded border border-line bg-surface p-2 text-sm shadow-lg">
+                                <a href="{{ route('teach.classes') }}" class="whitespace-nowrap rounded px-2 py-1 hover:bg-surface-2" @if (request()->routeIs('teach.classes*')) aria-current="page" @endif>Classes</a>
+                                <a href="{{ route('teach.modules') }}" class="whitespace-nowrap rounded px-2 py-1 hover:bg-surface-2" @if (request()->routeIs('teach.modules*')) aria-current="page" @endif>Modules</a>
+                                <a href="{{ route('teach.assignments') }}" class="whitespace-nowrap rounded px-2 py-1 hover:bg-surface-2" @if (request()->routeIs('teach.assignments')) aria-current="page" @endif>Assignments</a>
+                                <a href="{{ route('teach.announcements') }}" class="whitespace-nowrap rounded px-2 py-1 hover:bg-surface-2" @if (request()->routeIs('teach.announcements')) aria-current="page" @endif>Announcements</a>
+                                <a href="{{ route('teach.feedback') }}" class="whitespace-nowrap rounded px-2 py-1 hover:bg-surface-2" @if (request()->routeIs('teach.feedback')) aria-current="page" @endif>Feedback</a>
+                                <a href="{{ route('teach.debug') }}" class="whitespace-nowrap rounded px-2 py-1 hover:bg-surface-2" @if (request()->routeIs('teach.debug')) aria-current="page" @endif>Debug</a>
+                                @if (auth()->user()->isAdmin())
+                                    <a href="{{ route('admin.teachers') }}" class="whitespace-nowrap rounded px-2 py-1 hover:bg-surface-2" @if (request()->routeIs('admin.teachers')) aria-current="page" @endif>Teachers</a>
+                                @endif
+                            </div>
+                        </details>
                     @endif
-                    @if (auth()->user()->isAdmin())
-                        <a href="{{ route('admin.teachers') }}" class="hover:underline">Teachers</a>
-                    @endif
-                    <span class="text-muted">{{ auth()->user()->name }} ({{ auth()->user()->role->value }})</span>
+                    <span class="whitespace-nowrap text-muted">{{ auth()->user()->name }} ({{ auth()->user()->role->value }})</span>
                     <form method="POST" action="{{ route('logout') }}">
                         @csrf
                         <button type="submit" class="btn btn-ghost">Log out</button>

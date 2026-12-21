@@ -19,7 +19,7 @@ class ModulePolicy
             return true;
         }
 
-        return $module->is_published;
+        return $module->is_published && $module->isUnlockedFor($user);
     }
 
     public function create(User $user): bool

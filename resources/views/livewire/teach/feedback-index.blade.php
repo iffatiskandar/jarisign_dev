@@ -2,9 +2,7 @@
     <h1 class="text-2xl font-semibold tracking-tight">Feedback</h1>
     <p class="mt-1 text-sm text-muted">Student and parent feedback on your modules and classes. Reply, resolve or reopen.</p>
 
-    @if (session('status'))
-        <p class="mt-4 rounded border border-line bg-surface-2 px-3 py-2 text-sm" role="status">{{ session('status') }}</p>
-    @endif
+    <x-auth-status />
 
     <div class="card mt-6 overflow-x-auto">
         @if ($feedback->isEmpty())

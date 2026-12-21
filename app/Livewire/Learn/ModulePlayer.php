@@ -13,6 +13,7 @@ use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
 use Livewire\Component;
 
@@ -21,22 +22,30 @@ class ModulePlayer extends Component
     public Module $module;
 
     /** intro | drill | result */
+    #[Locked]
     public string $phase = 'intro';
 
+    #[Locked]
     public int $index = 0;
 
     /** @var array<int, array{sign_id: int, predicted: string, confidence: float|null, at: int}> */
+    #[Locked]
     public array $responses = [];
 
+    #[Locked]
     public string $token = '';
 
+    #[Locked]
     public string $modelVersion = '';
 
     /** @var array<string, mixed> */
+    #[Locked]
     public array $result = [];
 
+    #[Locked]
     public int $attemptId = 0;
 
+    #[Locked]
     public float $startedAt = 0.0;
 
     public string $error = '';
@@ -106,6 +115,7 @@ class ModulePlayer extends Component
     }
 
     #[On('capture-result')]
+    // shortcut: predicted still comes from the browser; re-run inference server-side from landmarks before scores are tamper-proof.
     public function recordCapture(int $signId, string $predicted, float|int|null $confidence = null, ?string $token = null): void
     {
         if ($this->phase !== 'drill' || $token === null || ! hash_equals($this->token, $token)) {
@@ -202,7 +212,7 @@ class ModulePlayer extends Component
         $transcript = [];
 
         if ($this->phase === 'result' && $this->attemptId > 0) {
-            $attempt = Attempt::with('frames')->find($this->attemptId);
+            $attempt = Attempt::with('frames')->where('user_id', auth()->id())->find($this->attemptId);
             $transcript = $attempt ? app(GlossTranscript::class)->forAttempt($attempt) : [];
         }
 
