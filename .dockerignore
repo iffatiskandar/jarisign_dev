@@ -11,6 +11,7 @@ storage/logs/*
 storage/framework/cache/*
 storage/framework/sessions/*
 storage/framework/views/*
+COPY scripts ./scripts
 database/database.sqlite
 tests
 .phpunit.cache
