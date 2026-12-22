@@ -1,6 +1,6 @@
 # BIM Constellation — Progress (P0–P4, single source of truth)
 
-Last updated: 2026-12-21
+Last updated: 2026-12-22
 Plan: `C:\Users\ahmad\Desktop\2_work\2_degree\jarisign_doc\edu\bim-constellation-plan.md` (§9 phases + §10 risks)
 Repo: `C:\laragon\www\jarisign_dev`
 
@@ -15,25 +15,47 @@ sync.
 
 | Phase | Scope | Status | Exit criterion |
 |---|---|---|---|
-| **P0** Foundations | Laravel/Livewire shell, tokens, envs, CI, Supabase project/buckets, deploy artifacts | **6/7 done** — host decision + staging pending (needs host credentials) | Not yet met: deploy pipeline green + staging reachable |
+| **P0** Foundations | Laravel/Livewire shell, tokens, envs, CI, Supabase project/buckets, deploy artifacts | **7/7 done** — **Render** chosen; staging live at https://bim-constellation.onrender.com (Dockerfile built by Render); open live defects: HTTPS URL scheme (A4), demo sign-asset files (B3) | **Met:** CI green, Render staging reachable (`/up` 200); auth/API/Telegram verified live (see baseline) |
 | **P1** Model training & comparison | Static fingerspelling A–Z + numbers 0–10 (MLP + 1D-CNN, fp32/int8), eval harness, registry, browser compare | **Static pipeline delivered**; GRU+CTC phrases blocked (no sequence data); signer-independent gate blocked (no signer IDs) | Partial: time-block split passes F1/ECE; signer-independent gate + mobile latency unverified |
 | **P2** DB & CRUD | Migrations, policies/roles, Livewire CRUD, audit logging, soft deletes, seeders | **Done** — Live Supabase migrated (batch 2) + seeded; L1 modules only | **Met:** full CRUD via UI, policy tests pass (36 tests / 201 assertions at P2 close) |
-| **P3** API & integration | Attempts/SRS/metrics API, ORT-web wrapper, Rust sidecar, Telegram bot, notifications, signed asset URLs | **Done offline** — all credential-dependent live paths pending; feedback routing fix added | **Met:** attempt → score → SRS update → metric visible (tests); PHP 51 tests / 469 assertions, JS 7, Rust 5 |
-| **P4** Interface & flow | Landing art, student flow, teacher metrics/exports, sign library, debug panel, model/mode switcher, gloss transcript | **Done offline (E1–E7)** + system/UI audit fixes (2026-12-21) — live camera/MediaPipe/ORT browser E2E + sign media data pending; E8 deferred | **Met by tests only:** PHP 67 tests / 630 assertions, JS 10; all roles' routes/flows covered without DB edits; real browser camera unverified |
+| **P3** API & integration | Attempts/SRS/metrics API, ORT-web wrapper, Rust sidecar, Telegram bot, notifications, signed asset URLs | **Done offline** — Telegram bot live: token/secret set, webhook registered to Render, onboarding + `/link` verified in live DB (1 verified account, 1 used link code); S3 signed redirects, sidecar deploy and live inference still pending | **Met:** attempt → score → SRS update → metric visible (tests); PHP 67 tests / 630 assertions (P3 subset 51/469 + audit), JS 10, Rust 5; Telegram live link verified 2026-12-21 |
+| **P4** Interface & flow | Landing art, student flow, teacher metrics/exports, sign library, debug panel, model/mode switcher, gloss transcript | **Done offline (E1–E7)** + system/UI audit fixes (2026-12-21) — live camera/MediaPipe/ORT browser E2E pending; manual SRS review UI not built; E8 deferred | **Met by tests only:** PHP 67 tests / 630 assertions, JS 10; all roles' routes/flows covered without DB edits; real browser camera unverified; only 3 demo SVG assets (404 on staging) |
 | **P5–P6** | Testing & hardening, pilot | **Not started** | See §4F–G and plan §9 |
 
-### Verified baseline (2026-12-21)
+### Verified baseline (2026-12-22)
 
-- `php artisan test`: **67 passed, 630 assertions** (SQLite `:memory:`); P0–P3 51 tests still pass +
-  16 `P4InterfaceTest` cases (13 P4 + 3 audit regression tests).
-- `vendor\bin\pint --test`: clean.
-- `npm run test:js`: **10 passed** (8 ORT + 2 capture); `npm run build`: green (also copies runtime
-  assets into gitignored `public/ort`, `public/mediapipe/wasm`, `public/models`).
-- Rust `cargo test`: **5 passed**; `cargo build --release` green, 0 warnings (~4.3 MB `bim-infer-sidecar.exe`).
-- Live Supabase (project pointed to by local `.env`): migrations applied batches 2, 3, 4; P3/P4 need
-  **no new migrations**; counts: **37 signs, 2 modules, 4 model_registry rows, 1 admin**
-  (`admin@jarisign.dev`); private buckets `models` + `signs` exist.
-- Working tree: P3 + P4 + audit-fix code, tests and docs are **not yet committed** (last commit `1125fd1 p3 + progress update`).
+- `php artisan test`: **67 passed, 630 assertions** (SQLite `:memory:`; re-run 2026-12-22); P0–P3 51
+  tests + 16 `P4InterfaceTest` cases (13 P4 + 3 audit regression tests).
+- `vendor\bin\pint --test`: clean (re-run 2026-12-22).
+- `npm run test:js`: **10 passed** (8 ORT + 2 capture; re-run 2026-12-22); `npm run build`: green on
+  2026-12-21 (copies runtime assets into gitignored `public/ort`, `public/mediapipe/wasm`, `public/models`).
+- Python ML tests: **7 passed** (re-run 2026-12-22). Rust `cargo test`: **5 passed** + release build
+  green on 2026-12-21 (~4.3 MB `bim-infer-sidecar.exe`); not re-run 2026-12-22.
+- **Git:** working tree clean; P3 + P4 + audit fixes + Render build fixes committed through
+  `a0f7b39` (`a0f7b39`, `3bd12c1`, `8676325`, `cbb2de9`, `f6f6bda`, `03d0e60` after `1125fd1`);
+  pushed to `origin/main`; **GitHub Actions green on `a0f7b39`** (last run 2026-12-21).
+- **Live Supabase** (project pointed to by local `.env`): all 14 migrations ran (batches 1–4); counts
+  on 2026-12-22: **37 signs, 2 modules, 4 model_registry, 3 demo `sign_assets`** (local-disk SVG
+  fixtures from `DemoDataSeeder`), **18 users** (1 admin, 3 teachers, 13 students, 1 parent; 14
+  `@example.test` demo accounts), 1 `telegram_accounts`, 2 `guardian_links`, 3 classes (2 demo +
+  `Class 01`), 33 attempts, 418 srs_cards, 618 srs_reviews, 618 attempt_frames, 6 feedback, 4
+  threads, 9 messages, 4 announcements, 2 notifications, 197 audit_logs. Private buckets `models` +
+  `signs` exist; **`storage.objects` has 0 rows** (no uploaded objects yet).
+- **Live staging (Render):** https://bim-constellation.onrender.com — `/up`, `/`, `/login`,
+  `/library` return **200**; `/api/signs` returns **401** unauthenticated (auth gate works). Built
+  from `render.yaml` (`runtime: docker`) → Dockerfile build/run proven via Render.
+- **Live Telegram:** `@jarisignbot`; `TELEGRAM_BOT_TOKEN` + `TELEGRAM_WEBHOOK_SECRET` now set in
+  local `.env`; `getWebhookInfo` shows webhook
+  `https://bim-constellation.onrender.com/webhooks/telegram/<secret>`, `pending_update_count: 0`;
+  live DB has 1 verified `telegram_accounts` row (parent user created 2026-12-21 20:47) and 1 used
+  `guardian_link_codes` row → `/start` → contact share → `/link` verified live.
+- **Live defects found 2026-12-22 (open, see A4/A5/B3):**
+  1. Every URL generated on staging is `http://` (CSS/JS/fonts, `/login` form action, signed
+     `/assets/signs/{id}` links) on the HTTPS site — Laravel doesn't trust Render's proxy scheme
+     and/or `APP_URL` is not `https://` → mixed-content blocking + redirects on POST.
+  2. The 3 demo `sign_assets` files exist only in this machine's local `storage/app/private/signs/`
+     (generated by `DemoDataSeeder`, untracked); on Render `/assets/signs/1` returns **404**
+     (signed URL valid for http scheme, file missing).
 
 ---
 
@@ -176,7 +198,26 @@ sync.
   clean, Vite build green.
 - **Still open:** predicted label still client-supplied to `AttemptService` (server-side
   re-inference from landmarks not done; `shortcut:` comment in `ModulePlayer`); JS/ML tests still
-  not in CI beyond `test:js`; sidecar has no tests; webhook still unthrottled.
+  not in CI beyond `test:js`; sidecar Rust tests (5) exist but are not in CI; webhook still
+  unthrottled.
+
+### 2026-12-22 — Progress audit + sync (Render staging, live Telegram, doc drift)
+- Re-verified repo baseline: PHP 67/630, Pint clean, JS 10, Python 7; tree clean, pushed through
+  `a0f7b39`, GitHub Actions green on `a0f7b39` → **A2 closed** (docs previously said uncommitted).
+- Verified **Render staging live**: https://bim-constellation.onrender.com (`/up`, `/`, `/login`,
+  `/library` 200; `/api/signs` 401 unauth). Dockerfile built and run by Render → **A3 closed**,
+  **B5 closed** (local Docker daemon still absent).
+- Verified **Telegram live**: bot token/webhook secret set in local `.env` (previously blank),
+  webhook registered to Render, `pending_update_count: 0`; live DB has 1 verified
+  `telegram_accounts` + 1 used `guardian_link_codes` (parent created 2026-12-21 20:47) → B1
+  onboarding/link verified live; full command set + teacher reply push still unverified.
+- Live DB now also has demo data from `DemoDataSeeder` (committed `f6f6bda`): 14 `@example.test`
+  demo accounts (shared password in seeder), 2 demo classes, attempts/SRS/threads/feedback, 3
+  demo SVG `sign_assets`. Documented under A5/B3.
+- **New open defects:** staging emits `http://` URLs on HTTPS (mixed content; A4); demo sign asset
+  files only on local disk → `/assets/signs/1` 404 on Render (B3); `storage.objects` still empty
+  (B2). Local `.env` still lacks `INFER_SIDECAR_*` (B4).
+- Updated this file, README Phase 0/Deploy, and plan §9 P0/P3/P4 status to match.
 
 ---
 
@@ -192,32 +233,43 @@ to §3 (date + test/command output).
   admin UI/tinker or re-run database seeding with a new `ADMIN_EMAIL`/`ADMIN_PASSWORD`; note Laravel
   config caching hides `env()` from seeders, so seed before `config:cache` or pass env explicitly.
   *Done when:* old password fails, new one works, `.env`/host secret updated (never committed).
-- [ ] **A2. Review and commit the P3 + P4 + audit-fix working tree.** No P3/P4/audit commit exists yet (last commit
-  `1125fd1 p3 + progress update`). Run `git status --short`, `php artisan test`, `vendor\bin\pint --test`,
-  `npm run test:js`, `npm run build`, then commit code + tests + this `progress.md` (and deletion
-  of the old progress files). *Done when:* clean commit exists and CI is green.
-- [ ] **A3. Record host decision + deploy staging (closes P0 exit).** Choose Cloud Run (card) vs
-  Render keep-warm vs Oracle Always Free; document decision here/README. Deploy using
-  [Dockerfile](Dockerfile) or [render.yaml](render.yaml) with host env vars: `APP_ENV=production`,
-  `APP_DEBUG=false`, `APP_KEY`, `APP_URL`, `APP_TIMEZONE=Asia/Kuala_Lumpur`, `LOG_CHANNEL=stderr`,
-  `DB_CONNECTION=pgsql`, `DB_HOST`, `DB_PORT=6543`, `DB_DATABASE=postgres`,
-  `DB_USERNAME`, `DB_PASSWORD`, `DB_SSLMODE=require`, `DB_EMULATE_PREPARES=true`.
-  `php artisan migrate --force` once against the live DB; verify `GET /up`, `/`, `/login`, `/api/signs`.
-  *Done when:* staging URL is reachable and `deploy pipeline green`; Docker image builds (A/B5).
-  *Links:* README §Deploy, [Dockerfile](Dockerfile), [render.yaml](render.yaml).
+- [x] **A2. Review and commit the P3 + P4 + audit-fix working tree.** *(Closed 2026-12-22)*
+  Committed through `a0f7b39` (P4 progress/fixes `03d0e60`, `f6f6bda`, `cbb2de9`, Render build
+  fixes `8676325`, `3bd12c1`, `a0f7b39`), pushed to `origin/main`, tree clean, GitHub Actions green
+  on `a0f7b39`. *Evidence:* `git log`, GitHub Actions API run on `a0f7b39` (success); local PHP
+  67/630, Pint clean, JS 10, Python 7 re-run 2026-12-22.
+- [x] **A3. Record host decision + deploy staging (closes P0 exit).** *(Closed 2026-12-22)*
+  Host decision: **Render** (Docker service from `render.yaml`, free plan, Singapore) — live at
+  https://bim-constellation.onrender.com. Dockerfile built/run by Render (closes B5); migrations
+  already applied to shared Supabase (batches 1–4); `/up`, `/`, `/login`, `/library` 200;
+  `/api/signs` 401 unauth; CI green on `a0f7b39`. *Caveat:* staging HTTPS URL-scheme defect (A4)
+  and demo asset files (B3) are open.
+- [ ] **A4. Fix staging HTTPS URL scheme.** On https://bim-constellation.onrender.com every
+  generated URL is `http://` (CSS/JS/fonts, login form action, signed asset links) → browsers
+  block mixed content and POSTs redirect. Trust Render's proxy in `bootstrap/app.php`
+  (`trustProxies`) and set `APP_URL=https://bim-constellation.onrender.com` on Render (check
+  `ASSET_URL` not forcing http). *Done when:* live `/`, `/login`, `/library` HTML emits `https://`
+  URLs, CSS/JS load in a browser, login works in a browser. *Verified 2026-12-22:*
+  `curl https://bim-constellation.onrender.com/library` shows `http://` asset hrefs.
+- [ ] **A5. Audit demo accounts on live DB / rotate admin password (A1).** `DemoDataSeeder`
+  (committed `f6f6bda`) seeded 14 `@example.test` users with a hardcoded shared password on the
+  live Supabase (plus demo classes, attempts, SRS, feedback, threads). Decide: keep for demo/pilot
+  (document credentials + scope in README/progress, restrict) or delete before pilot. Combine with
+  A1 admin password rotation. *Done when:* demo-account disposition documented + old admin password
+  fails / new one works.
 
 ### B. Credential-gated live verification (P3)
 
-- [ ] **B1. Live Telegram bot + webhook.** Set `TELEGRAM_BOT_TOKEN` (BotFather) and
-  `TELEGRAM_WEBHOOK_SECRET` (long random string) on staging; register webhook to
-  `https://<host>/webhooks/telegram/<secret>` via `setWebhook` (commands §5.4). Exercise `/start`
-  → share contact → `/link <code>` generated from `/teach/classes/{class}`; then `/children`,
-  `/switch`, `/progress`, `/attendance`, `/schedule`, `/report`, `/feedback`; teacher replies from
-  `/teach/feedback` and the parent receives the Telegram push + in-app notification.
-  *Done when:* real Telegram round-trip works with public HTTPS and DB rows are created
-  (`telegram_accounts`, `guardian_links`, `feedback`, notifications). Currently covered only by
-  `Http::fake` tests; token/secret are blank in local `.env`.
-- [ ] **B2. Live Supabase Storage/S3 signed URLs.** Set `AWS_ACCESS_KEY_ID`,
+- [ ] **B1. Live Telegram bot + webhook.** **Partially verified 2026-12-22:** token +
+  webhook secret set (local `.env`; Render env presumed), webhook registered to
+  `https://bim-constellation.onrender.com/webhooks/telegram/<secret>` (`getWebhookInfo` ok,
+  `pending_update_count: 0`), bot `@jarisignbot`; live DB has 1 verified `telegram_accounts` row
+  and 1 used `guardian_link_codes` (parent created 2026-12-21 20:47) → `/start` → share contact →
+  `/link <code>` worked live. *Remaining:* `/children`, `/switch`, `/progress`, `/attendance`,
+  `/schedule`, `/report`, `/feedback` live; teacher reply from `/teach/feedback` → Telegram push +
+  in-app notification live; document these runs. *Done when:* full round-trip evidenced.
+- [ ] **B2. Live Supabase Storage/S3 signed URLs.** `storage.objects` has **0 rows** (checked
+  2026-12-22); local `.env` AWS keys blank, `FILESYSTEM_DISK=local`. Set `AWS_ACCESS_KEY_ID`,
   `AWS_SECRET_ACCESS_KEY`, `AWS_DEFAULT_REGION`, `AWS_ENDPOINT` (Supabase S3 endpoint),
   `AWS_USE_PATH_STYLE_ENDPOINT=true`, `FILESYSTEM_DISK=s3` (or the chosen disk),
   `MODELS_DISK_DRIVER=s3`, `MODELS_BUCKET=models`. Upload an object to private `models`/`signs`
@@ -225,13 +277,17 @@ to §3 (date + test/command output).
   working temporary S3 URL; test expired/tampered signatures return 403. Note: no app routes were
   changed; non-local disk branch (`Storage::temporaryUrl`) is untested live.
   *Done when:* assets load from Supabase Storage over signed URLs and direct unsigned access fails.
-- [ ] **B3. Seed sign assets.** `sign_assets` table currently has no rows, so `/api/signs` returns
-  `assets: []` for every sign. Add video/skeleton/diagram/ascii assets (private `signs` bucket or
-  local disk) and rows with `kind`, `disk`, `path`, `mime`, `sign_id`; consider variants.
-  *Done when:* `/api/signs` returns signed asset URLs and each streams/redirects (covered on fake
-  local disk in `AssetsTest`).
-- [ ] **B4. Deploy inference sidecar (Wasmer or chosen host) + live `/api/infer/static`.** Build
-  from `sidecar/` (release binary exists locally at `sidecar/target/release/bim-infer-sidecar.exe`;
+- [ ] **B3. Seed sign assets.** *Progress 2026-12-22:* `DemoDataSeeder` seeds 3 local-disk SVG
+  fixtures (A diagram, B skeleton, 1 skeleton; `meta.variant = Demo MSL`) — demo-only, no videos,
+  and the files exist only on this dev machine (untracked `storage/app/private/signs/demo/`), so
+  `/assets/signs/1` returns **404 on Render** (verified). Add real video/skeleton/diagram/ascii
+  assets to the private `signs` bucket (needs B2) or committed fixtures + local disk; rows with
+  `kind`, `disk`, `path`, `mime`, `sign_id`; consider variants. *Done when:* `/api/signs` returns
+  signed asset URLs and each streams/redirects on staging (covered on fake local disk in
+  `AssetsTest`; not proven live).
+- [ ] **B4. Deploy inference sidecar (Wasmer or chosen host) + live `/api/infer/static`.** Not
+  deployed; local `.env` still lacks `INFER_SIDECAR_URL`/`INFER_SIDECAR_TOKEN`. Build from
+  `sidecar/` (release binary exists locally at `sidecar/target/release/bim-infer-sidecar.exe`;
   ignored by git), provide ONNX Runtime **1.31+** (`ORT_DYLIB_PATH` or system path), `MODELS_DIR`
   containing `registry.json` + artifacts, `SIDECAR_TOKEN` matching Laravel `INFER_SIDECAR_TOKEN`,
   `SIDECAR_BIND`; set Laravel `INFER_SIDECAR_URL` to the public/private service URL. Check
@@ -239,9 +295,10 @@ to §3 (date + test/command output).
   top-3 and `/api/infer/sequence` returns 501. Wasmer deployment needs credentials/account not
   available in this environment.
   *Done when:* live health + inference smoke checks pass from staging.
-- [ ] **B5. Build and run the Docker image locally/CI.** No Docker daemon on this machine; verify
-  `docker build` + container boot with `$PORT` and required env vars. *Done when:* container serves
-  `/up` and tests/migrations run in the image.
+- [x] **B5. Build and run the Docker image locally/CI.** *(Closed 2026-12-22)* Render
+  (`render.yaml` `runtime: docker`) built the [Dockerfile](Dockerfile) and runs it at
+  https://bim-constellation.onrender.com (`/up` 200). *Note:* local `docker build` still not run
+  (no Docker daemon on this machine).
 
 ### C. Model validation & evaluation (P1 follow-ups)
 
@@ -458,10 +515,11 @@ python ml\compare\serve.py                     # http://127.0.0.1:8765/
 | Supabase project created + `buckets.sql` applied | Done (verified 2026-12-19) | `.env` uses pooler; base migrations ran; live `storage.buckets` returns `models` + `signs`, both private |
 | Design tokens, dark/light toggle, layout shell, placeholder landing | Done | `resources/css/app.css`, `resources/views/components/layouts/app.blade.php` (pre-paint theme script, reduced-motion), `home.blade.php`; `HomeTest` asserts toggle/skip link/theme/placeholder |
 | Deploy artifacts (`Dockerfile`, `render.yaml`) | Done | `Dockerfile` `php:8.3-apache` with `$PORT`; `render.yaml` free Docker service, `healthCheckPath: /up`; not built locally (no Docker daemon) |
-| Host decision recorded + staging reachable | **Pending** | Needs host credentials; see actionable A3 |
+| Host decision recorded + staging reachable | **Done (2026-12-22)** | **Render** chosen (`render.yaml`, Docker, free plan, Singapore); staging live at https://bim-constellation.onrender.com — `/up`, `/`, `/login`, `/library` 200; `/api/signs` 401 unauth; Dockerfile built/run by Render. *Open:* HTTPS URL scheme (A4), demo sign-asset files (B3) |
 
-P0 exit not yet met (external accounts/credentials, not code). Supabase free tier pauses after
-~7 days idle; pilot traffic keeps it warm.
+P0 exit met 2026-12-22: deploy pipeline green (GitHub Actions on `a0f7b39`) + staging reachable.
+Supabase free tier pauses after ~7 days idle; Render free service sleeps after 15 min idle (Telegram
+webhook latency risk; keep-warm ping not configured).
 
 ### 6.2 P1 — Model training & comparison
 
@@ -648,8 +706,8 @@ role links + logout. CSS helpers `.label`, `.input`, `.btn-danger`, `.table`.
 |---|---|---|
 | Attempts/SRS/metrics endpoints + validation | Done | `routes/api.php`, `Api\AttemptController`, `Api\SrsController`, `Api\MetricsController`, `StoreAttemptRequest`, `AttemptService`, `SrsScheduler` |
 | ORT-web client wrapper | Done (Node-tested, not yet wired into UI) | `resources/js/infer/{features,ort-client}.js`, `tests/js/ort-client.test.mjs` (7 tests), `onnxruntime-web` installed |
-| Wasmer Rust sidecar | Done locally; deploy pending credentials | `sidecar/` (axum + ort), `/health`, `/infer/static`, `/infer/sequence`, bearer auth; `cargo test` 5/5, release build green |
-| Telegram bot | Done offline with fakes; live pending credentials | `TelegramWebhookController`, `TelegramClient`, `TelegramBot`; onboarding, pull commands, parent feedback → teacher inbox, teacher reply → Telegram push |
+| Wasmer Rust sidecar | Done locally; deploy pending credentials (not deployed; local `.env` lacks `INFER_SIDECAR_*`) | `sidecar/` (axum + ort), `/health`, `/infer/static`, `/infer/sequence`, bearer auth; `cargo test` 5/5, release build green |
+| Telegram bot | Done offline with fakes; **live onboarding/link verified 2026-12-22** (webhook registered to Render, 1 verified account + 1 used link code in live DB); pull commands + reply push live still pending | `TelegramWebhookController`, `TelegramClient`, `TelegramBot`; onboarding, pull commands, parent feedback → teacher inbox, teacher reply → Telegram push |
 | Notifications (in-app + Telegram) + signed asset URLs | Done | `FeedbackReplied` database notification, `/notifications` Livewire page, signed `assets.show` / `models.file` routes |
 | Migrations on live Supabase | Done (approved) | `personal_access_tokens`, feedback reply columns, `guardian_link_codes`, `feedback.student_id` migrated (batches 3–4); seed counts preserved |
 | **Exit: attempt → score → SRS update → metric visible** | **Met** | `ApiTest::test_attempt_endpoint_scores_srs_and_exposes_metrics_end_to_end` + full suite |
@@ -788,8 +846,9 @@ PHP-FPM requests are unaffected.
   signs / 4 model_registry preserved.
 
 **Deferred / caveats**
-- **Live Telegram untested:** token/secret blank in local `.env`; webhook registration, real sends,
-  and Telegram API error behavior covered only by `Http::fake` tests → §4B1.
+- **Live Telegram partially verified (2026-12-22):** token/secret set, webhook registered to
+  Render, `/start` → contact → `/link` created a verified parent account + link on live DB; other
+  commands and teacher reply push remain covered only by `Http::fake` tests → §4B1.
 - **Live Supabase Storage / S3 redirect branch untested:** `FILESYSTEM_DISK=local`, keys blank;
   signed route streaming tested on local/fake disks; non-local `temporaryUrl` redirect needs bucket
   credentials + `MODELS_DISK_DRIVER=s3` → §4B2. `sign_assets` rows/seeding absent, so `/api/signs`
@@ -892,9 +951,10 @@ PHP-FPM requests are unaffected.
   real hand-landmarker prediction and auto-record events are wired but untested in a real
   browser/camera; PHP/Node tests use fake ORT, manual Livewire event calls and stub DOM. Needs
   Playwright/webcam smoke test (P5/F2) and sidecar running for server mode.
-- **Sign media absent:** `sign_assets` is empty, so video/skeleton/variant UI is rendered only by
-  tests with fixture rows; seeding/upload remains §4B3. No video overlays are synthesized; skeletons
-  are external signed assets shown as links.
+- **Sign media mostly absent (updated 2026-12-22):** only 3 demo SVG rows from `DemoDataSeeder`
+  (A diagram, B skeleton, 1 skeleton; local-disk only → **404 on Render**); no videos; real
+  seeding/upload remains §4B3. No video overlays are synthesized; skeletons are external signed
+  assets shown as links.
 - **SRS review UI not built:** `/learn/metrics` lists due cards but there is no manual review flow;
   SRS is still updated by attempts and reviewed via API.
 - **Model/mode switcher scope:** all registry models are selectable (currently 4 static CNN/MLP
@@ -913,12 +973,14 @@ PHP-FPM requests are unaffected.
 - **Model claims:** all high F1 scores are on a time-block split with the same signer in every
   split; they are an upper bound, not proof of the §4.6 signer-independent gate. J/Z motion signs
   are a known static-model weakness (J→I).
-- **Live integration gap:** Telegram, S3/Storage signed redirects, Wasmer deployment, and Docker
-  build are verified only by fakes/local/native builds; closing §4A3/B1–B5 requires external
-  credentials and a public HTTPS host.
-- **Data/content gap:** L2 daily words and sign assets don't exist yet; `/api/signs` has no media
-  rows, and `/infer/sequence` is a 501 stub until v1.5 data/model exists.
-- **Security/housekeeping:** rotate local admin password, commit P3 + P4 + audit fixes, add
+- **Live integration gap (updated 2026-12-22):** Render staging + Telegram onboarding/link now
+  verified live; still pending: S3/Storage signed redirects (B2, 0 objects), sidecar deploy + live
+  inference (B4), Telegram command set + teacher reply push (B1), local Docker daemon build (B5
+  proven via Render only). Staging HTTPS URL scheme (A4) must be fixed before browser use.
+- **Data/content gap:** L2 daily words and real sign assets don't exist yet; only 3 demo SVG rows
+  (files missing on staging); `/infer/sequence` is a 501 stub until v1.5 data/model exists.
+- **Security/housekeeping:** rotate local admin password (A1) and decide disposition of 14
+  `@example.test` demo accounts + shared password seeded on live DB by `DemoDataSeeder` (A5); add
   webhook throttling + PDPA retention/export/delete in P5, and fix soft-deleted email uniqueness.
 - **Client-asserted scores:** `/api/attempts` and `ModulePlayer` still receive `predicted` from the
   browser, so a student can forge a passing label; server-side re-inference from landmarks is the

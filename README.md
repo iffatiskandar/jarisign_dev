@@ -31,8 +31,8 @@ Laragon: serve with document root `public/`. SQLite file lives at `database/data
 - [x] Deploy artifacts: `Dockerfile` (php:8.3-apache, `$PORT`), `render.yaml`
 - [x] `supabase/buckets.sql` — private `signs` and `models` buckets
 - [x] Supabase project created + `supabase/buckets.sql` applied *(verified 2026-12-19: pooler connection, base migrations, private `models` + `signs` buckets; Storage disk wiring is P3)*
-- [ ] Host decision recorded: Cloud Run (card) vs Render keep-warm / Oracle Always Free
-- [ ] Staging deployed and reachable *(needs host credentials)*
+- [x] Host decision recorded: **Render** (Docker service from `render.yaml`, free plan, Singapore) — *2026-12-22*
+- [x] Staging deployed and reachable: https://bim-constellation.onrender.com (`/up` 200; Telegram webhook registered) — *open: HTTPS URL scheme fix (A4) + demo sign-asset files 404 on staging (B3)*
 
 **Phase 1 (static fingerspelling A–Z + numbers 0–10, MLP/1D-CNN, fp32/int8 ONNX, eval + compare page)** is delivered under `ml/` (default: MLP int8). Single source of truth for P0–P3 status, follow-up actionables, commands, links and progress updates: [progress.md](progress.md).
 
@@ -63,7 +63,7 @@ npm run build
 
 ## Deploy
 
-Cloud Run (recommended, needs card):
+**Chosen host: Render** — live staging at https://bim-constellation.onrender.com (Docker service from `render.yaml`, free plan; sleeps after 15 min idle). Open staging issues and deploy notes: `progress.md` §4 A4/A5/B3. Cloud Run remains an alternative (needs card):
 
 ```sh
 gcloud run deploy bim-constellation --source . --region asia-southeast1 \
@@ -74,6 +74,6 @@ gcloud run deploy bim-constellation --source . --region asia-southeast1 \
 
 Then run migrations once: `php artisan migrate --force` (Cloud Run job or local shell with prod env).
 
-Render alternative: push repo, **New → Blueprint** → `render.yaml`; fill the `sync: false` vars. Free service sleeps after 15 min; keep a cron ping if Telegram/webhook latency matters.
+Render (chosen): push repo, **New → Blueprint** → `render.yaml`; fill the `sync: false` vars (`APP_KEY`, `APP_URL=https://bim-constellation.onrender.com`, `DB_*`). Free service sleeps after 15 min; keep a cron ping if Telegram/webhook latency matters.
 
-The `Dockerfile` matches the Cloud Run command but has not been built locally (no Docker daemon on the dev machine).
+The `Dockerfile` is built and run by Render (staging live); it has not been built locally (no Docker daemon on the dev machine).
