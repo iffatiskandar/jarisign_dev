@@ -1,5 +1,5 @@
 /**
- * Feature contract shared with ml/common.py and the Rust sidecar:
+ * Feature contract shared with ml/common.py:
  * up to 2 hands x 21 landmarks x (x, y, z) = 126 floats.
  * Per hand: wrist at origin, scaled by mean wrist->MCP distance; leftmost hand first;
  * missing hand slot is zeros.

@@ -28,9 +28,20 @@ class ModulePlayer extends Component
     #[Locked]
     public int $index = 0;
 
-    /** @var array<int, array{sign_id: int, predicted: string, confidence: float|null, at: int}> */
+    /** @var array<int, array{sign_id: int, predicted: string, confidence: float|null, at: int, attempts: int, first_predicted: string|null}> */
     #[Locked]
     public array $responses = [];
+
+    /** @var array<int, int> */
+    #[Locked]
+    public array $misses = [];
+
+    /** @var array<int, string> */
+    #[Locked]
+    public array $firstMisses = [];
+
+    /** @var array{predicted: string, confidence: float|null}|null */
+    public ?array $feedback = null;
 
     #[Locked]
     public string $token = '';
@@ -95,7 +106,7 @@ class ModulePlayer extends Component
             return;
         }
 
-        $this->reset('responses', 'result', 'error', 'attemptId');
+        $this->reset('responses', 'result', 'error', 'attemptId', 'misses', 'firstMisses', 'feedback');
         $this->index = 0;
         $this->phase = 'drill';
         $this->token = Str::random(8);
@@ -115,7 +126,7 @@ class ModulePlayer extends Component
     }
 
     #[On('capture-result')]
-    // shortcut: predicted still comes from the browser; re-run inference server-side from landmarks before scores are tamper-proof.
+    // shortcut: predictions come from browser inference by design (no server-side inference), so scores trust the client.
     public function recordCapture(int $signId, string $predicted, float|int|null $confidence = null, ?string $token = null): void
     {
         if ($this->phase !== 'drill' || $token === null || ! hash_equals($this->token, $token)) {
@@ -130,8 +141,29 @@ class ModulePlayer extends Component
         $this->storeResponse($signId, $predicted, $confidence === null ? null : (float) $confidence);
     }
 
+    #[On('capture-miss')]
+    public function recordMiss(int $signId, string $predicted, float|int|null $confidence = null, ?string $token = null): void
+    {
+        if ($this->phase !== 'drill' || $token === null || ! hash_equals($this->token, $token)) {
+            return;
+        }
+
+        $current = $this->items()->get($this->index);
+        if (! $current || $current->sign_id !== $signId) {
+            return;
+        }
+
+        $this->misses[$signId] = ($this->misses[$signId] ?? 0) + 1;
+        $this->firstMisses[$signId] ??= $predicted;
+        $this->feedback = [
+            'predicted' => $predicted,
+            'confidence' => $confidence === null ? null : (float) $confidence,
+        ];
+    }
+
     public function skip(): void
     {
+        $this->feedback = null;
         if ($this->phase !== 'drill') {
             return;
         }
@@ -151,7 +183,10 @@ class ModulePlayer extends Component
             'predicted' => $predicted,
             'confidence' => $confidence,
             'at' => max(0, (int) round(microtime(true) - $this->startedAt)),
+            'attempts' => 1 + ($this->misses[$signId] ?? 0),
+            'first_predicted' => $this->firstMisses[$signId] ?? null,
         ];
+        $this->feedback = null;
 
         if ($this->index + 1 < $this->items()->count()) {
             $this->index++;
@@ -184,6 +219,8 @@ class ModulePlayer extends Component
                 'responses.*.predicted' => ['required', 'string', 'max:32'],
                 'responses.*.confidence' => ['nullable', 'numeric', 'between:0,1'],
                 'responses.*.at' => ['nullable', 'numeric', 'min:0', 'max:86400'],
+                'responses.*.attempts' => ['nullable', 'integer', 'min:1', 'max:100'],
+                'responses.*.first_predicted' => ['nullable', 'string', 'max:32'],
             ])->validate();
             $recorded = app(AttemptService::class)->record(auth()->user(), $validated);
         } catch (ValidationException $exception) {
@@ -199,6 +236,8 @@ class ModulePlayer extends Component
             'threshold' => $recorded['threshold'],
             'correct_count' => $recorded['correct_count'],
             'total' => $recorded['total'],
+            'first_try_correct' => $recorded['first_try_correct_count'],
+            'reinforced' => $recorded['reinforced_count'],
         ];
         $this->phase = 'result';
         $this->token = '';
@@ -225,6 +264,6 @@ class ModulePlayer extends Component
             'pinned' => (string) ($pinned ?? ''),
             'transcript' => $transcript,
             'lastResponse' => $this->responses === [] ? null : end($this->responses),
-        ])->layout('components.layouts.app', ['title' => 'Practice '.$this->module->title.' — JariSign']);
+        ])->layout('components.layouts.app', ['title' => 'Reinforce '.$this->module->title.' – JariSign']);
     }
 }

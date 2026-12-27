@@ -83,7 +83,7 @@
                 @foreach ($recent as $attempt)
                     <li wire:key="metric-attempt-{{ $attempt->id }}" class="rounded border border-line p-3">
                         <div class="flex flex-wrap items-center justify-between gap-2 text-sm">
-                            <span class="font-medium">{{ $attempt->user?->name }} · {{ $attempt->module?->title ?? 'Practice' }}</span>
+                            <span class="font-medium">{{ $attempt->user?->name }} · {{ $attempt->module?->title ?? 'Module' }}</span>
                             <span class="font-mono text-xs text-muted">
                                 {{ $attempt->score }}% · {{ $attempt->passed ? 'passed' : 'not yet' }} · {{ $attempt->model_version }}
                                 · {{ $attempt->completed_at?->toDateTimeString() }}

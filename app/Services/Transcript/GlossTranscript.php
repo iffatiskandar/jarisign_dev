@@ -39,6 +39,8 @@ class GlossTranscript
                 'gloss' => $sign?->gloss ?? ($prediction['label'] ?? '?'),
                 'sign' => $sign?->name,
                 'predicted' => $prediction['label'] ?? null,
+                'first_predicted' => $prediction['first_predicted'] ?? null,
+                'attempts' => (int) ($prediction['attempts'] ?? 1),
                 'confidence' => $frame->confidence,
                 'correct' => $prediction['correct'] ?? null,
             ];

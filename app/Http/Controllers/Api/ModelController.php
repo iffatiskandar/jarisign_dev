@@ -38,7 +38,7 @@ class ModelController extends Controller
         ]);
     }
 
-    /** Class label order mirrors the feature contract in ml/common.py and the sidecar registry. */
+    /** Class label order mirrors the feature contract in ml/common.py and the browser model registry. */
     private function classes(): array
     {
         $path = storage_path('app/models/registry.json');

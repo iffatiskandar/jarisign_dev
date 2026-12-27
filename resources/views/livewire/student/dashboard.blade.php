@@ -30,11 +30,11 @@
                     &middot; due {{ $nextAssignment->due_at?->toDateString() ?? 'any time' }}
                     &middot; pass {{ $nextAssignment->unlock_threshold }}%
                 </p>
-                <a href="{{ route('learn.modules.play', $nextAssignment->module) }}" class="btn btn-primary mt-4">Continue practice</a>
+                <a href="{{ route('learn.modules.play', $nextAssignment->module) }}" class="btn btn-primary mt-4">Continue reinforcement</a>
             @elseif ($firstNode)
                 <h2 class="mt-2 text-lg font-semibold">{{ $firstNode['title'] }}</h2>
                 <p class="mt-1 text-sm text-muted">No reviews due and nothing assigned &mdash; start the next star on your map.</p>
-                <a href="{{ route('learn.modules.play', $firstNode['id']) }}" class="btn btn-primary mt-4">Start practice</a>
+                <a href="{{ route('learn.modules.play', $firstNode['id']) }}" class="btn btn-primary mt-4">Start reinforcement</a>
             @else
                 <h2 class="mt-2 text-lg font-semibold">Nothing to do yet</h2>
                 <p class="mt-1 text-sm text-muted">Join a class below or wait for your teacher to publish a module.</p>

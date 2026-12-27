@@ -15,7 +15,7 @@
     <section class="card mt-6">
         <h2 class="text-lg font-semibold">Due reviews</h2>
         @if ($dueCards->isEmpty())
-            <p class="mt-2 text-sm text-muted">Nothing due right now. Practice a module to refresh your SRS cards.</p>
+            <p class="mt-2 text-sm text-muted">Nothing due right now. Open a module to reinforce and refresh your SRS cards.</p>
         @else
             <ul class="mt-3 flex flex-wrap gap-2 text-sm">
                 @foreach ($dueCards as $card)
@@ -31,13 +31,13 @@
     <section class="card mt-6">
         <h2 class="text-lg font-semibold">Attempts &amp; gloss transcripts</h2>
         @if ($attempts->isEmpty())
-            <p class="mt-2 text-sm text-muted">No attempts yet. Start a module practice to record one.</p>
+            <p class="mt-2 text-sm text-muted">No attempts yet. Start a reinforcement module to record one.</p>
         @else
             <ul class="mt-3 space-y-4">
                 @foreach ($attempts as $attempt)
                     <li wire:key="attempt-{{ $attempt->id }}" class="rounded border border-line p-3">
                         <div class="flex flex-wrap items-center justify-between gap-2 text-sm">
-                            <span class="font-medium">{{ $attempt->module?->title ?? 'Practice' }}</span>
+                            <span class="font-medium">{{ $attempt->module?->title ?? 'Module' }}</span>
                             <span class="font-mono text-xs text-muted">
                                 {{ $attempt->score }}% · {{ $attempt->passed ? 'passed' : 'not yet' }} · {{ $attempt->model_version }}
                                 · {{ $attempt->completed_at?->toDateTimeString() }}

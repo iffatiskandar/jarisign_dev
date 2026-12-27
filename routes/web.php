@@ -1,6 +1,5 @@
 <?php
 
-use App\Http\Controllers\Api\InferController;
 use App\Http\Controllers\Api\ModelController;
 use App\Http\Controllers\Assets\ModelFileController;
 use App\Http\Controllers\Assets\SignAssetController;
@@ -45,9 +44,8 @@ Route::middleware('auth')->group(function () {
     Route::get('/learn/metrics', StudentMetrics::class)->name('learn.metrics');
     Route::get('/learn/modules/{module}', ModuleShow::class)->name('learn.modules.show');
     Route::get('/learn/modules/{module}/play', ModulePlayer::class)->name('learn.modules.play');
-    // Web-session model registry and inference fallback used by the in-browser ORT client (CSRF-protected).
+    // Web-session model registry used by the in-browser ORT client.
     Route::get('/learn/models', [ModelController::class, 'index'])->name('learn.models');
-    Route::post('/learn/infer', [InferController::class, 'static'])->name('learn.infer');
 
     Route::get('/teach/classes', ClassIndex::class)->name('teach.classes');
     Route::get('/teach/students', StudentIndex::class)->name('teach.students');

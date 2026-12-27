@@ -1,7 +1,6 @@
 <?php
 
 use App\Http\Controllers\Api\AttemptController;
-use App\Http\Controllers\Api\InferController;
 use App\Http\Controllers\Api\MetricsController;
 use App\Http\Controllers\Api\ModelController;
 use App\Http\Controllers\Api\SignController;
@@ -20,7 +19,4 @@ Route::middleware(['auth:sanctum', 'throttle:60,1'])->group(function () {
     Route::get('/srs/due', [SrsController::class, 'due']);
 
     Route::get('/metrics/me', [MetricsController::class, 'me']);
-
-    Route::post('/infer/static', [InferController::class, 'static'])->middleware('throttle:30,1');
-    Route::post('/infer/sequence', [InferController::class, 'sequence'])->middleware('throttle:30,1');
 });

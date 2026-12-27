@@ -11,7 +11,7 @@
         <p class="card mt-8 text-sm text-muted">This module has no signs yet.</p>
     @else
         <div class="mt-6 flex flex-wrap items-center gap-3">
-            <a href="{{ route('learn.modules.play', $module) }}" class="btn btn-primary">Start guided practice</a>
+            <a href="{{ route('learn.modules.play', $module) }}" class="btn btn-primary">Start reinforcement</a>
             <a href="{{ route('learn.metrics') }}" class="btn btn-ghost">My metrics</a>
         </div>
 

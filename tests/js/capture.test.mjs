@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { HAND_CONNECTIONS, initCaptureWidget, initCaptureWidgets } from '../../resources/js/infer/capture.js';
+import { HAND_CONNECTIONS, captureDecision, initCaptureWidget, initCaptureWidgets } from '../../resources/js/infer/capture.js';
 
 function makeElement(extra = {}) {
     return {
@@ -22,7 +22,6 @@ function makeRoot() {
         '[data-capture-start]': makeElement(),
         '[data-capture-stop]': makeElement(),
         '[data-capture-model]': makeElement(),
-        '[data-capture-mode]': makeElement(),
         '[data-capture-topk]': makeElement(),
         '[data-debug-fps]': makeElement(),
         '[data-debug-latency]': makeElement(),
@@ -64,4 +63,12 @@ test('capture widget init is idempotent and tolerates scopes without widgets', (
     assert.equal(root.__capture, first, 'second init is a no-op');
 
     assert.doesNotThrow(() => initCaptureWidget({ dataset: {}, querySelector: () => null }));
+});
+
+test('captureDecision waits for stable confidence, flags misreads as miss, accepts the expected sign', () => {
+    assert.equal(captureDecision({ label: 'A', confidence: 0.95, expected: 'A', streakCount: 2 }), 'wait');
+    assert.equal(captureDecision({ label: 'A', confidence: 0.6, expected: 'A', streakCount: 3 }), 'wait');
+    assert.equal(captureDecision({ label: 'H', confidence: 0.95, expected: 'A', streakCount: 3 }), 'miss');
+    assert.equal(captureDecision({ label: 'A', confidence: 0.95, expected: 'A', streakCount: 3 }), 'accept');
+    assert.equal(captureDecision({ label: 'A', confidence: 0.95, expected: '', streakCount: 3 }), 'accept');
 });

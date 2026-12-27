@@ -1,12 +1,12 @@
 import { FEATURE_DIM, normalizeHands, softmaxWithTemperature } from './features.js';
 
 /**
- * Client-first static inference wrapper for ONNX Runtime Web.
+ * Client-only static inference wrapper for ONNX Runtime Web.
  *
  * - `load()` binds a registry entry, loads the ONNX session and warms it up.
  * - `pinnedModelKey` locks the version; no other model is silently substituted.
- * - `predict()` uses WASM when ready, otherwise (or on any client error) switches to
- *   `POST /api/infer/static` with the same model key. `useServer(true)` forces fallback.
+ * - `predict()` runs the ONNX session locally in the browser; failures surface
+ *   to the caller with no server fallback.
  */
 export class OrtStaticClient {
     constructor({
@@ -19,8 +19,6 @@ export class OrtStaticClient {
         topK = 3,
         wasmPaths = null,
         registryUrl = null,
-        serverUrl = null,
-        extraHeaders = {},
         now = () => performance.now(),
     } = {}) {
         if (!ort) throw new Error('OrtStaticClient requires an onnxruntime-web compatible module');
@@ -33,27 +31,16 @@ export class OrtStaticClient {
         this.topK = topK;
         this.wasmPaths = wasmPaths;
         this.registryUrl = registryUrl;
-        this.serverUrl = serverUrl;
-        this.extraHeaders = extraHeaders;
         this.now = now;
 
         this.registry = null;
         this.entry = null;
         this.session = null;
-        this.forceServer = false;
         this.lastClientError = null;
     }
 
-    get mode() {
-        return this.session && !this.forceServer ? 'client' : 'server';
-    }
-
-    useServer(force = true) {
-        this.forceServer = Boolean(force);
-    }
-
     headers() {
-        const headers = { Accept: 'application/json', ...this.extraHeaders };
+        const headers = { Accept: 'application/json' };
         if (this.authToken) headers.Authorization = `Bearer ${this.authToken}`;
         return headers;
     }
@@ -91,7 +78,7 @@ export class OrtStaticClient {
         const session = await this.ort.InferenceSession.create(chosen.url, { executionProviders: ['wasm'] });
         this.session = session;
         this.entry = chosen;
-        this.forceServer = false;
+        this.lastClientError = null;
         await this.warmup();
         const warmupMs = this.now() - started;
 
@@ -100,7 +87,6 @@ export class OrtStaticClient {
             sha256: chosen.sha256 ?? null,
             size_bytes: chosen.size_bytes ?? null,
             warmup_ms: warmupMs,
-            mode: this.mode,
         };
     }
 
@@ -141,46 +127,18 @@ export class OrtStaticClient {
     }
 
     async predictFeatures(features) {
-        if (features.length !== FEATURE_DIM) throw new Error(`Expected ${FEATURE_DIM} features`);
-        if (this.session && !this.forceServer) {
-            try {
-                return await this.inferRaw(features);
-            } catch (error) {
-                this.lastClientError = error?.message ?? String(error);
-                this.session = null;
-            }
+        if (!(features instanceof Float32Array) || features.length !== FEATURE_DIM) {
+            throw new Error(`Expected Float32Array(${FEATURE_DIM})`);
         }
-        return this.serverFallback(features, await this.resolveModelKey());
+        try {
+            const result = await this.inferRaw(features);
+            this.lastClientError = null;
+            return result;
+        } catch (error) {
+            this.lastClientError = `In-browser inference failed: ${error?.message ?? String(error)}`;
+            throw new Error(this.lastClientError);
+        }
     }
-
-    async resolveModelKey() {
-        if (this.entry?.key) return this.entry.key;
-        if (this.pinnedModelKey) return this.pinnedModelKey;
-        if (!this.registry) await this.loadRegistry();
-        return this.selectEntry().key;
-    }
-
-    async serverFallback(features, modelKey) {
-        const response = await this.fetchImpl(this.serverUrl ?? `${this.apiBase}/api/infer/static`, {
-            method: 'POST',
-            headers: { ...this.headers(), 'Content-Type': 'application/json' },
-            body: JSON.stringify({ landmarks: Array.from(features), model_key: modelKey }),
-        });
-        if (!response.ok) throw new Error(`Server inference failed (${response.status})`);
-        const body = await response.json();
-        return {
-            source: 'server',
-            model_key: body.model_key ?? modelKey,
-            top: body.top,
-            top3: body.top3,
-            latency_ms: body.latency_ms ?? null,
-        };
-    }
-}
-
-export function detectStaticCapabilities(scope = globalThis) {
-    const wasm = typeof scope.WebAssembly !== 'undefined';
-    return { wasm, recommendedSource: wasm ? 'client' : 'server' };
 }
 
 export { FEATURE_DIM, normalizeHands, softmaxWithTemperature };

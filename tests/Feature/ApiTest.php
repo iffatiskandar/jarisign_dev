@@ -9,9 +9,6 @@ use App\Models\Sign;
 use App\Models\SrsCard;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Http\Client\ConnectionException;
-use Illuminate\Http\Client\Request;
-use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
 class ApiTest extends TestCase
@@ -244,76 +241,5 @@ class ApiTest extends TestCase
             ->assertOk()
             ->assertJsonCount(1, 'data')
             ->assertJsonPath('data.0.sign.id', $sign->id);
-    }
-
-    public function test_infer_static_proxies_to_sidecar_with_model_key_and_sequence_is_stubbed(): void
-    {
-        config([
-            'services.infer.url' => 'http://sidecar.test',
-            'services.infer.token' => 'side-token',
-            'services.infer.timeout' => 3,
-        ]);
-        $this->makeModel();
-        $student = User::factory()->student()->create();
-        $token = $this->tokenFor($student);
-
-        $this->postJson('/api/infer/static', ['landmarks' => array_fill(0, 126, 0.0)])->assertUnauthorized();
-
-        $this->withToken($token)->postJson('/api/infer/static', ['landmarks' => [1, 2, 3]])->assertUnprocessable();
-        $this->withToken($token)->postJson('/api/infer/static', [
-            'landmarks' => array_fill(0, 126, 0.0),
-            'model_key' => 'nope',
-        ])->assertUnprocessable()->assertJsonValidationErrors('model_key');
-
-        $mode = 'ok';
-        Http::fake(function (Request $request) use (&$mode) {
-            if ($mode === 'error') {
-                return Http::response(['error' => 'boom'], 500);
-            }
-            if ($mode === 'down') {
-                throw new ConnectionException('sidecar down');
-            }
-
-            return Http::response([
-                'model_key' => 'static-mlp-int8-v1',
-                'top' => ['label' => 'A', 'p' => 0.9],
-                'top3' => [['label' => 'A', 'p' => 0.9]],
-                'latency_ms' => 4.2,
-            ]);
-        });
-
-        $this->withToken($token)->postJson('/api/infer/static', ['landmarks' => array_fill(0, 126, 0.25)])
-            ->assertOk()
-            ->assertJsonPath('top.label', 'A')
-            ->assertJsonPath('model_key', 'static-mlp-int8-v1');
-
-        Http::assertSent(fn (Request $request) => $request->url() === 'http://sidecar.test/infer/static'
-            && $request->hasHeader('Authorization', 'Bearer side-token')
-            && $request['model_key'] === 'static-mlp-int8-v1'
-            && count($request['landmarks']) === 126
-            && $request['landmarks'][0] === 0.25);
-
-        $mode = 'error';
-        $this->withToken($token)->postJson('/api/infer/static', ['landmarks' => array_fill(0, 126, 0.0)])
-            ->assertStatus(502)
-            ->assertJsonPath('upstream_status', 500);
-
-        $mode = 'down';
-        $this->withToken($token)->postJson('/api/infer/static', ['landmarks' => array_fill(0, 126, 0.0)])
-            ->assertStatus(503);
-
-        $this->withToken($token)->postJson('/api/infer/sequence', [])
-            ->assertStatus(501)
-            ->assertJsonPath('message', 'Sequence inference is a v1.5 feature.');
-    }
-
-    public function test_infer_static_returns_service_unavailable_without_a_default_model(): void
-    {
-        $student = User::factory()->student()->create();
-        $this->makeModel('static-cnn-fp32-v1', false);
-
-        $this->withToken($this->tokenFor($student))->postJson('/api/infer/static', [
-            'landmarks' => array_fill(0, 126, 0.0),
-        ])->assertStatus(503)->assertJsonPath('message', 'No inference model is configured.');
     }
 }

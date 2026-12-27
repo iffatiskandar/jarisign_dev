@@ -7,7 +7,7 @@ Gamified Malaysian Sign Language (BIM) learning platform. Laravel 13 + Livewire 
 - PHP 8.3+ (local: `pdo_sqlite`; staging/prod: `pdo_pgsql`, `intl`, `zip`, `gd`, `mbstring`)
 - Composer 2
 - Node 22+ / npm
-- Python 3 (ML tests/pipeline only); Rust toolchain (sidecar only)
+- Python 3 (ML tests/pipeline only)
 
 ## Local setup
 
@@ -32,15 +32,15 @@ Single source of truth for detailed status, evidence and follow-up actionables: 
 | P0 Foundations | Done — Render staging live at https://bim-constellation.onrender.com; A4 HTTPS URL scheme fixed and live-verified 2026-12-28; open defect: demo sign-asset files 404 (B3) |
 | P1 Model training & comparison | Static fingerspelling A–Z + 0–10 delivered (`ml/`): MLP + 1D-CNN, fp32/int8 ONNX, default **MLP int8** (`static-mlp-int8-v1`, test macro-F1 0.9893). GRU+CTC sequence model and signer-independent split blocked on missing data |
 | P2 DB & CRUD | Done — migrations, policies, Livewire CRUD, audit logging, seeders applied on Supabase |
-| P3 API & integration | Done offline — attempts/SRS/metrics API, signed asset URLs, Telegram bot, notifications, ORT-web wrapper, Rust sidecar. Telegram onboarding/link verified live; Storage/S3 and sidecar deploy pending |
-| P4 Interface & flow | Done offline (E1–E7) — landing art, student flow + camera player, teacher metrics/exports, sign library, debug panel, model/mode switcher, gloss transcript, `/teach/students` directory, staff dashboard + Admin menu + role-based login landing (uncommitted 2026-12-28). Live browser camera/MediaPipe E2E pending; manual SRS review UI not built; E8 deferred |
+| P3 API & integration | Done offline — attempts/SRS/metrics API, signed asset URLs, Telegram bot, notifications, browser-only ORT-web inference. Telegram onboarding/link verified live; Storage/S3 pending |
+| P4 Interface & flow | Done offline (E1–E7) — landing art, student flow + camera player, teacher metrics/exports, sign library, debug panel, model switcher, gloss transcript, `/teach/students` directory, staff dashboard + Admin menu + role-based login landing; chunked L1 modules + reinforcement loop (uncommitted 2026-12-28). Live browser camera/MediaPipe E2E pending; manual SRS review UI not built; E8 deferred |
 | P5–P6 Testing/hardening, pilot | Not started |
 
 Features at a glance:
 
-- **Student:** onboarding/guardian consent, constellation map, join class, module player (MediaPipe HandLandmarker + ORT Web client/server inference, model switcher, auto-record, gloss transcript), metrics, `/messages`, sign library `/library`.
+- **Student:** onboarding/guardian consent, constellation map, join class, chunked L1 reinforcement modules (MediaPipe HandLandmarker + in-browser ONNX Runtime Web inference only, model switcher, expected-sign auto-record with retry on misread, gloss transcript with first-try/retry detail), metrics, `/messages`, sign library `/library`. Evaluations are sent to the server for scoring/SRS; inference never leaves the browser.
 - **Teacher/admin:** staff dashboard (`/dashboard`) with scoped stats (classes, students, modules, open feedback), recent attempts and quick links; teachers land on `/teach/classes` after login, admins land on `/admin/teachers`; classes + invite/parent link codes, students directory `/teach/students` (all students, name/email search, class + attempt stats), modules, assignments, announcements, feedback inbox with reply, class metrics + CSV/JSON export, debug panel. Admins navigate via a separate **Admin** menu (Teachers + teaching tools); teachers use **Teach**.
-- **Integration:** Sanctum API (`/api/attempts`, `/api/srs/*`, `/api/metrics/me`, `/api/infer/static`, `/api/signs`, `/api/models`), signed asset/model routes, Telegram bot (`/webhooks/telegram/{secret}`).
+- **Integration:** Sanctum API (`/api/attempts`, `/api/srs/*`, `/api/metrics/me`, `/api/signs`, `/api/models`), signed asset/model routes, Telegram bot (`/webhooks/telegram/{secret}`).
 
 ## Demo data
 
@@ -75,14 +75,12 @@ Supabase free pauses projects after ~7 days without DB activity; pilot traffic k
 ## Checks
 
 ```sh
-php artisan test      # 81 passed / 693 assertions, sqlite :memory: (verified 2026-12-28)
+php artisan test      # 80 passed / 709 assertions, sqlite :memory: (verified 2026-12-28)
 ./vendor/bin/pint --test
-npm run test:js       # 10 passed (ORT wrapper + capture widget)
+npm run test:js       # 9 passed (client ORT wrapper + capture widget)
 npm run build
 python -m unittest discover -s ml\tests -v   # 7 passed (ML pipeline)
 ```
-
-Sidecar tests: `cargo test` in `sidecar/` (5 tests; needs ONNX Runtime 1.31+ and MinGW setup in `progress.md` §5.3).
 
 ## Deploy
 

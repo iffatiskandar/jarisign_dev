@@ -58,12 +58,16 @@ class DemoDataSeeder extends Seeder
         $modelKeys = ModelRegistry::pluck('key')->all();
         $defaultModel = ModelRegistry::where('is_default', true)->value('key')
             ?? ($modelKeys[0] ?? null);
-        $modules = Module::whereIn('slug', ['l1-fingerspelling-az', 'l1-numbers-0-10'])
+        $modules = Module::query()
+            ->where(fn ($query) => $query->where('slug', 'like', 'l1-alphabet-%')->orWhere('slug', 'like', 'l1-numbers-%'))
             ->with('items.sign')
+            ->orderBy('position')
             ->get()
             ->keyBy('slug');
 
-        if (! $modules->has('l1-fingerspelling-az') || ! $modules->has('l1-numbers-0-10')) {
+        $hasAlphabet = $modules->keys()->contains(fn (string $slug) => str_starts_with($slug, 'l1-alphabet-'));
+        $hasNumbers = $modules->keys()->contains(fn (string $slug) => str_starts_with($slug, 'l1-numbers-'));
+        if (! $hasAlphabet || ! $hasNumbers) {
             $this->command?->warn('Base modules are missing; run SignSeeder and ModuleSeeder first. Skipping demo data.');
 
             return;
@@ -221,24 +225,27 @@ class DemoDataSeeder extends Seeder
     private function seedAssignments(array $classes, $modules): void
     {
         $defs = [
-            ['class' => 'DEMO1A', 'module' => 'l1-fingerspelling-az', 'due' => '2026-12-24 23:59:00', 'threshold' => 80],
-            ['class' => 'DEMO1A', 'module' => 'l1-numbers-0-10', 'due' => '2026-12-27 23:59:00', 'threshold' => 80],
-            ['class' => 'DEMO2B', 'module' => 'l1-fingerspelling-az', 'due' => '2026-12-23 23:59:00', 'threshold' => 80],
-            ['class' => 'DEMO2B', 'module' => 'l1-numbers-0-10', 'due' => '2026-12-26 23:59:00', 'threshold' => 80],
+            'DEMO1A' => ['l1-alphabet-' => '2026-12-24 23:59:00', 'l1-numbers-' => '2026-12-27 23:59:00'],
+            'DEMO2B' => ['l1-alphabet-' => '2026-12-23 23:59:00', 'l1-numbers-' => '2026-12-26 23:59:00'],
         ];
 
-        foreach ($defs as $def) {
-            $class = $classes[$def['class']];
-            $assignment = ModuleAssignment::updateOrCreate(
-                ['module_id' => $modules[$def['module']]->id, 'class_id' => $class->id, 'student_id' => null],
-                [
-                    'assigned_by' => $class->teacher_id,
-                    'due_at' => Carbon::parse($def['due']),
-                    'unlock_threshold' => $def['threshold'],
-                    'required_model_version' => null,
-                ],
-            );
-            $this->stamp($assignment, Carbon::parse('2026-12-03 09:00:00'));
+        foreach ($defs as $classCode => $dueByFamily) {
+            $class = $classes[$classCode];
+            foreach ($modules as $module) {
+                $due = str_starts_with($module->slug, 'l1-alphabet-')
+                    ? $dueByFamily['l1-alphabet-']
+                    : $dueByFamily['l1-numbers-'];
+                $assignment = ModuleAssignment::updateOrCreate(
+                    ['module_id' => $module->id, 'class_id' => $class->id, 'student_id' => null],
+                    [
+                        'assigned_by' => $class->teacher_id,
+                        'due_at' => Carbon::parse($due),
+                        'unlock_threshold' => 80,
+                        'required_model_version' => null,
+                    ],
+                );
+                $this->stamp($assignment, Carbon::parse('2026-12-03 09:00:00'));
+            }
         }
     }
 
@@ -248,20 +255,12 @@ class DemoDataSeeder extends Seeder
      */
     private function seedAssessments($modules): array
     {
-        $defs = [
-            'l1-fingerspelling-az' => [
-                ['title' => 'Fingerspelling A–Z drill', 'type' => 'drill'],
-                ['title' => 'Fingerspelling A–Z assessment', 'type' => 'assessment'],
-            ],
-            'l1-numbers-0-10' => [
-                ['title' => 'Numbers 0–10 drill', 'type' => 'drill'],
-                ['title' => 'Numbers 0–10 assessment', 'type' => 'assessment'],
-            ],
-        ];
-
         $ids = [];
-        foreach ($defs as $slug => $rows) {
-            $module = $modules[$slug];
+        foreach ($modules as $module) {
+            $rows = [
+                ['title' => $module->title.' drill', 'type' => 'drill'],
+                ['title' => $module->title.' assessment', 'type' => 'assessment'],
+            ];
             foreach ($rows as $row) {
                 $assessment = Assessment::updateOrCreate(
                     ['module_id' => $module->id, 'title' => $row['title']],
@@ -269,7 +268,7 @@ class DemoDataSeeder extends Seeder
                 );
                 $this->stamp($assessment, Carbon::parse('2026-12-03 09:30:00'));
             }
-            $ids[$slug] = Assessment::where('module_id', $module->id)
+            $ids[$module->id] = Assessment::where('module_id', $module->id)
                 ->where('type', 'assessment')
                 ->value('id');
         }
@@ -328,7 +327,10 @@ class DemoDataSeeder extends Seeder
 
         foreach ($attemptDefs as $def) {
             $student = $students[$def['student']];
-            $module = $modules[$def['module']];
+            $module = $this->resolveModule($modules, $def['module'], $def['wrong']);
+            if (! $module) {
+                continue;
+            }
             $items = $module->items->sortBy('position')->values();
             $completedAt = Carbon::parse($def['at']);
             $wrong = array_map('strval', $def['wrong']);
@@ -343,7 +345,7 @@ class DemoDataSeeder extends Seeder
             $attempt = Attempt::updateOrCreate(
                 ['user_id' => $student->id, 'module_id' => $module->id, 'completed_at' => $completedAt],
                 [
-                    'assessment_id' => $assessments[$def['module']] ?? null,
+                    'assessment_id' => $assessments[$module->id] ?? null,
                     'score' => $score,
                     'passed' => $score >= $threshold,
                     'status' => 'completed',
@@ -760,7 +762,7 @@ class DemoDataSeeder extends Seeder
         foreach ($defs as $def) {
             $author = $students[$def['author'][1]];
             $studentId = $def['student'] ? $students[$def['student']]->id : null;
-            $module = $modules[$def['module']] ?? null;
+            $module = $def['module'] ? $this->resolveModule($modules, $def['module']) : null;
             $replier = $def['replier'] ? $teachers[$def['replier']]->id : null;
             $repliedAt = $def['replied_at'] ? Carbon::parse($def['replied_at']) : null;
 
@@ -949,6 +951,27 @@ SVG;
         }
 
         return $user;
+    }
+
+    /**
+     * Map a legacy whole-set demo slug to one of the chunked modules, preferring
+     * the chunk that holds the first focused/wrong sign.
+     *
+     * @param  Collection<string, Module>  $modules
+     * @param  array<int, string>  $focus
+     */
+    private function resolveModule($modules, string $legacySlug, array $focus = []): ?Module
+    {
+        $prefix = str_starts_with($legacySlug, 'l1-numbers') ? 'l1-numbers-' : 'l1-alphabet-';
+        $candidates = $modules->filter(fn (Module $module) => str_starts_with($module->slug, $prefix))->values();
+        $focus = array_map('strval', $focus);
+        foreach ($candidates as $candidate) {
+            if ($candidate->items->contains(fn ($item) => in_array((string) $item->sign->code, $focus, true))) {
+                return $candidate;
+            }
+        }
+
+        return $candidates->first();
     }
 
     private function stamp(Model $model, Carbon $createdAt, ?Carbon $updatedAt = null): void

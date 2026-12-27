@@ -11,7 +11,14 @@ const HAND_CONNECTIONS = [
 ];
 
 const INFER_INTERVAL_MS = 180;
-const STABLE_FRAMES = 2;
+const STABLE_FRAMES = 3;
+
+/** decide what a stable top-1 read means for the current prompt: wait, miss (retry), or accept. */
+export function captureDecision({ label, confidence, expected = '', streakCount = 1, threshold = 0.8, stableFrames = STABLE_FRAMES }) {
+    if (streakCount < stableFrames || Number(confidence || 0) < threshold) return 'wait';
+    if (expected && String(label) !== String(expected)) return 'miss';
+    return 'accept';
+}
 
 function sessionGet(key, fallback = '') {
     try {
@@ -44,7 +51,6 @@ export function initCaptureWidget(root) {
     const startBtn = root.querySelector('[data-capture-start]');
     const stopBtn = root.querySelector('[data-capture-stop]');
     const modelSelect = root.querySelector('[data-capture-model]');
-    const modeSelect = root.querySelector('[data-capture-mode]');
     const topkEl = root.querySelector('[data-capture-topk]');
     const fpsEl = root.querySelector('[data-debug-fps]');
     const latencyEl = root.querySelector('[data-debug-latency]');
@@ -53,10 +59,8 @@ export function initCaptureWidget(root) {
 
     const pinned = root.dataset.pinned || '';
     const registryUrl = root.dataset.registryUrl || null;
-    const serverUrl = root.dataset.serverUrl || null;
     const livewire = root.dataset.livewire === '1';
     const threshold = Number(root.dataset.threshold || 0.8);
-    const csrf = globalThis.document?.querySelector?.('meta[name="csrf-token"]')?.content || '';
 
     let running = false;
     let landmarker = null;
@@ -72,6 +76,7 @@ export function initCaptureWidget(root) {
     let streakLabel = null;
     let streakCount = 0;
     let dispatchedToken = null;
+    let missedKey = null;
 
     const setStatus = (message) => {
         if (statusEl) statusEl.textContent = message;
@@ -80,14 +85,10 @@ export function initCaptureWidget(root) {
         if (errorEl) errorEl.textContent = message || '';
     };
 
-    // Restore per-session model/mode choice (ignored when a model is pinned by assignment).
+    // Restore per-session model choice (ignored when a model is pinned by assignment).
     const storedModel = sessionGet('bim:model');
-    const storedMode = sessionGet('bim:mode');
     if (modelSelect && !pinned && storedModel && [...modelSelect.options].some((o) => o.value === storedModel)) {
         modelSelect.value = storedModel;
-    }
-    if (modeSelect && storedMode && [...modeSelect.options].some((o) => o.value === storedMode)) {
-        modeSelect.value = storedMode;
     }
 
     function reportModel(key) {
@@ -107,36 +108,20 @@ export function initCaptureWidget(root) {
             ort.env.wasm.wasmPaths = '/ort/';
         }
 
-        const mode = modeSelect?.value === 'server' ? 'server' : 'client';
         const key = modelSelect?.value || '';
         const instance = new clientModule.OrtStaticClient({
             ort,
             apiBase: '',
             pinnedModelKey: key || null,
             registryUrl: registryUrl || undefined,
-            serverUrl: serverUrl || undefined,
-            extraHeaders: csrf ? { 'X-CSRF-TOKEN': csrf, 'X-Requested-With': 'XMLHttpRequest' } : {},
         });
-
-        if (mode === 'server') {
-            instance.useServer(true);
-            const resolved = await instance.resolveModelKey();
-            client = instance;
-            reportModel(resolved);
-            return;
-        }
 
         try {
             const info = await instance.load();
             client = instance;
             reportModel(info.key);
         } catch (error) {
-            // Weak device / WASM failure: keep the flow working through the server endpoint.
-            instance.useServer(true);
-            const resolved = await instance.resolveModelKey();
-            client = instance;
-            reportModel(resolved);
-            setStatus(`Client model failed (${error.message}); using server inference.`);
+            throw new Error(`In-browser model failed to load: ${error?.message ?? error}`);
         }
     }
 
@@ -195,6 +180,7 @@ export function initCaptureWidget(root) {
         if (!prompt || prompt.dataset.active !== '1') return;
         const token = prompt.dataset.token || '';
         const signId = Number(prompt.dataset.signId || 0);
+        const expected = prompt.dataset.expected || '';
         const top = result?.top;
         if (!token || !signId || !top || dispatchedToken === token) return;
 
@@ -212,7 +198,23 @@ export function initCaptureWidget(root) {
             streakLabel = label;
             streakCount = 1;
         }
-        if (streakCount < STABLE_FRAMES || confidence < threshold) return;
+
+        const decision = captureDecision({ label, confidence, expected, streakCount, threshold });
+        if (decision === 'wait') return;
+
+        if (decision === 'miss') {
+            // Reinforcement loop: tell the student what the model read, keep the prompt open for a retry.
+            const missKey = `${token}:${label}`;
+            if (missedKey === missKey) return;
+            missedKey = missKey;
+            window.Livewire.dispatch('capture-miss', {
+                signId,
+                predicted: label,
+                confidence,
+                token,
+            });
+            return;
+        }
 
         dispatchedToken = token;
         window.Livewire.dispatch('capture-result', {
@@ -301,7 +303,7 @@ export function initCaptureWidget(root) {
             streakCount = 0;
             frameTimes = [];
             if (stopBtn) stopBtn.disabled = false;
-            setStatus(client?.mode === 'server' ? 'Camera running (server inference).' : 'Camera running (in-browser inference).');
+            setStatus('Camera running (in-browser inference).');
             raf = requestAnimationFrame(loop);
         } catch (error) {
             running = false;
@@ -329,11 +331,11 @@ export function initCaptureWidget(root) {
 
     async function reloadModel() {
         if (modelSelect && !pinned) sessionSet('bim:model', modelSelect.value);
-        if (modeSelect) sessionSet('bim:mode', modeSelect.value);
         client = null;
         dispatchedToken = null;
+        missedKey = null;
         setError('');
-        setStatus('Loading model…');
+        setStatus('Loading in-browser model…');
         try {
             await buildClient();
             setStatus(running ? 'Model switched.' : 'Model ready.');
@@ -349,7 +351,6 @@ export function initCaptureWidget(root) {
         if (modelSelect.disabled) return;
         reloadModel();
     });
-    modeSelect?.addEventListener('change', reloadModel);
 
     root.__capture = { start, stop, reloadModel, get lastResult() { return lastResult; } };
 }

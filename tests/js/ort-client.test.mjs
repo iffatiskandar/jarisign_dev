@@ -3,7 +3,6 @@ import test from 'node:test';
 import {
     FEATURE_DIM,
     OrtStaticClient,
-    detectStaticCapabilities,
     normalizeHands,
     softmaxWithTemperature,
 } from '../../resources/js/infer/ort-client.js';
@@ -55,20 +54,10 @@ const registry = {
     ],
 };
 
-function makeFetch(requests = [], { failInfer = false } = {}) {
+function makeFetch(requests = []) {
     return async (url, init = {}) => {
         requests.push({ url, init });
         if (url.endsWith('/api/models')) return jsonResponse(registry);
-        if (url.endsWith('/api/infer/static')) {
-            if (failInfer) return jsonResponse({ message: 'unavailable' }, 503);
-            const body = JSON.parse(init.body);
-            return jsonResponse({
-                model_key: body.model_key,
-                top: { label: 'B', p: 0.91 },
-                top3: [{ label: 'B', p: 0.91 }, { label: 'C', p: 0.06 }],
-                latency_ms: 12,
-            });
-        }
         throw new Error(`Unexpected request ${url}`);
     };
 }
@@ -107,8 +96,8 @@ test('load selects the default model, warms up, and infer returns calibrated top
     assert.equal(calls.create[0].url, '/signed/mlp');
     assert.deepEqual(calls.create[0].opts.executionProviders, ['wasm']);
     assert.equal(calls.runs, 1, 'warmup run');
-    assert.equal(client.mode, 'client');
     assert.equal(requests[0].url, 'https://app.test/api/models');
+    assert.equal(requests[0].init.headers.Authorization, 'Bearer tok');
 
     const result = await client.predict([hand(10, 8)]);
     assert.equal(result.source, 'client');
@@ -117,6 +106,7 @@ test('load selects the default model, warms up, and infer returns calibrated top
     assert.ok(result.top.p > 0.8);
     assert.equal(result.top3.length, 3);
     assert.equal(calls.runs, 2);
+    assert.equal(requests.length, 1, 'prediction stays in the browser');
 });
 
 test('pinned model key is enforced and never substituted', async () => {
@@ -140,7 +130,7 @@ test('pinned model key is enforced and never substituted', async () => {
     await assert.rejects(() => missing.load(), /not in the registry/);
 });
 
-test('falls back to the server endpoint with the pinned key when client inference fails', async () => {
+test('client inference failure surfaces an error and never calls a server endpoint', async () => {
     const { ort } = makeFakeOrt({ failOnRun: 2 }); // warmup succeeds, first infer fails
     const requests = [];
     const client = new OrtStaticClient({
@@ -153,66 +143,10 @@ test('falls back to the server endpoint with the pinned key when client inferenc
     await client.load();
     const features = normalizeHands([hand(0, 2)]);
 
-    const result = await client.predictFeatures(features);
-    assert.equal(result.source, 'server');
-    assert.equal(result.model_key, 'static-cnn-fp32-v1');
-    assert.match(client.lastClientError, /infer boom/);
-
-    const inferCall = requests.find((r) => r.url === 'https://app.test/api/infer/static');
-    assert.ok(inferCall, 'server fallback was called');
-    assert.equal(inferCall.init.headers.Authorization, 'Bearer secret-token');
-    const body = JSON.parse(inferCall.init.body);
-    assert.equal(body.model_key, 'static-cnn-fp32-v1');
-    assert.equal(body.landmarks.length, FEATURE_DIM);
-});
-
-test('useServer forces server mode and resolves the default key from the registry', async () => {
-    const { ort, calls } = makeFakeOrt();
-    const requests = [];
-    const client = new OrtStaticClient({ ort, fetchImpl: makeFetch(requests) });
-    client.useServer(true);
-
-    const result = await client.predictFeatures(new Float32Array(FEATURE_DIM));
-    assert.equal(result.source, 'server');
-    assert.equal(result.model_key, 'static-mlp-int8-v1');
-    assert.equal(calls.create.length, 0, 'no WASM session created');
-    assert.equal(requests[0].url, '/api/models');
-});
-
-test('custom serverUrl and extraHeaders are used for web-session server fallback', async () => {
-    const { ort } = makeFakeOrt();
-    const requests = [];
-    const baseFetch = makeFetch(requests);
-    const fetchImpl = async (url, init = {}) => {
-        if (url === '/learn/infer') {
-            requests.push({ url, init });
-            const body = JSON.parse(init.body);
-            return jsonResponse({
-                model_key: body.model_key,
-                top: { label: 'B', p: 0.9 },
-                top3: [{ label: 'B', p: 0.9 }],
-                latency_ms: 5,
-            });
-        }
-        return baseFetch(url, init);
-    };
-    const client = new OrtStaticClient({
-        ort,
-        fetchImpl,
-        serverUrl: '/learn/infer',
-        extraHeaders: { 'X-CSRF-TOKEN': 'csrf-123', 'X-Requested-With': 'XMLHttpRequest' },
-    });
-    client.useServer(true);
-
-    const result = await client.predictFeatures(new Float32Array(FEATURE_DIM));
-    assert.equal(result.model_key, 'static-mlp-int8-v1');
-    const registryCall = requests.find((r) => r.url.endsWith('/api/models'));
-    assert.equal(registryCall.init.headers['X-CSRF-TOKEN'], 'csrf-123');
-    const inferCall = requests.find((r) => r.url === '/learn/infer');
-    assert.ok(inferCall, 'server fallback posts to the custom serverUrl');
-    assert.equal(inferCall.init.headers['X-CSRF-TOKEN'], 'csrf-123');
-    assert.equal(inferCall.init.headers['X-Requested-With'], 'XMLHttpRequest');
-    assert.equal(inferCall.init.headers.Authorization, undefined);
+    await assert.rejects(() => client.predictFeatures(features), /In-browser inference failed: infer boom/);
+    assert.match(client.lastClientError, /In-browser inference failed: infer boom/);
+    assert.equal(requests.length, 1, 'only the registry request was made');
+    assert.ok(requests.every((r) => r.url.endsWith('/api/models')));
 });
 
 test('custom registryUrl is used for the browser web-session registry endpoint', async () => {
@@ -226,16 +160,11 @@ test('custom registryUrl is used for the browser web-session registry endpoint',
             if (url === '/learn/models') return jsonResponse(registry);
             throw new Error(`Unexpected request ${url}`);
         },
-        extraHeaders: { 'X-CSRF-TOKEN': 'csrf-123' },
     });
 
     const loaded = await client.load();
     assert.equal(loaded.key, 'static-mlp-int8-v1');
+    assert.equal(requests.length, 1);
     assert.equal(requests[0].url, '/learn/models');
-    assert.equal(requests[0].init.headers['X-CSRF-TOKEN'], 'csrf-123');
-});
-
-test('capability check recommends server when WebAssembly is missing', () => {
-    assert.deepEqual(detectStaticCapabilities({}), { wasm: false, recommendedSource: 'server' });
-    assert.equal(detectStaticCapabilities({ WebAssembly: {} }).recommendedSource, 'client');
+    assert.equal(requests[0].init.headers.Accept, 'application/json');
 });

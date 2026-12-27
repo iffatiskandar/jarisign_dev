@@ -18,30 +18,28 @@ sync.
 | **P0** Foundations | Laravel/Livewire shell, tokens, envs, CI, Supabase project/buckets, deploy artifacts | **7/7 done** — **Render** chosen; staging live at https://bim-constellation.onrender.com (Dockerfile built by Render); A4 HTTPS scheme fixed + live-verified 2026-12-28; open live defect: demo sign-asset files (B3) | **Met:** CI green, Render staging reachable (`/up` 200); auth/API/Telegram verified live (see baseline) |
 | **P1** Model training & comparison | Static fingerspelling A–Z + numbers 0–10 (MLP + 1D-CNN, fp32/int8), eval harness, registry, browser compare | **Static pipeline delivered**; GRU+CTC phrases blocked (no sequence data); signer-independent gate blocked (no signer IDs) | Partial: time-block split passes F1/ECE; signer-independent gate + mobile latency unverified |
 | **P2** DB & CRUD | Migrations, policies/roles, Livewire CRUD, audit logging, soft deletes, seeders | **Done** — Live Supabase migrated (batch 2) + seeded; L1 modules only | **Met:** full CRUD via UI, policy tests pass (36 tests / 201 assertions at P2 close) |
-| **P3** API & integration | Attempts/SRS/metrics API, ORT-web wrapper, Rust sidecar, Telegram bot, notifications, signed asset URLs | **Done offline** — Telegram bot live: token/secret set, webhook registered to Render, onboarding + `/link` verified in live DB (1 verified account, 1 used link code); S3 signed redirects, sidecar deploy and live inference still pending | **Met:** attempt → score → SRS update → metric visible (tests); PHP 81 tests / 693 assertions (P3 subset 51/469 + audit), JS 10, Rust 5; Telegram live link verified 2026-12-21 |
-| **P4** Interface & flow | Landing art, student flow, teacher metrics/exports, sign library, debug panel, model/mode switcher, gloss transcript | **Done offline (E1–E7)** + system/UI audit fixes (2026-12-21) + staff dashboard/Admin menu/role landing (2026-12-28) — live camera/MediaPipe/ORT browser E2E pending; manual SRS review UI not built; E8 deferred | **Met by tests only:** PHP 81 tests / 693 assertions, JS 10; all roles' routes/flows covered without DB edits; real browser camera unverified; only 3 demo SVG assets (404 on staging) |
+| **P3** API & integration | Attempts/SRS/metrics API, browser-only ORT-web inference, Telegram bot, notifications, signed asset URLs | **Done offline** — Telegram bot live: token/secret set, webhook registered to Render, onboarding + `/link` verified in live DB (1 verified account, 1 used link code); S3 signed redirects still pending | **Met:** attempt → score → SRS update → metric visible (tests); PHP 80 tests / 709 assertions, JS 9; Telegram live link verified 2026-12-21 |
+| **P4** Interface & flow | Landing art, student flow, teacher metrics/exports, sign library, debug panel, model switcher, gloss transcript | **Done offline (E1–E7)** + system/UI audit fixes (2026-12-21) + staff dashboard/Admin menu/role landing (2026-12-28) + chunked L1 modules and reinforcement loop (2026-12-28) + client-only inference (2026-12-28) — live camera/MediaPipe/ORT browser E2E pending; manual SRS review UI not built; E8 deferred | **Met by tests only:** PHP 80 tests / 709 assertions, JS 9; all roles' routes/flows covered without DB edits; real browser camera unverified; only 3 demo SVG assets (404 on staging) |
 | **P5–P6** | Testing & hardening, pilot | **Not started** | See §4F–G and plan §9 |
 
 ### Verified baseline (2026-12-28)
 
-- `php artisan test`: **81 passed, 693 assertions** (SQLite `:memory:`; re-run 2026-12-28).
-  Latest additions: `StaffDashboardTest` (5 cases) and 3 `AuthTest` role login-redirect cases;
-  earlier baseline included 16 `P4InterfaceTest`, 4 `TeacherStudentDirectoryTest`, and 4
-  `HomeTest` cases (2 for HTTPS scheme/proxy trust).
+- `php artisan test`: **80 passed, 709 assertions** (SQLite `:memory:`; re-run 2026-12-28).
+  Latest changes remove server-inference proxy tests; earlier additions covered chunked modules,
+  reinforcement/miss transcripts, `StaffDashboardTest` (5 cases) and 3 `AuthTest` role
+  login-redirect cases.
 - `vendor\bin\pint --test`: clean (re-run 2026-12-28).
-- `npm run test:js`: **10 passed** (8 ORT + 2 capture; re-run 2026-12-28); `npm run build`: green on
-  2026-12-21, not re-run 2026-12-28 (copies runtime assets into gitignored `public/ort`,
-  `public/mediapipe/wasm`, `public/models`).
-- Python ML tests: **7 passed** (re-run 2026-12-28). Rust `cargo test`: **5 passed** + release build
-  green on 2026-12-21 (~4.3 MB `bim-infer-sidecar.exe`); not re-run 2026-12-28.
-- **Git:** HEAD `47fce5a` (`md cleanup`) matches `origin/main`; earlier teacher directory,
-  `DemoDataSeeder`, docs, and A4 edits were committed/pushed in `47fce5a`. **Uncommitted working tree
-  (8 files, staff dashboard/nav/login landing):** modified `app/Livewire/Student/Dashboard.php`,
-  `app/Providers/FortifyServiceProvider.php`, `resources/views/components/layouts/app.blade.php`,
-  `tests/Feature/AuthTest.php`, `progress.md`; new `app/Http/Responses/LoginResponse.php`,
-  `app/Http/Responses/RegisterResponse.php`, `resources/views/livewire/teach/staff-dashboard.blade.php`,
-  `tests/Feature/StaffDashboardTest.php`; plus `README.md` update. GitHub Actions not re-checked
-  for `47fce5a` or the uncommitted tree.
+- `npm run test:js`: **9 passed** (7 ORT client-only tests + 2 capture, including `captureDecision`;
+  re-run 2026-12-28); `npm run build`: green on 2026-12-28 (copies runtime assets into gitignored
+  `public/ort`, `public/mediapipe/wasm`, `public/models`).
+- Python ML tests: **7 passed** (re-run 2026-12-28). Rust sidecar and its tests were removed with
+  server-side inference on 2026-12-28.
+- **Git:** HEAD `eac3056` (`inference fix`) with earlier dashboard/brand commits below it.
+  **Uncommitted working tree (2026-12-28):** practice-result/reinforcement/chunked-module work plus
+  client-only inference cleanup (removed `InferController`, `/learn/infer`, `/api/infer/*`, sidecar
+  source, and widget mode selector). GitHub Actions not re-checked for this working tree.
+  Live Supabase below still reflects the pre-chunked seed state (2 modules); run `ModuleSeeder`
+  to apply the 7 chunks.
 - **Live Supabase** (project pointed to by local `.env`): all 14 migrations ran (batches 1–4); counts
   on 2026-12-22, re-verified 2026-12-28: **37 signs, 2 modules, 4 model_registry, 3 demo
   `sign_assets`** (local-disk SVG fixtures from `DemoDataSeeder`), **18 users** (1 admin, 3 teachers,
@@ -78,7 +76,7 @@ sync.
 
 - Plan (requirements, §9 checkboxes, §4.6 gates): `C:\Users\ahmad\Desktop\2_work\2_degree\jarisign_doc\edu\bim-constellation-plan.md`
 - [README.md](README.md) — overview/status, local setup, demo data, Supabase env notes, checks, deploy commands.
-- [.env.example](.env.example) — all env vars (Supabase pooler block, Telegram, infer sidecar, models disk).
+- [.env.example](.env.example) — all env vars (Supabase pooler block, Telegram, models disk).
 - [supabase/buckets.sql](supabase/buckets.sql) — private `signs` + `models` buckets.
 - [Dockerfile](Dockerfile), [render.yaml](render.yaml), [.github/workflows/ci.yml](.github/workflows/ci.yml).
 
@@ -87,7 +85,7 @@ sync.
 | Area | Files |
 |---|---|
 | Routes | [routes/api.php](routes/api.php), [routes/web.php](routes/web.php), [bootstrap/app.php](bootstrap/app.php) |
-| API controllers | [app/Http/Controllers/Api/](app/Http/Controllers/Api/) (`AttemptController`, `SrsController`, `MetricsController`, `InferController`, `SignController`, `ModelController`) |
+| API controllers | [app/Http/Controllers/Api/](app/Http/Controllers/Api/) (`AttemptController`, `SrsController`, `MetricsController`, `SignController`, `ModelController`) |
 | API request validation | [app/Http/Requests/StoreAttemptRequest.php](app/Http/Requests/StoreAttemptRequest.php) |
 | Signed asset controllers | [app/Http/Controllers/Assets/](app/Http/Controllers/Assets/) (`SignAssetController`, `ModelFileController`) |
 | Telegram webhook | [app/Http/Controllers/Telegram/TelegramWebhookController.php](app/Http/Controllers/Telegram/TelegramWebhookController.php) |
@@ -95,9 +93,8 @@ sync.
 | Policies | [app/Policies/](app/Policies/) (6 policies + `manage-users` gate) |
 | Livewire UI | [app/Livewire/](app/Livewire/) + [resources/views/livewire/](resources/views/livewire/); P3: `Notifications/Index`, `Teach/ClassShow` link codes, `Teach/FeedbackIndex` inbox/reply; P4: `Student/Onboarding`, `Student/Metrics`, `Learn/ModulePlayer`, `Learn/SignLibrary`, `Messages/Index`, `Teach/ClassMetrics`, `Teach/StudentIndex` (all-students directory + search), `Debug/Panel`, `Http/Controllers/Teach/ClassExportController` |
 | Notifications | [app/Notifications/FeedbackReplied.php](app/Notifications/FeedbackReplied.php), [app/Models/Feedback.php](app/Models/Feedback.php), [app/Models/GuardianLinkCode.php](app/Models/GuardianLinkCode.php) |
-| ORT-web wrapper | [resources/js/infer/ort-client.js](resources/js/infer/ort-client.js), [resources/js/infer/features.js](resources/js/infer/features.js), [resources/js/infer/capture.js](resources/js/infer/capture.js) (MediaPipe + ORT camera widget), [resources/views/components/capture-widget.blade.php](resources/views/components/capture-widget.blade.php), [scripts/copy-runtime-assets.mjs](scripts/copy-runtime-assets.mjs), [tests/js/ort-client.test.mjs](tests/js/ort-client.test.mjs), [tests/js/capture.test.mjs](tests/js/capture.test.mjs) |
-| Rust sidecar | [sidecar/src/main.rs](sidecar/src/main.rs), [sidecar/Cargo.toml](sidecar/Cargo.toml), [sidecar/README.md](sidecar/README.md) |
-| Config | [config/services.php](config/services.php) (`telegram`, `infer`), [config/filesystems.php](config/filesystems.php) (`models` disk) |
+| ORT-web wrapper (client-only) | [resources/js/infer/ort-client.js](resources/js/infer/ort-client.js), [resources/js/infer/features.js](resources/js/infer/features.js), [resources/js/infer/capture.js](resources/js/infer/capture.js) (MediaPipe + ORT camera widget), [resources/views/components/capture-widget.blade.php](resources/views/components/capture-widget.blade.php), [scripts/copy-runtime-assets.mjs](scripts/copy-runtime-assets.mjs), [tests/js/ort-client.test.mjs](tests/js/ort-client.test.mjs), [tests/js/capture.test.mjs](tests/js/capture.test.mjs) |
+| Config | [config/services.php](config/services.php) (`telegram`), [config/filesystems.php](config/filesystems.php) (`models` disk) |
 | Migrations | [database/migrations/](database/migrations/) — P2 8 grouped files + P3 3 files |
 | Seeders | [database/seeders/](database/seeders/) — `DatabaseSeeder`, `SignSeeder`, `ModuleSeeder`, `ModelRegistrySeeder` |
 | Model pipeline | [ml/README.md](ml/README.md), [ml/artifacts/registry.json](ml/artifacts/registry.json), [ml/reports/](ml/reports/), [ml/compare/](ml/compare/) |
@@ -115,8 +112,7 @@ sync.
 
 - Public: `GET /library` (`library.index`, `Learn\SignLibrary`).
 - Auth: `GET /messages` (`messages.index`), `GET /learn/onboarding` (`learn.onboarding`),
-  `GET /learn/metrics` (`learn.metrics`), `GET /learn/modules/{module}/play` (`learn.modules.play`),
-  `POST /learn/infer` (`learn.infer`, CSRF, forwards to sidecar like `Api\InferController@static`).
+  `GET /learn/metrics` (`learn.metrics`), `GET /learn/modules/{module}/play` (`learn.modules.play`).
 - Teacher/admin (guarded in component/controller): `GET /teach/students` (`teach.students`,
   `Teach\StudentIndex` — all students, search by name/email, class + attempt stats),
   `GET /teach/classes/{class}/metrics` (`teach.classes.metrics`),
@@ -292,6 +288,39 @@ sync.
 - **A4 verified live after `47fce5a` deployed:** `/library` now emits `https://` asset URLs;
   `/teach/students` is deployed (unauthenticated request lands on login).
 
+### 2026-12-28 — Practice result evaluation, chunked L1 modules, reinforcement loop
+- **Result evaluation fix:** browser capture now waits for 3 stable confident frames and only
+  advances when the read matches the prompt's expected label (`data-expected`). Wrong confident
+  reads dispatch `capture-miss`; the sign stays open, the student sees what was read, and retries
+  the same sign. First-try misses and attempt counts are stored per frame; skipped signs remain
+  misses. Server scoring stays authoritative and mastery-based, while the result and gloss
+  transcript report first-try accuracy, retries, and the first misread label. Retried correct
+  signs grade `hard` in SRS.
+- **Smaller L1 modules:** `ModuleSeeder` now seeds 7 short chunks — Alphabet A–E, F–J, K–O, P–T,
+  U–Z and Numbers 0–4, 5–10 — and soft-deletes legacy whole-set modules. `DemoDataSeeder` maps
+  its legacy demo references onto the chunks; assignments cover all 7.
+- **Reinforcement wording/flow:** module player, module show, student dashboard/metrics, and
+  result actions now use reinforcement language; the player retries misreads instead of locking
+  them in.
+- **Checks:** `php artisan test` **83 passed / 730 assertions**, `npm run test:js` **12 passed**,
+  `vendor\bin\pint --test` clean, `npm run build` green (2026-12-28). Real browser/camera E2E
+  and live Supabase re-seeding remain unverified.
+
+### 2026-12-28 — Server-side inference removed (client-only evaluation)
+- **Why:** server inference latency was too high; inference should happen only in the browser and
+  be sent as evaluation results.
+- **Removed:** `Api\InferController`, `POST /api/infer/static`, `POST /api/infer/sequence`,
+  `POST /learn/infer`, `services.infer`, `INFER_SIDECAR_*` env vars, `sidecar/` source, widget
+  mode selector/`data-server-url`, and `OrtStaticClient` server fallback/`useServer()`/
+  `serverUrl`/`extraHeaders`.
+- **Now:** `OrtStaticClient` runs ONNX Runtime Web in-browser only and surfaces load/inference
+  failures; `capture.js` builds a client-only model from `/learn/models` (or `/api/models` for
+  API clients), sends `capture-result`/`capture-miss` events for evaluation, and `AttemptService`
+  remains authoritative for scoring/SRS from the submitted predictions.
+- **Checks:** `php artisan test` **80 passed / 709 assertions**, `npm run test:js` **9 passed**,
+  `vendor\bin\pint --test` clean, `npm run build` green (2026-12-28); no `/infer` routes remain.
+  `sidecar/target` build artifact remains locally gitignored.
+
 ---
 
 ## 4. Follow-up actionables
@@ -360,16 +389,9 @@ to §3 (date + test/command output).
   `kind`, `disk`, `path`, `mime`, `sign_id`; consider variants. *Done when:* `/api/signs` returns
   signed asset URLs and each streams/redirects on staging (covered on fake local disk in
   `AssetsTest`; not proven live).
-- [ ] **B4. Deploy inference sidecar (Wasmer or chosen host) + live `/api/infer/static`.** Not
-  deployed; local `.env` still lacks `INFER_SIDECAR_URL`/`INFER_SIDECAR_TOKEN`. Build from
-  `sidecar/` (release binary exists locally at `sidecar/target/release/bim-infer-sidecar.exe`;
-  ignored by git), provide ONNX Runtime **1.31+** (`ORT_DYLIB_PATH` or system path), `MODELS_DIR`
-  containing `registry.json` + artifacts, `SIDECAR_TOKEN` matching Laravel `INFER_SIDECAR_TOKEN`,
-  `SIDECAR_BIND`; set Laravel `INFER_SIDECAR_URL` to the public/private service URL. Check
-  `GET /health` lists static models, then authenticated `POST /api/infer/static` returns calibrated
-  top-3 and `/api/infer/sequence` returns 501. Wasmer deployment needs credentials/account not
-  available in this environment.
-  *Done when:* live health + inference smoke checks pass from staging.
+- [x] **B4. Inference deployment.** *(Closed 2026-12-28 — removed, not deployed.)* Server-side
+  inference and the Rust sidecar were removed to eliminate added latency; inference is browser-only
+  (`OrtStaticClient`). No sidecar/`INFER_SIDECAR_*` configuration is needed.
 - [x] **B5. Build and run the Docker image locally/CI.** *(Closed 2026-12-22)* Render
   (`render.yaml` `runtime: docker`) built the [Dockerfile](Dockerfile) and runs it at
   https://bim-constellation.onrender.com (`/up` 200). *Note:* local `docker build` still not run
@@ -430,7 +452,7 @@ Priority order: C1–C4 affect whether the model can be called shippable.
 - [ ] **D2. GRU+CTC phrase model (v1.5).** Only after continuous sequence data exists: define
   frame-window + gloss format, split by signer/session, train/eval GRU+CTC with macro-F1 ≥ 0.80 and
   WER ≤ 0.25 on held-out signers; register under `task: sequence`, separate from static default;
-  implement real `/infer/sequence` (currently authenticated 501 stub).
+  implement sequence inference in the browser (no server inference endpoint).
   *Acceptance:* sequence dataset documented + model registered separately.
 
 ### E. P4 — Interface & flow (E1–E7 done offline; E8 open)
@@ -445,8 +467,8 @@ Priority order: C1–C4 affect whether the model can be called shippable.
 - [x] **E4. Sign library:** search/filter (API exists), video + skeleton overlay + ASCII diagram, variants
   (needs `sign_assets` data — see B3). *UI slots render when rows exist; no fake assets seeded.*
 - [x] **E5. Debug panel (teacher/admin):** top-k, landmarks overlay, fps, latency, model version.
-- [x] **E6. Model/mode switcher:** fp32/int8, client/server, version pin, per-session; use
-  `OrtStaticClient.pinnedModelKey` / `useServer()`.
+- [x] **E6. Model switcher:** fp32/int8, version pin, per-session; use
+  `OrtStaticClient.pinnedModelKey`.
 - [x] **E7. Gloss transcript component** with timestamps.
 - [ ] **E8. Telegram summary polish:** `/progress` and `/report` are text-only; plan asks for summary
   image/PDF. Add render/export when content/pipeline allows.
@@ -455,12 +477,12 @@ Priority order: C1–C4 affect whether the model can be called shippable.
 
 ### F. P5 — Testing & hardening
 
-- [ ] **F1.** Broaden feature tests per role/policy/validation (currently 67 PHPUnit feature tests;
+- [ ] **F1.** Broaden feature tests per role/policy/validation (currently 80 PHPUnit tests;
   plan asks Pest).
 - [ ] **F2.** Playwright E2E: register → learn → assess → teacher review → parent report.
 - [ ] **F3.** Accessibility audit: axe, keyboard, screen reader, contrast (both themes AA).
-- [ ] **F4.** Load test attempts + Telegram webhook. API routes are throttled (`60/min`; infer
-  `30/min`) since 2026-12-21; webhook still has no rate limit. Add webhook throttling under load test.
+- [ ] **F4.** Load test attempts + Telegram webhook. API routes are throttled (`60/min`) since
+  2026-12-21; webhook still has no rate limit. Add webhook throttling under load test.
 - [ ] **F5.** PDPA: guardian consent, data export, delete, retention job. `attempt_frames` has a
   30-day purge note in schema only; no job yet.
 - [ ] **F6.** Model eval regression in CI (covered by C7) and full green pipeline.
@@ -513,37 +535,11 @@ php artisan db:seed --class=DemoDataSeeder --force
 php artisan tinker --execute="dump(Schema::hasTable('personal_access_tokens'), Schema::hasTable('guardian_link_codes'), Schema::hasColumn('feedback','reply'), Schema::hasColumn('feedback','student_id')); dump(App\Models\Sign::count(), App\Models\Module::count(), App\Models\ModelRegistry::count());"
 ```
 
-### 5.3 Rust sidecar (local)
+### 5.3 Server-side inference (removed)
 
-The machine's `C:\Windows\System32\onnxruntime.dll` is 1.17 (incompatible with `ort` 2.0 rc.15 /
-API 31). Use ONNX Runtime 1.31+; the verified local DLL is the Python wheel's 1.32 copy below
-plus the MinGW toolchain for the GNU Rust target.
-
-```powershell
-$env:Path = "C:\Users\ahmad\AppData\Local\Temp\opencode\mingw64\bin;$env:USERPROFILE\.cargo\bin;$env:Path"
-$env:ORT_DYLIB_PATH = "C:\Users\ahmad\AppData\Roaming\Python\Python313\site-packages\onnxruntime\capi\onnxruntime.dll"
-cd C:\laragon\www\jarisign_dev\sidecar
-cargo test
-cargo build --release
-
-# run locally (same shell/env); Laravel side needs matching INFER_SIDECAR_TOKEN
-$env:SIDECAR_TOKEN = "dev-sidecar-token"
-$env:SIDECAR_BIND = "127.0.0.1:8090"
-$env:MODELS_DIR = "C:\laragon\www\jarisign_dev\storage\app\models"
-cargo run --release
-
-# smoke test
-Invoke-RestMethod http://127.0.0.1:8090/health
-```
-
-Laravel `.env` for local sidecar:
-
-```dotenv
-INFER_SIDECAR_URL=http://127.0.0.1:8090
-INFER_SIDECAR_TOKEN=dev-sidecar-token
-```
-
-`sidecar/target/release/bim-infer-sidecar.exe` is the compiled release binary (gitignored).
+Removed on 2026-12-28: there is no Rust sidecar, no `INFER_SIDECAR_*` env vars, and no
+`/learn/infer` or `/api/infer/*` routes. Inference runs only in the browser via ONNX Runtime Web;
+the local gitignored `sidecar/target/` build directory is obsolete and can be deleted.
 
 ### 5.4 Telegram webhook registration (after public HTTPS staging exists)
 
@@ -783,8 +779,8 @@ role links + logout. CSS helpers `.label`, `.input`, `.btn-danger`, `.table`.
 | Item | Status | Evidence |
 |---|---|---|
 | Attempts/SRS/metrics endpoints + validation | Done | `routes/api.php`, `Api\AttemptController`, `Api\SrsController`, `Api\MetricsController`, `StoreAttemptRequest`, `AttemptService`, `SrsScheduler` |
-| ORT-web client wrapper | Done (Node-tested, not yet wired into UI) | `resources/js/infer/{features,ort-client}.js`, `tests/js/ort-client.test.mjs` (7 tests), `onnxruntime-web` installed |
-| Wasmer Rust sidecar | Done locally; deploy pending credentials (not deployed; local `.env` lacks `INFER_SIDECAR_*`) | `sidecar/` (axum + ort), `/health`, `/infer/static`, `/infer/sequence`, bearer auth; `cargo test` 5/5, release build green |
+| ORT-web client wrapper | Done (browser-only; wired into player/debug panel) | `resources/js/infer/{features,ort-client}.js`, `resources/js/infer/capture.js`, `tests/js/ort-client.test.mjs` (7 tests), `onnxruntime-web` installed |
+| Server-side inference | Removed 2026-12-28 (latency) | No `InferController`, sidecar, or `/infer` routes; browser predictions are submitted for evaluation |
 | Telegram bot | Done offline with fakes; **live onboarding/link verified 2026-12-22** (webhook registered to Render, 1 verified account + 1 used link code in live DB); pull commands + reply push live still pending | `TelegramWebhookController`, `TelegramClient`, `TelegramBot`; onboarding, pull commands, parent feedback → teacher inbox, teacher reply → Telegram push |
 | Notifications (in-app + Telegram) + signed asset URLs | Done | `FeedbackReplied` database notification, `/notifications` Livewire page, signed `assets.show` / `models.file` routes |
 | Migrations on live Supabase | Done (approved) | `personal_access_tokens`, feedback reply columns, `guardian_link_codes`, `feedback.student_id` migrated (batches 3–4); seed counts preserved |
@@ -817,18 +813,13 @@ role links + logout. CSS helpers `.label`, `.input`, `.btn-danger`, `.table`.
   signature; local disk streams `response()->file`; non-local disks redirect to a 2-minute
   temporary disk URL (`Storage::temporaryUrl`). Sign asset disk from `sign_assets.disk`; models use
   `models` disk (`MODELS_DISK_DRIVER=local|s3`, bucket `MODELS_BUCKET`, default `models`).
-- **Inference proxy:** `POST /api/infer/static` (Sanctum) forwards 126-dim feature vector to Rust
-  sidecar with `INFER_SIDECAR_TOKEN` (`services.infer`), pinning `model_key` to request value or
-  registry default; upstream failure → 502, unreachable → 503. `/api/infer/sequence` returns 501
-  (v1.5). Sidecar enforces same bearer token; `/health` public.
+- **Client-only inference (2026-12-28):** browser ONNX Runtime Web performs all prediction and
+  sends predicted labels/confidences as evaluation input; there is no server-side inference
+  route, proxy, or sidecar. `AttemptService` still computes scores and SRS on the server.
 - **Telegram webhook:** `POST /webhooks/telegram/{secret}` (CSRF excluded). Missing/blank
   configured secret or mismatched path returns 404 (fail closed). Updates deduplicated by
   `update_id` with `Cache::add('telegram:update:'.$id, true, 3600)` so Telegram retries do not
   double-send. Blank bot token makes `TelegramClient` log and skip sends.
-- **Inference sidecar stack:** Rust `axum` + `ort` 2.0.0-rc.15 (`load-dynamic`, `api-31`). Local
-  Python `onnxruntime` 1.32 DLL loaded via `ORT_DYLIB_PATH`; system32 has incompatible 1.17.
-  Models loaded and warmed at startup from `MODELS_DIR/registry.json`; startup fails if
-  `SIDECAR_TOKEN` blank or registry/models can't load.
 
 **Schema added**
 
@@ -853,8 +844,6 @@ Models added/updated: `GuardianLinkCode`, `Feedback` (reply/student fields + rel
 | POST | `/api/srs/review` | Sanctum | manual grade `again\|hard\|good\|easy` |
 | GET | `/api/srs/due` | Sanctum | due cards with sign |
 | GET | `/api/metrics/me` | Sanctum | attempts count/avg/best/passed, latest attempt, SRS card/due counts |
-| POST | `/api/infer/static` | Sanctum | proxy to sidecar `/infer/static` |
-| POST | `/api/infer/sequence` | Sanctum | 501 v1.5 stub |
 | GET | `/assets/signs/{signAsset}` | signed URL | stream/redirect sign asset |
 | GET | `/models/{modelRegistry}/file` | signed URL | stream/redirect model artifact |
 | POST | `/webhooks/telegram/{secret}` | path secret | Telegram update handler |
@@ -863,30 +852,18 @@ Test note: Sanctum's `RequestGuard` caches its user across requests in Laravel f
 `ApiTest` calls `$this->app['auth']->forgetGuards()` when switching bearer tokens. Normal
 PHP-FPM requests are unaffected.
 
-**Client wrapper (ORT Web)** — [resources/js/infer/ort-client.js](resources/js/infer/ort-client.js)
-- `load(entry?)`: fetches `/api/models` if no registry/entry, selects pinned or default model,
-  creates WASM session, warms up with zero 126-vector; returns `{key, sha256, size_bytes, warmup_ms, mode}`.
+**Client wrapper (ORT Web, client-only)** — [resources/js/infer/ort-client.js](resources/js/infer/ort-client.js)
+- `load(entry?)`: fetches `/api/models` (or the widget's `/learn/models` registry URL) if no
+  registry/entry, selects pinned or default model, creates WASM session, warms up with zero
+  126-vector; returns `{key, sha256, size_bytes, warmup_ms}`.
 - `predict(handLandmarks)` / `predictFeatures(Float32Array(126))`: local ORT Web inference with
-  temperature-scaled softmax and top-3; client error clears session and falls back to
-  `POST /api/infer/static` with same pinned/default model key.
+  temperature-scaled softmax and top-3; failures surface as errors with no server fallback.
 - Version pin: `pinnedModelKey` refuses any other registry entry (no silent substitution); missing
-  key throws. `useServer(true)` forces server mode; `detectStaticCapabilities()` recommends server
-  when `WebAssembly` absent.
-- `features.js`: 126-dim normalization matching `ml/common.py` and sidecar (2 hands × 21 × xyz,
-  wrist origin, mean wrist→MCP scale, leftmost hand first, missing hand zeros).
-- `onnxruntime-web` added to `package.json`; covered by Node tests only at P3 close (P4 wired it
-  into `resources/js/infer/capture.js` — see §6.5).
-
-**Rust sidecar** — [sidecar/src/main.rs](sidecar/src/main.rs)
-- `GET /health` → `{status:"ok", models:[...]}` (public).
-- `POST /infer/static` → requires `Authorization: Bearer $SIDECAR_TOKEN`; validates 126 finite
-  floats, optional `model_key` must be registered static model; returns
-  `{model_key, top:{label,p}, top3, latency_ms}` with temperature softmax.
-- `POST /infer/sequence` → authenticated 501 stub.
-- Local verification: `cargo test` 5/5 (health, auth, validation, default + pinned inference
-  against real `storage/app/models` artifacts, sequence stub); `cargo build --release` green.
-- `sidecar/README.md` documents env vars (`ORT_DYLIB_PATH`, `SIDECAR_TOKEN`, `MODELS_DIR`,
-  `SIDECAR_BIND`).
+  key throws.
+- `features.js`: 126-dim normalization matching `ml/common.py` (2 hands × 21 × xyz, wrist origin,
+  mean wrist→MCP scale, leftmost hand first, missing hand zeros).
+- `onnxruntime-web` added to `package.json`; covered by Node tests and wired into
+  `resources/js/infer/capture.js` — see §6.5.
 
 **Telegram & notifications UI**
 - `/teach/classes/{class}` (`ClassShow`): teachers/admins can generate a parent link code per
@@ -931,16 +908,16 @@ PHP-FPM requests are unaffected.
   signed route streaming tested on local/fake disks; non-local `temporaryUrl` redirect needs bucket
   credentials + `MODELS_DISK_DRIVER=s3` → §4B2. `sign_assets` rows/seeding absent, so `/api/signs`
   returns `assets: []` for seeded signs until assets exist → §4B3.
-- **Wasmer deploy pending:** sidecar compiled/tested natively and not deployed (no
-  credentials/account); needs ONNX Runtime 1.31+ + shared token env → §4B4.
+- **Server-side inference removed (2026-12-28):** no sidecar deployment is needed; inference is
+  browser-only (`OrtStaticClient`). §4B4 closed as removed.
 - **Text-only Telegram summaries:** `/progress` and `/report` do not generate image/PDF summaries
   or charts (plan mentions summary image/PDF) → §4E8.
 - **Single reply per feedback** rather than threaded messages (`threads`/`messages` were unused at
   P3 close; P4 adds `/messages` over them — see §6.5).
-- **Attempts don't store/verify frames or client inference:** `attempt_frames` are stored from
-  submitted responses (retention purge P5); ORT wrapper was Node-tested only at P3 close (P4 wires
-  it into the player/debug panel — see §6.5; browser E2E still unverified); API group throttled
-  `60/min` since 2026-12-21 (infer `30/min`); Telegram webhook and web routes still unthrottled (P5).
+- **Attempts trust submitted browser predictions:** `attempt_frames` are stored from submitted
+  responses (retention purge P5) and are not re-verified server-side by design; browser E2E still
+  unverified; API group throttled `60/min` since 2026-12-21; Telegram webhook and web routes still
+  unthrottled (P5).
 - **Other P2 caveats still apply:** L2 modules/daily-word signs not seeded; L1-only model coverage;
   admin password in local `.env` unrotated; `admin@jarisign.dev` exists on Supabase.
 
@@ -957,9 +934,10 @@ PHP-FPM requests are unaffected.
   (`x-constellation-map`: SVG with role/title/desc + text list states mastered/available/locked,
   no colour-only state), and "Join a class" by class code or unused/unexpired invite code (creates
   `class_members`, marks invite used). `/learn/modules/{module}/play` (`Learn\ModulePlayer`) does
-  intro -> drill -> result: camera capture via `<x-capture-widget>` auto-records Livewire
-  `capture-result` events server-side through `AttemptService::record()` (same scoring/SRS as API);
-  `Skip this sign` records label `-`; result shows score/threshold and gloss transcript.
+  intro -> drill -> result: camera capture via `<x-capture-widget>` records expected-sign matches
+  through Livewire (`capture-result`) and shows `capture-miss` feedback for retry; `AttemptService`
+  scores the finished attempt with the same logic as the API; `Skip this sign` records label `-`;
+  result shows score/threshold and gloss transcript.
   `/learn/metrics` (`Student\Metrics`) shows attempt/SRS stats, due cards (read-only list), attempt
   history and per-attempt gloss transcripts. `/messages` (`Messages\Index`) allows student/teacher/
   admin threads over existing `threads`/`messages` (create thread only for admin/class teacher/
@@ -981,10 +959,10 @@ PHP-FPM requests are unaffected.
 - **E5 Debug panel:** `/teach/debug` (`Debug\Panel`, teacher/admin only; students 403) renders
   capture widget in debug mode with top-k list, canvas landmarks overlay (21 MediaPipe connections),
   fps (inference loop rate, ~5 Hz throttle), latency, source and model version.
-- **E6 Switcher:** every capture widget has model select (all registry models incl. fp32/int8) and
-  mode select (client/server); choices persist in `sessionStorage` (`bim:model`, `bim:mode`).
-  Assignment `required_model_version` pins the model: select disabled + server-side
-  `ModulePlayer::captureModel` ignores switches. Client errors fall back to server inference.
+- **E6 Switcher:** every capture widget has a model select (all registry models incl. fp32/int8)
+  persisted in `sessionStorage` (`bim:model`). Assignment `required_model_version` pins the model:
+  select disabled + server-side `ModulePlayer::captureModel` ignores switches. Inference always
+  runs in the browser; load/inference errors are shown to the student with no server fallback.
 - **E7 Gloss transcript:** `App\Services\Transcript\GlossTranscript::forAttempt()` builds
   timestamped lines (`mm:ss`) from stored frames, with `x-gloss-transcript`; shown in player result,
   student metrics and teacher class metrics. `AttemptService`/`StoreAttemptRequest` accept optional
@@ -995,10 +973,10 @@ PHP-FPM requests are unaffected.
 - `@mediapipe/tasks-vision@1.5.0` installed; `resources/js/infer/capture.js` loads MediaPipe
   `HandLandmarker` (`/mediapipe/wasm`, `/models/hand_landmarker.task`), runs ~180 ms throttled
   frames, normalizes 21 landmarks/hand to 126 features, and calls `OrtStaticClient` (`wasmPaths='/ort/'`).
-  Auto-record fires when top label has confidence >= 0.8 for 2 consecutive frames for the current
-  prompt token; server mode calls `POST /learn/infer`.
-- `OrtStaticClient` extended with `serverUrl` and `extraHeaders` (defaults unchanged); web fallback
-  sends CSRF + `X-Requested-With` headers. `/learn/infer` reuses `Api\InferController@static`.
+  Auto-record waits for 3 stable frames with top confidence >= 0.8; a match with the current
+  prompt's expected label dispatches `capture-result`, while a confident wrong label dispatches
+  `capture-miss` and keeps the sign open for retry. The widget is client-only (no mode selector or
+  server fallback).
 - `scripts/copy-runtime-assets.mjs` copies ORT wasm/mjs (all simd-threaded variants), MediaPipe
   vision wasm (4 files, skips mask tracker), and `hand_landmarker.task` into `public/ort`,
   `public/mediapipe/wasm`, `public/models` (all gitignored). npm config here has
@@ -1030,14 +1008,14 @@ PHP-FPM requests are unaffected.
 - **No live browser/device verification:** MediaPipe model load, webcam capture, WASM inference,
   real hand-landmarker prediction and auto-record events are wired but untested in a real
   browser/camera; PHP/Node tests use fake ORT, manual Livewire event calls and stub DOM. Needs
-  Playwright/webcam smoke test (P5/F2) and sidecar running for server mode.
+  Playwright/webcam smoke test (P5/F2).
 - **Sign media mostly absent (updated 2026-12-22):** only 3 demo SVG rows from `DemoDataSeeder`
   (A diagram, B skeleton, 1 skeleton; local-disk only → **404 on Render**); no videos; real
   seeding/upload remains §4B3. No video overlays are synthesized; skeletons are external signed
   assets shown as links.
 - **SRS review UI not built:** `/learn/metrics` lists due cards but there is no manual review flow;
   SRS is still updated by attempts and reviewed via API.
-- **Model/mode switcher scope:** all registry models are selectable (currently 4 static CNN/MLP
+- **Model switcher scope:** all registry models are selectable (currently 4 static CNN/MLP
   fp32/int8); sequence models are not present. FPS is inference-loop rate, not hardware camera FPS.
 - **Chat model limits:** threads/messages have no policy classes or schema changes; authorization
   is manual in `Messages\Index`, read state is one `read_at` per message, no polling/websocket
@@ -1053,16 +1031,17 @@ PHP-FPM requests are unaffected.
 - **Model claims:** all high F1 scores are on a time-block split with the same signer in every
   split; they are an upper bound, not proof of the §4.6 signer-independent gate. J/Z motion signs
   are a known static-model weakness (J→I).
-- **Live integration gap (updated 2026-12-22):** Render staging + Telegram onboarding/link now
-  verified live; still pending: S3/Storage signed redirects (B2, 0 objects), sidecar deploy + live
-  inference (B4), Telegram command set + teacher reply push (B1), local Docker daemon build (B5
-  proven via Render only). Staging HTTPS URL scheme (A4) must be fixed before browser use.
+- **Live integration gap (updated 2026-12-28):** Render staging + Telegram onboarding/link
+  verified live; still pending: S3/Storage signed redirects (B2, 0 objects), Telegram command set +
+  teacher reply push (B1), local Docker daemon build (B5 proven via Render only). Server-side
+  inference/sidecar was removed (B4 closed); no inference endpoint deployment is needed.
 - **Data/content gap:** L2 daily words and real sign assets don't exist yet; only 3 demo SVG rows
-  (files missing on staging); `/infer/sequence` is a 501 stub until v1.5 data/model exists.
+  (files missing on staging); sequence inference remains unimplemented until v1.5 data/model exists.
 - **Security/housekeeping:** rotate local admin password (A1) and decide disposition of 14
   `@example.test` demo accounts + shared password seeded on live DB by `DemoDataSeeder` (A5); add
   webhook throttling + PDPA retention/export/delete in P5, and fix soft-deleted email uniqueness.
-- **Client-asserted scores:** `/api/attempts` and `ModulePlayer` still receive `predicted` from the
-  browser, so a student can forge a passing label; server-side re-inference from landmarks is the
-  remaining fix (marked `shortcut:` in `ModulePlayer::recordCapture`).
+- **Client-asserted scores:** `/api/attempts` and `ModulePlayer` receive `predicted` from the
+  browser; inference is client-only by design (2026-12-28), so a student can still forge a passing
+  label. Marked `shortcut:` in `ModulePlayer::recordCapture`; tamper-proofing would need a
+  different verification design without adding server inference latency.
 

@@ -28,7 +28,6 @@ use App\Models\User;
 use App\Services\Attempts\AttemptService;
 use App\Services\Transcript\GlossTranscript;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\Http;
 use Livewire\Features\SupportLockedProperties\CannotUpdateLockedPropertyException;
 use Livewire\Livewire;
 use Tests\TestCase;
@@ -203,7 +202,7 @@ class P4InterfaceTest extends TestCase
 
         $this->actingAs($student)->get(route('learn.modules.play', $module))
             ->assertOk()
-            ->assertSee('Start practice');
+            ->assertSee('Start reinforcement');
 
         $component = Livewire::actingAs($student)
             ->test(ModulePlayer::class, ['module' => $module])
@@ -211,6 +210,7 @@ class P4InterfaceTest extends TestCase
             ->assertSet('phase', 'drill')
             ->assertSee('data-capture', false)
             ->assertSee('data-capture-prompt', false)
+            ->assertSee('data-expected="A"', false)
             ->assertSet('modelVersion', 'static-mlp-int8-v1');
 
         $token = $component->get('token');
@@ -221,28 +221,42 @@ class P4InterfaceTest extends TestCase
             ->assertSet('index', 1);
 
         $nextToken = $component->get('token');
-        $component->call('recordCapture', $signB->id, 'A', 0.6, $nextToken)
+        $component->call('recordMiss', $signB->id, 'A', 0.9, $nextToken)
+            ->assertSet('index', 1)
+            ->assertSet('misses.'.$signB->id, 1)
+            ->assertSee('not yet. Keep trying B');
+
+        $component->call('recordCapture', $signB->id, 'B', 0.95, $nextToken)
             ->assertSet('phase', 'result')
             ->assertSet('result.total', 2)
-            ->assertSet('result.correct_count', 1)
-            ->assertSet('result.passed', false)
+            ->assertSet('result.correct_count', 2)
+            ->assertSet('result.first_try_correct', 1)
+            ->assertSet('result.reinforced', 1)
+            ->assertSet('result.passed', true)
             ->assertSee('Gloss transcript')
             ->assertSee('correct')
-            ->assertSee('miss');
+            ->assertSee('try 2');
 
         $attempt = Attempt::with('frames')->firstOrFail();
         $this->assertSame($student->id, $attempt->user_id);
-        $this->assertSame(50.0, $attempt->score);
+        $this->assertSame(100.0, $attempt->score);
         $this->assertSame('static-mlp-int8-v1', $attempt->model_version);
         $this->assertCount(2, $attempt->frames);
         $this->assertSame($signA->id, $attempt->frames[0]->prediction['sign_id']);
         $this->assertIsInt($attempt->frames[0]->prediction['at']);
+        $this->assertSame(2, $attempt->frames[1]->prediction['attempts']);
+        $this->assertSame('A', $attempt->frames[1]->prediction['first_predicted']);
+        $this->assertFalse($attempt->frames[1]->prediction['first_try_correct']);
         $this->assertDatabaseCount('srs_cards', 2);
+        $this->assertDatabaseHas('srs_cards', ['user_id' => $student->id, 'sign_id' => $signB->id, 'last_grade' => 'hard']);
 
         $lines = app(GlossTranscript::class)->forAttempt($attempt);
         $this->assertSame('A', $lines[0]['gloss']);
         $this->assertTrue($lines[0]['correct']);
-        $this->assertFalse($lines[1]['correct']);
+        $this->assertSame('B', $lines[1]['gloss']);
+        $this->assertTrue($lines[1]['correct']);
+        $this->assertSame(2, $lines[1]['attempts']);
+        $this->assertSame('A', $lines[1]['first_predicted']);
         $this->assertMatchesRegularExpression('/^\d{2}:\d{2}$/', $lines[0]['timestamp']);
     }
 
@@ -543,33 +557,6 @@ class P4InterfaceTest extends TestCase
             ->assertForbidden();
 
         $this->assertDatabaseCount('threads', 1);
-    }
-
-    public function test_web_session_inference_route_forwards_to_sidecar_with_auth(): void
-    {
-        $student = User::factory()->student()->create();
-        $this->makeModel();
-
-        Http::fake([
-            '*' => Http::response([
-                'model_key' => 'static-mlp-int8-v1',
-                'top' => ['label' => 'A', 'p' => 0.93],
-                'top3' => [['label' => 'A', 'p' => 0.93]],
-                'latency_ms' => 3.2,
-            ]),
-        ]);
-
-        $this->post(route('learn.infer'), [
-            'landmarks' => array_fill(0, 126, 0.0),
-            'model_key' => 'static-mlp-int8-v1',
-        ])->assertRedirect('/login');
-
-        $this->actingAs($student)->post(route('learn.infer'), [
-            'landmarks' => array_fill(0, 126, 0.0),
-            'model_key' => 'static-mlp-int8-v1',
-        ])->assertOk()->assertJsonPath('top.label', 'A');
-
-        Http::assertSent(fn ($request) => str_ends_with($request->url(), '/infer/static'));
     }
 
     public function test_web_session_model_registry_route_serves_models_to_browser_widget(): void

@@ -46,9 +46,14 @@ class AttemptService
         $results = [];
         foreach ($responses as $index => $response) {
             $sign = $signs[$response['sign_id']];
-            $expected = $sign->model_class ?? $sign->code;
+            $expected = (string) ($sign->model_class ?? $sign->code);
             $predicted = trim((string) $response['predicted']);
-            $correct = strcasecmp($predicted, (string) $expected) === 0;
+            $correct = strcasecmp($predicted, $expected) === 0;
+            $firstPredicted = isset($response['first_predicted']) ? trim((string) $response['first_predicted']) : null;
+            $firstTryCorrect = $firstPredicted !== null
+                ? strcasecmp($firstPredicted, $expected) === 0
+                : $correct;
+            $attempts = max(1, (int) ($response['attempts'] ?? 1));
             $results[] = [
                 'index' => $index,
                 'sign_id' => $sign->id,
@@ -57,14 +62,19 @@ class AttemptService
                 'landmarks' => $response['landmarks'] ?? null,
                 'at' => $response['at'] ?? null,
                 'correct' => $correct,
+                'first_predicted' => $firstPredicted,
+                'first_try_correct' => $firstTryCorrect,
+                'attempts' => $attempts,
             ];
         }
 
         $total = count($results);
         $correctCount = count(array_filter($results, fn (array $r) => $r['correct']));
+        $firstTryCorrectCount = count(array_filter($results, fn (array $r) => $r['first_try_correct']));
+        $reinforcedCount = count(array_filter($results, fn (array $r) => $r['attempts'] > 1));
         $score = round($correctCount / $total * 100, 2);
 
-        $result = DB::transaction(function () use ($user, $module, $data, $threshold, $score, $correctCount, $total, $results, $now) {
+        $result = DB::transaction(function () use ($user, $module, $data, $threshold, $score, $correctCount, $firstTryCorrectCount, $reinforcedCount, $total, $results, $now) {
             $attempt = Attempt::create([
                 'user_id' => $user->id,
                 'module_id' => $module->id,
@@ -86,6 +96,9 @@ class AttemptService
                         'correct' => $r['correct'],
                         'sign_id' => $r['sign_id'],
                         'at' => $r['at'],
+                        'first_predicted' => $r['first_predicted'],
+                        'first_try_correct' => $r['first_try_correct'],
+                        'attempts' => $r['attempts'],
                     ],
                     'confidence' => $r['confidence'],
                     'model_version' => $data['model_version'],
@@ -93,18 +106,25 @@ class AttemptService
                 ]);
             }
 
-            // One SRS update per sign per attempt: good when every response for it was correct.
+            // One SRS update per sign per attempt: again if missed, hard if it needed reinforcement, else good.
             $grades = [];
             foreach ($results as $r) {
-                $grades[$r['sign_id']] = ($grades[$r['sign_id']] ?? true) && $r['correct'];
+                $previous = $grades[$r['sign_id']] ?? null;
+                $grade = ! $r['correct'] ? 'again' : ($r['attempts'] > 1 ? 'hard' : 'good');
+                if ($previous === 'again' || $grade === 'again') {
+                    $grades[$r['sign_id']] = 'again';
+                } elseif ($previous === 'hard' || $grade === 'hard') {
+                    $grades[$r['sign_id']] = 'hard';
+                } else {
+                    $grades[$r['sign_id']] = 'good';
+                }
             }
             $srsSummary = [];
-            foreach ($grades as $signId => $allCorrect) {
+            foreach ($grades as $signId => $grade) {
                 $card = SrsCard::firstOrCreate(
                     ['user_id' => $user->id, 'sign_id' => $signId],
                     ['stability' => 0, 'difficulty' => 0, 'due_at' => $now],
                 );
-                $grade = $allCorrect ? 'good' : 'again';
                 $this->srs->review($card, $grade, $now);
                 $srsSummary[] = [
                     'sign_id' => $signId,
@@ -117,6 +137,8 @@ class AttemptService
                 'attempt' => $attempt->load('frames'),
                 'threshold' => $threshold,
                 'correct_count' => $correctCount,
+                'first_try_correct_count' => $firstTryCorrectCount,
+                'reinforced_count' => $reinforcedCount,
                 'total' => $total,
                 'srs' => $srsSummary,
             ];

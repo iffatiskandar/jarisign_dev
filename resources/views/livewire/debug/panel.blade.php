@@ -2,7 +2,7 @@
     <h1 class="text-2xl font-semibold tracking-tight">Debug panel</h1>
     <p class="mt-1 text-sm text-muted">
         Teacher/admin tool: live camera landmarks overlay, top-k predictions, fps, latency and the pinned model version.
-        The model and mode selectors switch per session.
+        The model selector switches per session.
     </p>
 
     <div wire:ignore class="mt-6">
