@@ -12,6 +12,8 @@ use App\Models\Invite;
 use App\Models\Module;
 use App\Models\ModuleAssignment;
 use App\Models\SrsCard;
+use App\Models\TeacherProfile;
+use App\Models\User;
 use Livewire\Component;
 
 class Dashboard extends Component
@@ -94,6 +96,10 @@ class Dashboard extends Component
     {
         $user = auth()->user();
 
+        if ($user->role === Role::Teacher || $user->isAdmin()) {
+            return $this->staffDashboard($user);
+        }
+
         $assignments = collect();
         $myFeedback = collect();
         $modules = collect();
@@ -136,6 +142,67 @@ class Dashboard extends Component
             'onboarded' => $onboarded,
             'dueCount' => $dueCount,
             'nodes' => $nodes,
+        ])->layout('components.layouts.app', ['title' => 'Dashboard — BIM Constellation']);
+    }
+
+    private function staffDashboard(User $user)
+    {
+        $isAdmin = $user->isAdmin();
+
+        $classIds = ClassRoom::query()
+            ->when(! $isAdmin, fn ($query) => $query->where('teacher_id', $user->id))
+            ->pluck('id');
+
+        $studentIds = $isAdmin
+            ? null
+            : ClassMember::query()
+                ->whereIn('class_id', $classIds)
+                ->where('status', 'active')
+                ->pluck('student_id')
+                ->unique()
+                ->values();
+
+        $studentCount = $isAdmin
+            ? User::where('role', Role::Student)->count()
+            : $studentIds->count();
+
+        $moduleCount = Module::query()
+            ->when(! $isAdmin, fn ($query) => $query->where('created_by', $user->id))
+            ->count();
+
+        $openFeedbackCount = Feedback::query()
+            ->where('status', 'open')
+            ->with(['author', 'module'])
+            ->get()
+            ->filter(fn (Feedback $item) => $user->can('view', $item))
+            ->count();
+
+        $recentAttempts = Attempt::query()
+            ->with(['user:id,name', 'module:id,title'])
+            ->where('status', 'completed')
+            ->when(! $isAdmin, fn ($query) => $query->whereIn('user_id', $studentIds))
+            ->latest('completed_at')
+            ->limit(5)
+            ->get();
+
+        $stats = [
+            ['label' => 'Classes', 'value' => $classIds->count(), 'hint' => $isAdmin ? 'All classes' : 'Classes you teach', 'url' => route('teach.classes')],
+            ['label' => 'Students', 'value' => $studentCount, 'hint' => $isAdmin ? 'All student accounts' : 'Active in your classes', 'url' => route('teach.students')],
+            ['label' => 'Modules', 'value' => $moduleCount, 'hint' => $isAdmin ? 'All modules' : 'Created by you', 'url' => route('teach.modules')],
+            ['label' => 'Open feedback', 'value' => $openFeedbackCount, 'hint' => 'Awaiting reply', 'url' => route('teach.feedback')],
+        ];
+
+        $managementRoutes = $isAdmin
+            ? ['admin.teachers' => 'Teachers', 'teach.classes' => 'Classes', 'teach.students' => 'Students', 'teach.modules' => 'Modules', 'teach.assignments' => 'Assignments', 'teach.announcements' => 'Announcements', 'teach.feedback' => 'Feedback', 'teach.debug' => 'Debug']
+            : ['teach.classes' => 'Classes', 'teach.students' => 'Students', 'teach.modules' => 'Modules', 'teach.assignments' => 'Assignments', 'teach.announcements' => 'Announcements', 'teach.feedback' => 'Feedback', 'teach.debug' => 'Debug'];
+
+        return view('livewire.teach.staff-dashboard', [
+            'isAdmin' => $isAdmin,
+            'isVerifiedTeacher' => $user->role !== Role::Teacher || $user->isVerifiedTeacher(),
+            'pendingTeacherCount' => $isAdmin ? TeacherProfile::whereNull('verified_at')->count() : 0,
+            'stats' => $stats,
+            'recentAttempts' => $recentAttempts,
+            'managementRoutes' => $managementRoutes,
         ])->layout('components.layouts.app', ['title' => 'Dashboard — BIM Constellation']);
     }
 

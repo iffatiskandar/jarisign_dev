@@ -15,33 +15,33 @@ sync.
 
 | Phase | Scope | Status | Exit criterion |
 |---|---|---|---|
-| **P0** Foundations | Laravel/Livewire shell, tokens, envs, CI, Supabase project/buckets, deploy artifacts | **7/7 done** — **Render** chosen; staging live at https://bim-constellation.onrender.com (Dockerfile built by Render); open live defects: HTTPS URL scheme (A4), demo sign-asset files (B3) | **Met:** CI green, Render staging reachable (`/up` 200); auth/API/Telegram verified live (see baseline) |
+| **P0** Foundations | Laravel/Livewire shell, tokens, envs, CI, Supabase project/buckets, deploy artifacts | **7/7 done** — **Render** chosen; staging live at https://bim-constellation.onrender.com (Dockerfile built by Render); A4 HTTPS scheme fixed + live-verified 2026-12-28; open live defect: demo sign-asset files (B3) | **Met:** CI green, Render staging reachable (`/up` 200); auth/API/Telegram verified live (see baseline) |
 | **P1** Model training & comparison | Static fingerspelling A–Z + numbers 0–10 (MLP + 1D-CNN, fp32/int8), eval harness, registry, browser compare | **Static pipeline delivered**; GRU+CTC phrases blocked (no sequence data); signer-independent gate blocked (no signer IDs) | Partial: time-block split passes F1/ECE; signer-independent gate + mobile latency unverified |
 | **P2** DB & CRUD | Migrations, policies/roles, Livewire CRUD, audit logging, soft deletes, seeders | **Done** — Live Supabase migrated (batch 2) + seeded; L1 modules only | **Met:** full CRUD via UI, policy tests pass (36 tests / 201 assertions at P2 close) |
-| **P3** API & integration | Attempts/SRS/metrics API, ORT-web wrapper, Rust sidecar, Telegram bot, notifications, signed asset URLs | **Done offline** — Telegram bot live: token/secret set, webhook registered to Render, onboarding + `/link` verified in live DB (1 verified account, 1 used link code); S3 signed redirects, sidecar deploy and live inference still pending | **Met:** attempt → score → SRS update → metric visible (tests); PHP 73 tests / 650 assertions (P3 subset 51/469 + audit), JS 10, Rust 5; Telegram live link verified 2026-12-21 |
-| **P4** Interface & flow | Landing art, student flow, teacher metrics/exports, sign library, debug panel, model/mode switcher, gloss transcript | **Done offline (E1–E7)** + system/UI audit fixes (2026-12-21) — live camera/MediaPipe/ORT browser E2E pending; manual SRS review UI not built; E8 deferred | **Met by tests only:** PHP 73 tests / 650 assertions, JS 10; all roles' routes/flows covered without DB edits; real browser camera unverified; only 3 demo SVG assets (404 on staging) |
+| **P3** API & integration | Attempts/SRS/metrics API, ORT-web wrapper, Rust sidecar, Telegram bot, notifications, signed asset URLs | **Done offline** — Telegram bot live: token/secret set, webhook registered to Render, onboarding + `/link` verified in live DB (1 verified account, 1 used link code); S3 signed redirects, sidecar deploy and live inference still pending | **Met:** attempt → score → SRS update → metric visible (tests); PHP 81 tests / 693 assertions (P3 subset 51/469 + audit), JS 10, Rust 5; Telegram live link verified 2026-12-21 |
+| **P4** Interface & flow | Landing art, student flow, teacher metrics/exports, sign library, debug panel, model/mode switcher, gloss transcript | **Done offline (E1–E7)** + system/UI audit fixes (2026-12-21) + staff dashboard/Admin menu/role landing (2026-12-28) — live camera/MediaPipe/ORT browser E2E pending; manual SRS review UI not built; E8 deferred | **Met by tests only:** PHP 81 tests / 693 assertions, JS 10; all roles' routes/flows covered without DB edits; real browser camera unverified; only 3 demo SVG assets (404 on staging) |
 | **P5–P6** | Testing & hardening, pilot | **Not started** | See §4F–G and plan §9 |
 
 ### Verified baseline (2026-12-28)
 
-- `php artisan test`: **73 passed, 650 assertions** (SQLite `:memory:`; re-run 2026-12-28 after A4
-  edits); P0–P3 51 tests + 16 `P4InterfaceTest` cases (13 P4 + 3 audit regression tests) + 4
-  `TeacherStudentDirectoryTest` cases + 2 `HomeTest` cases for HTTPS scheme/proxy trust.
+- `php artisan test`: **81 passed, 693 assertions** (SQLite `:memory:`; re-run 2026-12-28).
+  Latest additions: `StaffDashboardTest` (5 cases) and 3 `AuthTest` role login-redirect cases;
+  earlier baseline included 16 `P4InterfaceTest`, 4 `TeacherStudentDirectoryTest`, and 4
+  `HomeTest` cases (2 for HTTPS scheme/proxy trust).
 - `vendor\bin\pint --test`: clean (re-run 2026-12-28).
 - `npm run test:js`: **10 passed** (8 ORT + 2 capture; re-run 2026-12-28); `npm run build`: green on
   2026-12-21, not re-run 2026-12-28 (copies runtime assets into gitignored `public/ort`,
   `public/mediapipe/wasm`, `public/models`).
 - Python ML tests: **7 passed** (re-run 2026-12-28). Rust `cargo test`: **5 passed** + release build
   green on 2026-12-21 (~4.3 MB `bim-infer-sidecar.exe`); not re-run 2026-12-28.
-- **Git:** HEAD `b90f4b4` (`progres update`) matches `origin/main`; **working tree has 12 uncommitted
-  files** (left uncommitted per user 2026-12-28): 8 from the 2026-12-22 session — new
-  `app/Livewire/Teach/StudentIndex.php`, `resources/views/livewire/teach/student-index.blade.php`,
-  `tests/Feature/TeacherStudentDirectoryTest.php` (untracked) + modified `app/Models/User.php`,
-  `database/seeders/DemoDataSeeder.php`, `resources/views/components/layouts/app.blade.php`,
-  `routes/web.php`, `progress.md` — plus 2026-12-28 docs/A4 edits: `README.md`,
-  `bootstrap/app.php`, `app/Providers/AppServiceProvider.php`, `tests/Feature/HomeTest.php`.
-  Earlier P3/P4/Render work committed through `a0f7b39`; GitHub Actions last known green on
-  `a0f7b39` (2026-12-21) — CI not re-checked for `b90f4b4` or the uncommitted tree.
+- **Git:** HEAD `47fce5a` (`md cleanup`) matches `origin/main`; earlier teacher directory,
+  `DemoDataSeeder`, docs, and A4 edits were committed/pushed in `47fce5a`. **Uncommitted working tree
+  (8 files, staff dashboard/nav/login landing):** modified `app/Livewire/Student/Dashboard.php`,
+  `app/Providers/FortifyServiceProvider.php`, `resources/views/components/layouts/app.blade.php`,
+  `tests/Feature/AuthTest.php`, `progress.md`; new `app/Http/Responses/LoginResponse.php`,
+  `app/Http/Responses/RegisterResponse.php`, `resources/views/livewire/teach/staff-dashboard.blade.php`,
+  `tests/Feature/StaffDashboardTest.php`; plus `README.md` update. GitHub Actions not re-checked
+  for `47fce5a` or the uncommitted tree.
 - **Live Supabase** (project pointed to by local `.env`): all 14 migrations ran (batches 1–4); counts
   on 2026-12-22, re-verified 2026-12-28: **37 signs, 2 modules, 4 model_registry, 3 demo
   `sign_assets`** (local-disk SVG fixtures from `DemoDataSeeder`), **18 users** (1 admin, 3 teachers,
@@ -51,19 +51,21 @@ sync.
   feedback, 4 threads, 9 messages, 4 announcements, 2 notifications, 197 audit_logs. Private buckets
   `models` + `signs` exist; **`storage.objects` has 0 rows** (no uploaded objects yet).
 - **Live staging (Render):** https://bim-constellation.onrender.com — `/up` and `/library` return
-  **200** on 2026-12-28 (earlier `/`, `/login` 200, `/api/signs` 401 unauth). `/teach/students`
-  returns **404** live because the directory is still uncommitted; `/library` still emits `http://`
-  asset URLs. Built from `render.yaml` (`runtime: docker`) → Dockerfile build/run proven via Render.
+  **200** on 2026-12-28; after `47fce5a` deployed, `/library` asset URLs are `https://` (A4
+  live-verified) and `/teach/students` is deployed (unauthenticated request lands on login).
+  Built from `render.yaml` (`runtime: docker`) → Dockerfile build/run proven via Render.
 - **Live Telegram:** `@jarisignbot`; `TELEGRAM_BOT_TOKEN` + `TELEGRAM_WEBHOOK_SECRET` set in
   local `.env`; `getWebhookInfo` (2026-12-22) shows webhook
   `https://bim-constellation.onrender.com/webhooks/telegram/<secret>`, `pending_update_count: 0`;
   live DB has 1 verified `telegram_accounts` row (parent user created 2026-12-21 20:47) and 1 used
   `guardian_link_codes` row → `/start` → contact share → `/link` verified live (not re-checked
   2026-12-28).
-- **Live defects found 2026-12-22 (open, see A4/A5/B3; A4 re-verified 2026-12-28):**
-  1. Every URL generated on staging is `http://` (CSS/JS/fonts, `/login` form action, signed
-     `/assets/signs/{id}` links) on the HTTPS site — Laravel doesn't trust Render's proxy scheme
-     and/or `APP_URL` is not `https://` → mixed-content blocking + redirects on POST.
+- **Live defects found 2026-12-22 (A4 closed 2026-12-28; open: A5/B3):**
+  1. Every URL generated on staging was `http://` (CSS/JS/fonts, `/login` form action, signed
+     `/assets/signs/{id}` links) on the HTTPS site — Laravel didn't trust Render's proxy scheme
+     and/or `APP_URL` was not `https://` → mixed-content blocking + redirects on POST. **Fixed in
+     `47fce5a` (trustProxies + forced HTTPS in production) and live-verified 2026-12-28:** `/library`
+     now emits `https://` asset URLs.
   2. The 3 demo `sign_assets` files exist only in this machine's local `storage/app/private/signs/`
      (generated by `DemoDataSeeder`, untracked); on Render `/assets/signs/1` returns **404**
      (signed URL valid for http scheme, file missing).
@@ -257,8 +259,8 @@ sync.
   `trustProxies(at: '*')` so Render's `X-Forwarded-*` headers are honoured; `AppServiceProvider`
   forces `https` URLs when `APP_ENV=production` (self-sufficient even if host `APP_URL` is stale).
   Added 2 `HomeTest` cases (production URL scheme; forwarded `https` produces `https://` asset
-  URLs) → full suite **73 passed / 650 assertions**, Pint clean. Live staging still emits `http://`
-  until the commit is pushed and Render redeploys (user chose to leave working tree uncommitted).
+  URLs) → full suite **73 passed / 650 assertions**, Pint clean. (Later same day `47fce5a` was
+  committed/pushed and A4 was live-verified on Render — see A4.)
 - **Working tree:** still the 8 uncommitted files from 2026-12-22 (teacher student directory,
   `DemoDataSeeder` expansion, nav/route additions, progress.md); HEAD `b90f4b4` = `origin/main`.
   Nothing new since 2026-12-22.
@@ -266,10 +268,29 @@ sync.
   assessments, 37 milestones, 36 checkins, 1 personal_access_tokens, 33 attempts, 418 srs_cards, 3
   sign_assets. `storage.objects` still empty; local `.env` `INFER_SIDECAR_URL/TOKEN`,
   `AWS_ACCESS_KEY_ID/SECRET`, `MODELS_DISK_DRIVER` still blank (B2/B4 open).
-- **Live staging confirmed:** `/up` 200, `/library` 200 but still emits `http://` (A4 open);
-  `/teach/students` 404 (uncommitted feature not deployed).
+- **Live staging confirmed:** `/up` 200, `/library` 200; at that moment still `http://` and
+  `/teach/students` 404 (superseded after `47fce5a` deployed: A4 live-verified, `/teach/students`
+  deployed).
 - **Docs:** updated [README.md](README.md) with current P0–P4 status, feature summary, demo data
   credentials/scope, checks, and open staging defects; recorded A5 demo-account scope there.
+
+### 2026-12-28 — Staff dashboard, admin menu, role-based landing
+- **Staff dashboard:** `/dashboard` is no longer a stub for teachers/admins. `Student\Dashboard`
+  now renders `livewire/teach/staff-dashboard` with stat cards (Classes, Students, Modules, Open
+  feedback), recent completed attempts (teacher: own class students only; admin: all), quick links,
+  admin pending-teacher-verification count, and unverified-teacher notice. Feedback count uses the
+  existing `view` policy so teachers only count feedback they can see.
+- **Navigation:** admins now get an **Admin** dropdown (Teachers, Classes, Students, Modules,
+  Assignments, Announcements, Feedback, Debug) instead of Teach; teachers keep the Teach dropdown
+  without Teachers. Students/parents unchanged.
+- **Role landing:** `app/Http/Responses/{LoginResponse,RegisterResponse}.php` (bound to Fortify
+  contracts in `FortifyServiceProvider`) redirect teacher → `/teach/classes`, admin →
+  `/admin/teachers`, student/parent → `/dashboard`, still respecting `intended`.
+- **Tests:** new `StaffDashboardTest` (5: scoped teacher stats/attempts, admin global stats +
+  pending teachers, menu visibility, unverified notice, student dashboard unchanged) and 3
+  `AuthTest` login-redirect cases → PHP **81 passed / 693 assertions**, Pint clean.
+- **A4 verified live after `47fce5a` deployed:** `/library` now emits `https://` asset URLs;
+  `/teach/students` is deployed (unauthenticated request lands on login).
 
 ---
 
@@ -296,17 +317,14 @@ to §3 (date + test/command output).
   already applied to shared Supabase (batches 1–4); `/up`, `/`, `/login`, `/library` 200;
   `/api/signs` 401 unauth; CI green on `a0f7b39`. *Caveat:* staging HTTPS URL-scheme defect (A4)
   and demo asset files (B3) are open.
-- [ ] **A4. Fix staging HTTPS URL scheme.** On https://bim-constellation.onrender.com every
-  generated URL is `http://` (CSS/JS/fonts, login form action, signed asset links) → browsers
-  block mixed content and POSTs redirect. Trust Render's proxy in `bootstrap/app.php`
-  (`trustProxies`) and set `APP_URL=https://bim-constellation.onrender.com` on Render (check
-  `ASSET_URL` not forcing http). *Done when:* live `/`, `/login`, `/library` HTML emits `https://`
-  URLs, CSS/JS load in a browser, login works in a browser. *Verified 2026-12-22:*
-  `curl https://bim-constellation.onrender.com/library` shows `http://` asset hrefs (re-verified
-  2026-12-28). *2026-12-28 progress:* repo fix in working tree — `bootstrap/app.php`
-  `trustProxies(at: '*')` + `AppServiceProvider` `URL::forceScheme('https')` in production;
-  `HomeTest` +2 cases; suite 73/650, Pint clean. Not yet committed/pushed/deployed (left
-  uncommitted per user), so live check remains open.
+- [x] **A4. Fix staging HTTPS URL scheme.** *(Closed 2026-12-28)* On Render every generated URL
+  was `http://` (CSS/JS/fonts, login form action, signed asset links) → browsers block mixed
+  content and POSTs redirect. Fix committed/pushed in `47fce5a`: `bootstrap/app.php`
+  `trustProxies(at: '*')` + `AppServiceProvider` `URL::forceScheme('https')` in production (works
+  even if host `APP_URL` is stale); `HomeTest` +2 cases (production URL scheme; forwarded `https`
+  produces `https://` asset URLs). *Evidence:* live `/library` returns 200 and emits `https://`
+  asset URLs with no `http://` URLs (verified 2026-12-28 after Render redeploy); `/up` 200. *Note:*
+  full browser login click-through not re-run; user chose not to change Render `APP_URL`.
 - [ ] **A5. Audit demo accounts on live DB / rotate admin password (A1).** `DemoDataSeeder`
   (committed `f6f6bda`) seeded 14 `@example.test` users with a hardcoded shared password on the
   live Supabase (plus demo classes, attempts, SRS, feedback, threads). Decide: keep for demo/pilot

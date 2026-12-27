@@ -50,13 +50,49 @@ class AuthTest extends TestCase
             'role' => 'teacher',
             'password' => 'Password123!',
             'password_confirmation' => 'Password123!',
-        ])->assertRedirect('/dashboard');
+        ])->assertRedirect('/teach/classes');
 
         $user = User::where('email', 'farid@example.com')->firstOrFail();
         $this->assertSame(Role::Teacher, $user->role);
         $this->assertNotNull($user->teacherProfile);
         $this->assertNull($user->teacherProfile->verified_at);
         $this->assertFalse($user->isVerifiedTeacher());
+    }
+
+    public function test_teacher_login_redirects_to_classes(): void
+    {
+        $teacher = User::factory()->teacher()->create(['password' => 'Password123!']);
+
+        $this->post('/login', [
+            'email' => $teacher->email,
+            'password' => 'Password123!',
+        ])->assertRedirect('/teach/classes');
+
+        $this->assertAuthenticatedAs($teacher);
+    }
+
+    public function test_admin_login_redirects_to_admin_teachers(): void
+    {
+        $admin = User::factory()->admin()->create(['password' => 'Password123!']);
+
+        $this->post('/login', [
+            'email' => $admin->email,
+            'password' => 'Password123!',
+        ])->assertRedirect('/admin/teachers');
+
+        $this->assertAuthenticatedAs($admin);
+    }
+
+    public function test_student_login_redirects_to_dashboard(): void
+    {
+        $student = User::factory()->student()->create(['password' => 'Password123!']);
+
+        $this->post('/login', [
+            'email' => $student->email,
+            'password' => 'Password123!',
+        ])->assertRedirect('/dashboard');
+
+        $this->assertAuthenticatedAs($student);
     }
 
     public function test_admin_role_cannot_be_self_registered(): void
