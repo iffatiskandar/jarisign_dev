@@ -4,7 +4,9 @@ namespace Database\Seeders;
 
 use App\Enums\Role;
 use App\Models\Announcement;
+use App\Models\Assessment;
 use App\Models\Attempt;
+use App\Models\Checkin;
 use App\Models\ClassMember;
 use App\Models\ClassRoom;
 use App\Models\Feedback;
@@ -12,6 +14,7 @@ use App\Models\GuardianLink;
 use App\Models\GuardianProfile;
 use App\Models\Invite;
 use App\Models\Message;
+use App\Models\Milestone;
 use App\Models\ModelRegistry;
 use App\Models\Module;
 use App\Models\ModuleAssignment;
@@ -71,11 +74,14 @@ class DemoDataSeeder extends Seeder
             [$teachers, $students] = $this->seedPeople($admin);
             $classes = $this->seedClasses($teachers, $students);
             $this->seedAssignments($classes, $modules);
-            $this->seedAttemptsAndSrs($students, $modules, $defaultModel, $modelKeys);
+            $assessments = $this->seedAssessments($modules);
+            $this->seedAttemptsAndSrs($students, $modules, $defaultModel, $modelKeys, $assessments);
+            $this->seedMilestonesAndCheckins($students, $modules);
             $this->seedThreads($teachers, $students);
             $this->seedFeedback($teachers, $students, $modules);
             $this->seedAnnouncementsAndInvites($teachers, $classes);
             $this->seedSignMedia();
+            $this->seedApiToken($teachers);
         });
 
         $this->command?->info('Demo data seeded idempotently (password for demo accounts: '.self::PASSWORD.').');
@@ -237,11 +243,47 @@ class DemoDataSeeder extends Seeder
     }
 
     /**
+     * @param  Collection<string, Module>  $modules
+     * @return array<string, int|null> assessment id per module slug
+     */
+    private function seedAssessments($modules): array
+    {
+        $defs = [
+            'l1-fingerspelling-az' => [
+                ['title' => 'Fingerspelling A–Z drill', 'type' => 'drill'],
+                ['title' => 'Fingerspelling A–Z assessment', 'type' => 'assessment'],
+            ],
+            'l1-numbers-0-10' => [
+                ['title' => 'Numbers 0–10 drill', 'type' => 'drill'],
+                ['title' => 'Numbers 0–10 assessment', 'type' => 'assessment'],
+            ],
+        ];
+
+        $ids = [];
+        foreach ($defs as $slug => $rows) {
+            $module = $modules[$slug];
+            foreach ($rows as $row) {
+                $assessment = Assessment::updateOrCreate(
+                    ['module_id' => $module->id, 'title' => $row['title']],
+                    ['type' => $row['type'], 'pass_threshold' => 80, 'config' => ['prompts' => $module->items()->count()]],
+                );
+                $this->stamp($assessment, Carbon::parse('2026-12-03 09:30:00'));
+            }
+            $ids[$slug] = Assessment::where('module_id', $module->id)
+                ->where('type', 'assessment')
+                ->value('id');
+        }
+
+        return $ids;
+    }
+
+    /**
      * @param  array<string, User>  $students
      * @param  Collection<string, Module>  $modules
      * @param  array<int, string>  $modelKeys
+     * @param  array<string, int|null>  $assessments
      */
-    private function seedAttemptsAndSrs(array $students, $modules, ?string $defaultModel, array $modelKeys): void
+    private function seedAttemptsAndSrs(array $students, $modules, ?string $defaultModel, array $modelKeys, array $assessments = []): void
     {
         $demoUserIds = User::where('email', 'like', 'demo.%@example.test')->pluck('id')->all();
         $this->clearDemoHistory($demoUserIds);
@@ -301,7 +343,7 @@ class DemoDataSeeder extends Seeder
             $attempt = Attempt::updateOrCreate(
                 ['user_id' => $student->id, 'module_id' => $module->id, 'completed_at' => $completedAt],
                 [
-                    'assessment_id' => null,
+                    'assessment_id' => $assessments[$def['module']] ?? null,
                     'score' => $score,
                     'passed' => $score >= $threshold,
                     'status' => 'completed',
@@ -481,6 +523,100 @@ class DemoDataSeeder extends Seeder
             ->where('notifiable_type', User::class)
             ->whereIn('notifiable_id', $demoUserIds)
             ->delete();
+    }
+
+    /**
+     * @param  array<string, User>  $students
+     * @param  Collection<string, Module>  $modules
+     */
+    private function seedMilestonesAndCheckins(array $students, $modules): void
+    {
+        $studentIds = collect($students)->pluck('id')->all();
+        Milestone::whereIn('user_id', $studentIds)->delete();
+        Checkin::whereIn('user_id', $studentIds)->delete();
+
+        $attempts = Attempt::query()
+            ->whereIn('user_id', $studentIds)
+            ->where('status', 'completed')
+            ->orderBy('completed_at')
+            ->get()
+            ->groupBy('user_id');
+
+        $milestones = [];
+        $checkins = [];
+        $weekStarts = [Carbon::parse('2026-11-30'), Carbon::parse('2026-12-07'), Carbon::parse('2026-12-14')];
+
+        foreach ($students as $student) {
+            $own = $attempts->get($student->id, collect());
+            if ($own->isEmpty()) {
+                continue;
+            }
+
+            $first = $own->first();
+            $milestones[] = [
+                'user_id' => $student->id,
+                'key' => 'first_attempt',
+                'meta' => json_encode(['module_id' => $first->module_id, 'score' => (float) $first->score], JSON_THROW_ON_ERROR),
+                'achieved_at' => $first->completed_at->format('Y-m-d H:i:s'),
+            ];
+
+            foreach ($modules as $slug => $module) {
+                $moduleAttempts = $own->where('module_id', $module->id);
+                if ($moduleAttempts->isEmpty()) {
+                    continue;
+                }
+
+                $best = (float) $moduleAttempts->max('score');
+                if ($best >= (int) $module->unlock_threshold) {
+                    $milestones[] = [
+                        'user_id' => $student->id,
+                        'key' => 'module_mastered:'.$slug,
+                        'meta' => json_encode(['module_id' => $module->id, 'best' => $best], JSON_THROW_ON_ERROR),
+                        'achieved_at' => $moduleAttempts->last()->completed_at->format('Y-m-d H:i:s'),
+                    ];
+                }
+            }
+
+            if ($own->count() >= 3) {
+                $milestones[] = [
+                    'user_id' => $student->id,
+                    'key' => 'practice_streak_3',
+                    'meta' => json_encode(['attempts' => $own->count()], JSON_THROW_ON_ERROR),
+                    'achieved_at' => $own->values()[2]->completed_at->format('Y-m-d H:i:s'),
+                ];
+            }
+
+            foreach ($weekStarts as $index => $weekStart) {
+                $checkins[] = [
+                    'user_id' => $student->id,
+                    'week_start' => $weekStart->toDateString(),
+                    'streak_days' => min(7, 2 + $index + ($own->count() % 3)),
+                    'minutes' => 15 + ($index * 10) + (($own->count() * 3) % 25),
+                    'meta' => json_encode(['source' => 'demo'], JSON_THROW_ON_ERROR),
+                    'created_at' => $weekStart->copy()->addDays(6)->format('Y-m-d H:i:s'),
+                    'updated_at' => $weekStart->copy()->addDays(6)->format('Y-m-d H:i:s'),
+                ];
+            }
+        }
+
+        foreach (array_chunk($milestones, 100) as $chunk) {
+            DB::table('milestones')->insert($chunk);
+        }
+        foreach (array_chunk($checkins, 100) as $chunk) {
+            DB::table('checkins')->insert($chunk);
+        }
+    }
+
+    /**
+     * @param  array<string, User>  $teachers
+     */
+    private function seedApiToken(array $teachers): void
+    {
+        $teacher = $teachers['nurul'];
+        $teacher->tokens()->where('name', 'demo-seed')->delete();
+        $token = $teacher->createToken('demo-seed', ['*']);
+
+        $this->command?->info('Demo API token ('.$teacher->email.'): '.$token->plainTextToken);
     }
 
     /**

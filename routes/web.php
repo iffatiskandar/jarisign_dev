@@ -23,6 +23,7 @@ use App\Livewire\Teach\ClassShow;
 use App\Livewire\Teach\FeedbackIndex;
 use App\Livewire\Teach\ModuleEdit;
 use App\Livewire\Teach\ModuleIndex;
+use App\Livewire\Teach\StudentIndex;
 use Illuminate\Support\Facades\Route;
 
 Route::view('/', 'home')->name('home');
@@ -47,6 +48,7 @@ Route::middleware('auth')->group(function () {
     Route::post('/learn/infer', [InferController::class, 'static'])->name('learn.infer');
 
     Route::get('/teach/classes', ClassIndex::class)->name('teach.classes');
+    Route::get('/teach/students', StudentIndex::class)->name('teach.students');
     Route::get('/teach/classes/{class}', ClassShow::class)->name('teach.classes.show');
     Route::get('/teach/classes/{class}/metrics', ClassMetrics::class)->name('teach.classes.metrics');
     Route::get('/teach/classes/{class}/export/{format}', ClassExportController::class)

@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Providers\AppServiceProvider;
 use Tests\TestCase;
 
 class HomeTest extends TestCase
@@ -25,5 +26,22 @@ class HomeTest extends TestCase
 
         $response->assertSee('prefers-color-scheme: light', false);
         $response->assertSee("localStorage.getItem('theme')", false);
+    }
+
+    public function test_production_urls_are_forced_to_https(): void
+    {
+        $this->app->detectEnvironment(fn () => 'production');
+        (new AppServiceProvider($this->app))->boot();
+
+        $this->assertStringStartsWith('https://', route('library.index'));
+    }
+
+    public function test_forwarded_https_scheme_produces_https_asset_urls(): void
+    {
+        $response = $this->withHeader('X-Forwarded-Proto', 'https')->get('/');
+
+        $response->assertOk();
+        $response->assertSee('https://localhost:8000/build/', false);
+        $response->assertDontSee('http://localhost:8000/build/', false);
     }
 }

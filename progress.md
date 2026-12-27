@@ -1,6 +1,6 @@
 # BIM Constellation — Progress (P0–P4, single source of truth)
 
-Last updated: 2026-12-22
+Last updated: 2026-12-28
 Plan: `C:\Users\ahmad\Desktop\2_work\2_degree\jarisign_doc\edu\bim-constellation-plan.md` (§9 phases + §10 risks)
 Repo: `C:\laragon\www\jarisign_dev`
 
@@ -18,38 +18,49 @@ sync.
 | **P0** Foundations | Laravel/Livewire shell, tokens, envs, CI, Supabase project/buckets, deploy artifacts | **7/7 done** — **Render** chosen; staging live at https://bim-constellation.onrender.com (Dockerfile built by Render); open live defects: HTTPS URL scheme (A4), demo sign-asset files (B3) | **Met:** CI green, Render staging reachable (`/up` 200); auth/API/Telegram verified live (see baseline) |
 | **P1** Model training & comparison | Static fingerspelling A–Z + numbers 0–10 (MLP + 1D-CNN, fp32/int8), eval harness, registry, browser compare | **Static pipeline delivered**; GRU+CTC phrases blocked (no sequence data); signer-independent gate blocked (no signer IDs) | Partial: time-block split passes F1/ECE; signer-independent gate + mobile latency unverified |
 | **P2** DB & CRUD | Migrations, policies/roles, Livewire CRUD, audit logging, soft deletes, seeders | **Done** — Live Supabase migrated (batch 2) + seeded; L1 modules only | **Met:** full CRUD via UI, policy tests pass (36 tests / 201 assertions at P2 close) |
-| **P3** API & integration | Attempts/SRS/metrics API, ORT-web wrapper, Rust sidecar, Telegram bot, notifications, signed asset URLs | **Done offline** — Telegram bot live: token/secret set, webhook registered to Render, onboarding + `/link` verified in live DB (1 verified account, 1 used link code); S3 signed redirects, sidecar deploy and live inference still pending | **Met:** attempt → score → SRS update → metric visible (tests); PHP 67 tests / 630 assertions (P3 subset 51/469 + audit), JS 10, Rust 5; Telegram live link verified 2026-12-21 |
-| **P4** Interface & flow | Landing art, student flow, teacher metrics/exports, sign library, debug panel, model/mode switcher, gloss transcript | **Done offline (E1–E7)** + system/UI audit fixes (2026-12-21) — live camera/MediaPipe/ORT browser E2E pending; manual SRS review UI not built; E8 deferred | **Met by tests only:** PHP 67 tests / 630 assertions, JS 10; all roles' routes/flows covered without DB edits; real browser camera unverified; only 3 demo SVG assets (404 on staging) |
+| **P3** API & integration | Attempts/SRS/metrics API, ORT-web wrapper, Rust sidecar, Telegram bot, notifications, signed asset URLs | **Done offline** — Telegram bot live: token/secret set, webhook registered to Render, onboarding + `/link` verified in live DB (1 verified account, 1 used link code); S3 signed redirects, sidecar deploy and live inference still pending | **Met:** attempt → score → SRS update → metric visible (tests); PHP 73 tests / 650 assertions (P3 subset 51/469 + audit), JS 10, Rust 5; Telegram live link verified 2026-12-21 |
+| **P4** Interface & flow | Landing art, student flow, teacher metrics/exports, sign library, debug panel, model/mode switcher, gloss transcript | **Done offline (E1–E7)** + system/UI audit fixes (2026-12-21) — live camera/MediaPipe/ORT browser E2E pending; manual SRS review UI not built; E8 deferred | **Met by tests only:** PHP 73 tests / 650 assertions, JS 10; all roles' routes/flows covered without DB edits; real browser camera unverified; only 3 demo SVG assets (404 on staging) |
 | **P5–P6** | Testing & hardening, pilot | **Not started** | See §4F–G and plan §9 |
 
-### Verified baseline (2026-12-22)
+### Verified baseline (2026-12-28)
 
-- `php artisan test`: **67 passed, 630 assertions** (SQLite `:memory:`; re-run 2026-12-22); P0–P3 51
-  tests + 16 `P4InterfaceTest` cases (13 P4 + 3 audit regression tests).
-- `vendor\bin\pint --test`: clean (re-run 2026-12-22).
-- `npm run test:js`: **10 passed** (8 ORT + 2 capture; re-run 2026-12-22); `npm run build`: green on
-  2026-12-21 (copies runtime assets into gitignored `public/ort`, `public/mediapipe/wasm`, `public/models`).
-- Python ML tests: **7 passed** (re-run 2026-12-22). Rust `cargo test`: **5 passed** + release build
-  green on 2026-12-21 (~4.3 MB `bim-infer-sidecar.exe`); not re-run 2026-12-22.
-- **Git:** working tree clean; P3 + P4 + audit fixes + Render build fixes committed through
-  `a0f7b39` (`a0f7b39`, `3bd12c1`, `8676325`, `cbb2de9`, `f6f6bda`, `03d0e60` after `1125fd1`);
-  pushed to `origin/main`; **GitHub Actions green on `a0f7b39`** (last run 2026-12-21).
+- `php artisan test`: **73 passed, 650 assertions** (SQLite `:memory:`; re-run 2026-12-28 after A4
+  edits); P0–P3 51 tests + 16 `P4InterfaceTest` cases (13 P4 + 3 audit regression tests) + 4
+  `TeacherStudentDirectoryTest` cases + 2 `HomeTest` cases for HTTPS scheme/proxy trust.
+- `vendor\bin\pint --test`: clean (re-run 2026-12-28).
+- `npm run test:js`: **10 passed** (8 ORT + 2 capture; re-run 2026-12-28); `npm run build`: green on
+  2026-12-21, not re-run 2026-12-28 (copies runtime assets into gitignored `public/ort`,
+  `public/mediapipe/wasm`, `public/models`).
+- Python ML tests: **7 passed** (re-run 2026-12-28). Rust `cargo test`: **5 passed** + release build
+  green on 2026-12-21 (~4.3 MB `bim-infer-sidecar.exe`); not re-run 2026-12-28.
+- **Git:** HEAD `b90f4b4` (`progres update`) matches `origin/main`; **working tree has 12 uncommitted
+  files** (left uncommitted per user 2026-12-28): 8 from the 2026-12-22 session — new
+  `app/Livewire/Teach/StudentIndex.php`, `resources/views/livewire/teach/student-index.blade.php`,
+  `tests/Feature/TeacherStudentDirectoryTest.php` (untracked) + modified `app/Models/User.php`,
+  `database/seeders/DemoDataSeeder.php`, `resources/views/components/layouts/app.blade.php`,
+  `routes/web.php`, `progress.md` — plus 2026-12-28 docs/A4 edits: `README.md`,
+  `bootstrap/app.php`, `app/Providers/AppServiceProvider.php`, `tests/Feature/HomeTest.php`.
+  Earlier P3/P4/Render work committed through `a0f7b39`; GitHub Actions last known green on
+  `a0f7b39` (2026-12-21) — CI not re-checked for `b90f4b4` or the uncommitted tree.
 - **Live Supabase** (project pointed to by local `.env`): all 14 migrations ran (batches 1–4); counts
-  on 2026-12-22: **37 signs, 2 modules, 4 model_registry, 3 demo `sign_assets`** (local-disk SVG
-  fixtures from `DemoDataSeeder`), **18 users** (1 admin, 3 teachers, 13 students, 1 parent; 14
-  `@example.test` demo accounts), 1 `telegram_accounts`, 2 `guardian_links`, 3 classes (2 demo +
-  `Class 01`), 33 attempts, 418 srs_cards, 618 srs_reviews, 618 attempt_frames, 6 feedback, 4
-  threads, 9 messages, 4 announcements, 2 notifications, 197 audit_logs. Private buckets `models` +
-  `signs` exist; **`storage.objects` has 0 rows** (no uploaded objects yet).
-- **Live staging (Render):** https://bim-constellation.onrender.com — `/up`, `/`, `/login`,
-  `/library` return **200**; `/api/signs` returns **401** unauthenticated (auth gate works). Built
-  from `render.yaml` (`runtime: docker`) → Dockerfile build/run proven via Render.
-- **Live Telegram:** `@jarisignbot`; `TELEGRAM_BOT_TOKEN` + `TELEGRAM_WEBHOOK_SECRET` now set in
-  local `.env`; `getWebhookInfo` shows webhook
+  on 2026-12-22, re-verified 2026-12-28: **37 signs, 2 modules, 4 model_registry, 3 demo
+  `sign_assets`** (local-disk SVG fixtures from `DemoDataSeeder`), **18 users** (1 admin, 3 teachers,
+  13 students, 1 parent; 14 `@example.test` demo accounts), 1 `telegram_accounts`, 2
+  `guardian_links`, 3 classes (2 demo + `Class 01`), **4 assessments, 37 milestones, 36 checkins,
+  1 personal_access_tokens**, 33 attempts, 418 srs_cards, 618 srs_reviews, 618 attempt_frames, 6
+  feedback, 4 threads, 9 messages, 4 announcements, 2 notifications, 197 audit_logs. Private buckets
+  `models` + `signs` exist; **`storage.objects` has 0 rows** (no uploaded objects yet).
+- **Live staging (Render):** https://bim-constellation.onrender.com — `/up` and `/library` return
+  **200** on 2026-12-28 (earlier `/`, `/login` 200, `/api/signs` 401 unauth). `/teach/students`
+  returns **404** live because the directory is still uncommitted; `/library` still emits `http://`
+  asset URLs. Built from `render.yaml` (`runtime: docker`) → Dockerfile build/run proven via Render.
+- **Live Telegram:** `@jarisignbot`; `TELEGRAM_BOT_TOKEN` + `TELEGRAM_WEBHOOK_SECRET` set in
+  local `.env`; `getWebhookInfo` (2026-12-22) shows webhook
   `https://bim-constellation.onrender.com/webhooks/telegram/<secret>`, `pending_update_count: 0`;
   live DB has 1 verified `telegram_accounts` row (parent user created 2026-12-21 20:47) and 1 used
-  `guardian_link_codes` row → `/start` → contact share → `/link` verified live.
-- **Live defects found 2026-12-22 (open, see A4/A5/B3):**
+  `guardian_link_codes` row → `/start` → contact share → `/link` verified live (not re-checked
+  2026-12-28).
+- **Live defects found 2026-12-22 (open, see A4/A5/B3; A4 re-verified 2026-12-28):**
   1. Every URL generated on staging is `http://` (CSS/JS/fonts, `/login` form action, signed
      `/assets/signs/{id}` links) on the HTTPS site — Laravel doesn't trust Render's proxy scheme
      and/or `APP_URL` is not `https://` → mixed-content blocking + redirects on POST.
@@ -64,7 +75,7 @@ sync.
 ### Requirements & repo docs
 
 - Plan (requirements, §9 checkboxes, §4.6 gates): `C:\Users\ahmad\Desktop\2_work\2_degree\jarisign_doc\edu\bim-constellation-plan.md`
-- [README.md](README.md) — local setup, Supabase env notes, deploy commands.
+- [README.md](README.md) — overview/status, local setup, demo data, Supabase env notes, checks, deploy commands.
 - [.env.example](.env.example) — all env vars (Supabase pooler block, Telegram, infer sidecar, models disk).
 - [supabase/buckets.sql](supabase/buckets.sql) — private `signs` + `models` buckets.
 - [Dockerfile](Dockerfile), [render.yaml](render.yaml), [.github/workflows/ci.yml](.github/workflows/ci.yml).
@@ -80,7 +91,7 @@ sync.
 | Telegram webhook | [app/Http/Controllers/Telegram/TelegramWebhookController.php](app/Http/Controllers/Telegram/TelegramWebhookController.php) |
 | Services | [app/Services/Attempts/AttemptService.php](app/Services/Attempts/AttemptService.php), [app/Services/Srs/SrsScheduler.php](app/Services/Srs/SrsScheduler.php), [app/Services/Assets/AssetUrl.php](app/Services/Assets/AssetUrl.php), [app/Services/Telegram/TelegramBot.php](app/Services/Telegram/TelegramBot.php), [app/Services/Telegram/TelegramClient.php](app/Services/Telegram/TelegramClient.php), [app/Services/Transcript/GlossTranscript.php](app/Services/Transcript/GlossTranscript.php) |
 | Policies | [app/Policies/](app/Policies/) (6 policies + `manage-users` gate) |
-| Livewire UI | [app/Livewire/](app/Livewire/) + [resources/views/livewire/](resources/views/livewire/); P3: `Notifications/Index`, `Teach/ClassShow` link codes, `Teach/FeedbackIndex` inbox/reply; P4: `Student/Onboarding`, `Student/Metrics`, `Learn/ModulePlayer`, `Learn/SignLibrary`, `Messages/Index`, `Teach/ClassMetrics`, `Debug/Panel`, `Http/Controllers/Teach/ClassExportController` |
+| Livewire UI | [app/Livewire/](app/Livewire/) + [resources/views/livewire/](resources/views/livewire/); P3: `Notifications/Index`, `Teach/ClassShow` link codes, `Teach/FeedbackIndex` inbox/reply; P4: `Student/Onboarding`, `Student/Metrics`, `Learn/ModulePlayer`, `Learn/SignLibrary`, `Messages/Index`, `Teach/ClassMetrics`, `Teach/StudentIndex` (all-students directory + search), `Debug/Panel`, `Http/Controllers/Teach/ClassExportController` |
 | Notifications | [app/Notifications/FeedbackReplied.php](app/Notifications/FeedbackReplied.php), [app/Models/Feedback.php](app/Models/Feedback.php), [app/Models/GuardianLinkCode.php](app/Models/GuardianLinkCode.php) |
 | ORT-web wrapper | [resources/js/infer/ort-client.js](resources/js/infer/ort-client.js), [resources/js/infer/features.js](resources/js/infer/features.js), [resources/js/infer/capture.js](resources/js/infer/capture.js) (MediaPipe + ORT camera widget), [resources/views/components/capture-widget.blade.php](resources/views/components/capture-widget.blade.php), [scripts/copy-runtime-assets.mjs](scripts/copy-runtime-assets.mjs), [tests/js/ort-client.test.mjs](tests/js/ort-client.test.mjs), [tests/js/capture.test.mjs](tests/js/capture.test.mjs) |
 | Rust sidecar | [sidecar/src/main.rs](sidecar/src/main.rs), [sidecar/Cargo.toml](sidecar/Cargo.toml), [sidecar/README.md](sidecar/README.md) |
@@ -104,9 +115,11 @@ sync.
 - Auth: `GET /messages` (`messages.index`), `GET /learn/onboarding` (`learn.onboarding`),
   `GET /learn/metrics` (`learn.metrics`), `GET /learn/modules/{module}/play` (`learn.modules.play`),
   `POST /learn/infer` (`learn.infer`, CSRF, forwards to sidecar like `Api\InferController@static`).
-- Teacher/admin (guarded in component/controller): `GET /teach/classes/{class}/metrics`
-  (`teach.classes.metrics`), `GET /teach/classes/{class}/export/{format}` (`teach.classes.export`,
-  format `csv|json`), `GET /teach/debug` (`teach.debug`).
+- Teacher/admin (guarded in component/controller): `GET /teach/students` (`teach.students`,
+  `Teach\StudentIndex` — all students, search by name/email, class + attempt stats),
+  `GET /teach/classes/{class}/metrics` (`teach.classes.metrics`),
+  `GET /teach/classes/{class}/export/{format}` (`teach.classes.export`, format `csv|json`),
+  `GET /teach/debug` (`teach.debug`).
 
 ### External documentation links
 
@@ -219,6 +232,45 @@ sync.
   (B2). Local `.env` still lacks `INFER_SIDECAR_*` (B4).
 - Updated this file, README Phase 0/Deploy, and plan §9 P0/P3/P4 status to match.
 
+### 2026-12-22 — Demo seeding completed + teacher student directory
+- **`DemoDataSeeder` now fills the remaining domain tables:** `assessments` (4: drill +
+  assessment per L1 module, attempts linked via `assessment_id`), `milestones` (37: first
+  attempt, module mastered, 3-attempt streak), `checkins` (36: 3 weeks × 12 students), and one
+  `personal_access_tokens` demo token for `demo.teacher.nurul@example.test` (name `demo-seed`;
+  plain token printed by the seeder only). Runtime tables (`jobs`, `failed_jobs`, `cache_locks`,
+  `password_reset_tokens`, `sessions`) stay unseeded by design. Re-ran on live Supabase:
+  assessments 4, checkins 36, milestones 37, personal_access_tokens 1; attempts/frames/SRS
+  unchanged (33/618/418/618).
+- **New teacher feature:** `/teach/students` (`Teach\StudentIndex`) lists **all** students
+  platform-wide (not just the teacher's classes), search by name/email, level, class memberships,
+  completed attempt count, average score, last attempt; paginated 20; teacher/admin only
+  (student/parent 403); "Students" added to the Teach nav. `User::attempts()` relation added.
+- Tests: `TeacherStudentDirectoryTest` 4 cases (cross-class visibility, name/email search, stats,
+  role gating) → PHP **71 passed / 646 assertions**; Pint clean.
+- Live DB seeded via `php artisan db:seed --class=DemoDataSeeder --force` (idempotent; transaction).
+
+### 2026-12-28 — Progress audit: uncommitted directory verified, README synced
+- **Re-verified checks (before A4 edits):** `php artisan test` **71 passed / 646 assertions**; Pint
+  clean; JS **10 passed**; Python ML **7 passed**. `npm run build`, Rust `cargo test`, GitHub
+  Actions, and Docker were not re-run.
+- **A4 code fix (uncommitted, awaiting push/deploy):** `bootstrap/app.php` now calls
+  `trustProxies(at: '*')` so Render's `X-Forwarded-*` headers are honoured; `AppServiceProvider`
+  forces `https` URLs when `APP_ENV=production` (self-sufficient even if host `APP_URL` is stale).
+  Added 2 `HomeTest` cases (production URL scheme; forwarded `https` produces `https://` asset
+  URLs) → full suite **73 passed / 650 assertions**, Pint clean. Live staging still emits `http://`
+  until the commit is pushed and Render redeploys (user chose to leave working tree uncommitted).
+- **Working tree:** still the 8 uncommitted files from 2026-12-22 (teacher student directory,
+  `DemoDataSeeder` expansion, nav/route additions, progress.md); HEAD `b90f4b4` = `origin/main`.
+  Nothing new since 2026-12-22.
+- **Live Supabase confirmed:** demo seeding persisted — 18 users (14 demo `@example.test`), 4
+  assessments, 37 milestones, 36 checkins, 1 personal_access_tokens, 33 attempts, 418 srs_cards, 3
+  sign_assets. `storage.objects` still empty; local `.env` `INFER_SIDECAR_URL/TOKEN`,
+  `AWS_ACCESS_KEY_ID/SECRET`, `MODELS_DISK_DRIVER` still blank (B2/B4 open).
+- **Live staging confirmed:** `/up` 200, `/library` 200 but still emits `http://` (A4 open);
+  `/teach/students` 404 (uncommitted feature not deployed).
+- **Docs:** updated [README.md](README.md) with current P0–P4 status, feature summary, demo data
+  credentials/scope, checks, and open staging defects; recorded A5 demo-account scope there.
+
 ---
 
 ## 4. Follow-up actionables
@@ -250,13 +302,18 @@ to §3 (date + test/command output).
   (`trustProxies`) and set `APP_URL=https://bim-constellation.onrender.com` on Render (check
   `ASSET_URL` not forcing http). *Done when:* live `/`, `/login`, `/library` HTML emits `https://`
   URLs, CSS/JS load in a browser, login works in a browser. *Verified 2026-12-22:*
-  `curl https://bim-constellation.onrender.com/library` shows `http://` asset hrefs.
+  `curl https://bim-constellation.onrender.com/library` shows `http://` asset hrefs (re-verified
+  2026-12-28). *2026-12-28 progress:* repo fix in working tree — `bootstrap/app.php`
+  `trustProxies(at: '*')` + `AppServiceProvider` `URL::forceScheme('https')` in production;
+  `HomeTest` +2 cases; suite 73/650, Pint clean. Not yet committed/pushed/deployed (left
+  uncommitted per user), so live check remains open.
 - [ ] **A5. Audit demo accounts on live DB / rotate admin password (A1).** `DemoDataSeeder`
   (committed `f6f6bda`) seeded 14 `@example.test` users with a hardcoded shared password on the
   live Supabase (plus demo classes, attempts, SRS, feedback, threads). Decide: keep for demo/pilot
   (document credentials + scope in README/progress, restrict) or delete before pilot. Combine with
   A1 admin password rotation. *Done when:* demo-account disposition documented + old admin password
-  fails / new one works.
+  fails / new one works. *2026-12-28:* credentials/scope now documented in README (§Demo data);
+  disposition decision (keep restricted vs delete before pilot) and admin rotation still open.
 
 ### B. Credential-gated live verification (P3)
 
@@ -430,6 +487,9 @@ php artisan db:seed --force
 php artisan db:seed --class=SignSeeder --force
 php artisan db:seed --class=ModuleSeeder --force
 php artisan db:seed --class=ModelRegistrySeeder --force
+# full demo dataset (classes, students, attempts, SRS, assessments, milestones, checkins,
+# threads, feedback, announcements, invites, demo sign media, demo API token); idempotent
+php artisan db:seed --class=DemoDataSeeder --force
 
 # verify P3 objects + counts on live DB
 php artisan tinker --execute="dump(Schema::hasTable('personal_access_tokens'), Schema::hasTable('guardian_link_codes'), Schema::hasColumn('feedback','reply'), Schema::hasColumn('feedback','student_id')); dump(App\Models\Sign::count(), App\Models\Module::count(), App\Models\ModelRegistry::count());"
@@ -887,7 +947,9 @@ PHP-FPM requests are unaffected.
   admin threads over existing `threads`/`messages` (create thread only for admin/class teacher/
   active class member; view/reply only admin, creator, or class teacher; parent forbidden).
   Student feedback form already existed on dashboard.
-- **E3 Teacher:** existing class setup/invite and module builder kept; `Teach\ClassMetrics`
+- **E3 Teacher:** existing class setup/invite and module builder kept; `/teach/students`
+  (`Teach\StudentIndex`, added 2026-12-22) lists all students platform-wide with name/email search
+  and class/attempt stats; `Teach\ClassMetrics`
   (`/teach/classes/{class}/metrics`) adds student attempt/avg/best/passed/last, per-module
   attempts/avg/pass count, recent attempts with expandable gloss transcripts; `Teach\ClassExportController`
   (`/teach/classes/{class}/export/{csv|json}`) exports attempt rows (`student_name, student_email,
@@ -985,3 +1047,4 @@ PHP-FPM requests are unaffected.
 - **Client-asserted scores:** `/api/attempts` and `ModulePlayer` still receive `predicted` from the
   browser, so a student can forge a passing label; server-side re-inference from landmarks is the
   remaining fix (marked `shortcut:` in `ModulePlayer::recordCapture`).
+

@@ -74,6 +74,11 @@ class User extends Authenticatable
         return $this->hasMany(ModuleAssignment::class, 'student_id');
     }
 
+    public function attempts(): HasMany
+    {
+        return $this->hasMany(Attempt::class);
+    }
+
     public function isAdmin(): bool
     {
         return $this->role === Role::Admin;

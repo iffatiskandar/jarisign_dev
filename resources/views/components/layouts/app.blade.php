@@ -50,6 +50,7 @@
                             <summary class="cursor-pointer list-none whitespace-nowrap hover:underline @if (request()->routeIs('teach.*', 'admin.*')) font-semibold @endif">Teach</summary>
                             <div class="absolute right-0 z-40 mt-2 flex w-56 flex-col rounded border border-line bg-surface p-2 text-sm shadow-lg">
                                 <a href="{{ route('teach.classes') }}" class="whitespace-nowrap rounded px-2 py-1 hover:bg-surface-2" @if (request()->routeIs('teach.classes*')) aria-current="page" @endif>Classes</a>
+                                <a href="{{ route('teach.students') }}" class="whitespace-nowrap rounded px-2 py-1 hover:bg-surface-2" @if (request()->routeIs('teach.students')) aria-current="page" @endif>Students</a>
                                 <a href="{{ route('teach.modules') }}" class="whitespace-nowrap rounded px-2 py-1 hover:bg-surface-2" @if (request()->routeIs('teach.modules*')) aria-current="page" @endif>Modules</a>
                                 <a href="{{ route('teach.assignments') }}" class="whitespace-nowrap rounded px-2 py-1 hover:bg-surface-2" @if (request()->routeIs('teach.assignments')) aria-current="page" @endif>Assignments</a>
                                 <a href="{{ route('teach.announcements') }}" class="whitespace-nowrap rounded px-2 py-1 hover:bg-surface-2" @if (request()->routeIs('teach.announcements')) aria-current="page" @endif>Announcements</a>

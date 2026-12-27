@@ -1,12 +1,13 @@
 # BIM Constellation
 
-Gamified Malaysian Sign Language (BIM) learning platform. Laravel 13 + Livewire 4 + Tailwind 4, Supabase Postgres/Storage, client-side ONNX inference (later phases).
+Gamified Malaysian Sign Language (BIM) learning platform. Laravel 13 + Livewire 4 + Tailwind 4, Supabase Postgres/Storage, client-side ONNX inference.
 
 ## Requirements
 
 - PHP 8.3+ (local: `pdo_sqlite`; staging/prod: `pdo_pgsql`, `intl`, `zip`, `gd`, `mbstring`)
 - Composer 2
 - Node 22+ / npm
+- Python 3 (ML tests/pipeline only); Rust toolchain (sidecar only)
 
 ## Local setup
 
@@ -22,19 +23,37 @@ php artisan serve
 
 Laragon: serve with document root `public/`. SQLite file lives at `database/database.sqlite` (auto-created by `composer create-project`; otherwise `touch` it).
 
-## Phase 0 status
+## Status
 
-- [x] Laravel + Livewire scaffold (Laravel 13.48, Livewire 4.4, Tailwind 4, Vite 8)
-- [x] CI: `.github/workflows/ci.yml` — Pint, tests, asset build
-- [x] Envs: `.env.example` (SQLite local, Supabase pooler block), `APP_TIMEZONE=Asia/Kuala_Lumpur`, `DB_EMULATE_PREPARES` wired into `config/database.php`
-- [x] Design tokens, dark/light toggle (pre-paint, persisted, reduced-motion), layout shell, placeholder landing
-- [x] Deploy artifacts: `Dockerfile` (php:8.3-apache, `$PORT`), `render.yaml`
-- [x] `supabase/buckets.sql` — private `signs` and `models` buckets
-- [x] Supabase project created + `supabase/buckets.sql` applied *(verified 2026-12-19: pooler connection, base migrations, private `models` + `signs` buckets; Storage disk wiring is P3)*
-- [x] Host decision recorded: **Render** (Docker service from `render.yaml`, free plan, Singapore) — *2026-12-22*
-- [x] Staging deployed and reachable: https://bim-constellation.onrender.com (`/up` 200; Telegram webhook registered) — *open: HTTPS URL scheme fix (A4) + demo sign-asset files 404 on staging (B3)*
+Single source of truth for detailed status, evidence and follow-up actionables: [progress.md](progress.md).
 
-**Phase 1 (static fingerspelling A–Z + numbers 0–10, MLP/1D-CNN, fp32/int8 ONNX, eval + compare page)** is delivered under `ml/` (default: MLP int8). Single source of truth for P0–P3 status, follow-up actionables, commands, links and progress updates: [progress.md](progress.md).
+| Phase | Status |
+|---|---|
+| P0 Foundations | Done — Render staging live at https://bim-constellation.onrender.com; open defects: HTTPS URL scheme (A4), demo sign-asset files 404 (B3) |
+| P1 Model training & comparison | Static fingerspelling A–Z + 0–10 delivered (`ml/`): MLP + 1D-CNN, fp32/int8 ONNX, default **MLP int8** (`static-mlp-int8-v1`, test macro-F1 0.9893). GRU+CTC sequence model and signer-independent split blocked on missing data |
+| P2 DB & CRUD | Done — migrations, policies, Livewire CRUD, audit logging, seeders applied on Supabase |
+| P3 API & integration | Done offline — attempts/SRS/metrics API, signed asset URLs, Telegram bot, notifications, ORT-web wrapper, Rust sidecar. Telegram onboarding/link verified live; Storage/S3 and sidecar deploy pending |
+| P4 Interface & flow | Done offline (E1–E7) — landing art, student flow + camera player, teacher metrics/exports, sign library, debug panel, model/mode switcher, gloss transcript, `/teach/students` directory. Live browser camera/MediaPipe E2E pending; manual SRS review UI not built; E8 deferred |
+| P5–P6 Testing/hardening, pilot | Not started |
+
+Features at a glance:
+
+- **Student:** onboarding/guardian consent, constellation map, join class, module player (MediaPipe HandLandmarker + ORT Web client/server inference, model switcher, auto-record, gloss transcript), metrics, `/messages`, sign library `/library`.
+- **Teacher/admin:** classes + invite/parent link codes, students directory `/teach/students` (all students, name/email search, class + attempt stats), modules, assignments, announcements, feedback inbox with reply, class metrics + CSV/JSON export, debug panel, users/teachers admin.
+- **Integration:** Sanctum API (`/api/attempts`, `/api/srs/*`, `/api/metrics/me`, `/api/infer/static`, `/api/signs`, `/api/models`), signed asset/model routes, Telegram bot (`/webhooks/telegram/{secret}`).
+
+## Demo data
+
+`DemoDataSeeder` (explicit, idempotent, transactional) seeds a small realistic demo dataset:
+
+```sh
+php artisan db:seed --class=DemoDataSeeder --force
+```
+
+- 14 `@example.test` demo accounts: 2 teachers (`demo.teacher.nurul@example.test`, `demo.teacher.weiming@example.test`) and 12 students (`demo.student.*@example.test`). Shared password: `DemoDataSeeder::PASSWORD` in `database/seeders/DemoDataSeeder.php`.
+- 2 demo classes, assignments, attempts, SRS, assessments, milestones, checkins, threads/messages, feedback, announcements, invites, 3 demo SVG `sign_assets` (local disk only) and a demo API token whose plain value is printed by the seeder.
+- Seeded on live Supabase on 2026-12-22; **disposition of demo accounts on shared environments is still open (§4 A5)** — restrict or delete before pilot.
+- Demo sign files live only in untracked `storage/app/private/signs/demo/`, so `/assets/signs/*` returns 404 on Render until real assets are seeded in Supabase Storage (B2/B3).
 
 ## Environments
 
@@ -44,26 +63,30 @@ Laragon: serve with document root `public/`. SQLite file lives at `database/data
 | Cache / session / queue | database | database |
 | Secrets | `.env` (gitignored) | host env vars only |
 
-Supabase status (verified 2026-12-19):
+Supabase status (verified 2026-12-19; data re-verified 2026-12-28):
 
 1. The project exists and `supabase/buckets.sql` has been applied (private `models` + `signs`).
 2. The local `.env` currently points at the Supabase transaction pooler (port 6543); `.env.example` keeps SQLite as the zero-setup default. Base migrations have run on Supabase.
 3. For staging, copy host, user (`postgres.<project-ref>`), password from **Connect → Transaction pooler (6543)** and set `APP_KEY`, `APP_URL`, `APP_ENV=production`, `APP_DEBUG=false`, plus the `DB_*` vars on the host.
-4. Laravel Storage defaults to the local disk (`FILESYSTEM_DISK=local`). P3 added app-signed asset routes plus the optional S3 `models` disk; live Supabase Storage/S3 signed-URL redirects remain unverified until bucket credentials and sign assets exist (see `progress.md` §4B2–B3).
+4. Laravel Storage defaults to the local disk (`FILESYSTEM_DISK=local`). P3 added app-signed asset routes plus the optional S3 `models` disk; live Supabase Storage/S3 signed-URL redirects remain unverified until bucket credentials and sign assets exist (see `progress.md` §4 B2–B3).
 
 Supabase free pauses projects after ~7 days without DB activity; pilot traffic keeps it warm.
 
 ## Checks
 
 ```sh
-php artisan test      # tests (sqlite :memory:)
+php artisan test      # 73 passed / 650 assertions, sqlite :memory: (verified 2026-12-28)
 ./vendor/bin/pint --test
+npm run test:js       # 10 passed (ORT wrapper + capture widget)
 npm run build
+python -m unittest discover -s ml\tests -v   # 7 passed (ML pipeline)
 ```
+
+Sidecar tests: `cargo test` in `sidecar/` (5 tests; needs ONNX Runtime 1.31+ and MinGW setup in `progress.md` §5.3).
 
 ## Deploy
 
-**Chosen host: Render** — live staging at https://bim-constellation.onrender.com (Docker service from `render.yaml`, free plan; sleeps after 15 min idle). Open staging issues and deploy notes: `progress.md` §4 A4/A5/B3. Cloud Run remains an alternative (needs card):
+**Chosen host: Render** — live staging at https://bim-constellation.onrender.com (Docker service from `render.yaml`, free plan; sleeps after 15 min idle). Dockerfile is built/run by Render; local Docker build not verified (no Docker daemon on dev machine). Open staging issues (see `progress.md` §4): A4 staging emits `http://` URLs (fix present in uncommitted working tree — trusted proxies + forced HTTPS in production — not yet deployed), B3 demo sign assets 404, and the uncommitted `/teach/students` directory is not yet deployed. Cloud Run remains an alternative (needs card):
 
 ```sh
 gcloud run deploy bim-constellation --source . --region asia-southeast1 \
@@ -75,5 +98,3 @@ gcloud run deploy bim-constellation --source . --region asia-southeast1 \
 Then run migrations once: `php artisan migrate --force` (Cloud Run job or local shell with prod env).
 
 Render (chosen): push repo, **New → Blueprint** → `render.yaml`; fill the `sync: false` vars (`APP_KEY`, `APP_URL=https://bim-constellation.onrender.com`, `DB_*`). Free service sleeps after 15 min; keep a cron ping if Telegram/webhook latency matters.
-
-The `Dockerfile` is built and run by Render (staging live); it has not been built locally (no Docker daemon on the dev machine).
