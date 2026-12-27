@@ -572,6 +572,21 @@ class P4InterfaceTest extends TestCase
         Http::assertSent(fn ($request) => str_ends_with($request->url(), '/infer/static'));
     }
 
+    public function test_web_session_model_registry_route_serves_models_to_browser_widget(): void
+    {
+        $student = User::factory()->student()->create();
+        $model = $this->makeModel();
+
+        $this->get(route('learn.models'))->assertRedirect('/login');
+
+        $this->actingAs($student)->getJson(route('learn.models'))
+            ->assertOk()
+            ->assertJsonPath('data.0.key', $model->key)
+            ->assertJsonPath('data.0.is_default', true)
+            ->assertJsonPath('data.0.url', fn (string $url) => str_contains($url, '/models/'.$model->id.'/file'))
+            ->assertJsonStructure(['classes', 'data' => [['key', 'url', 'temperature', 'is_default']]]);
+    }
+
     public function test_attempt_service_accepts_optional_frame_timestamps_from_api(): void
     {
         $teacher = User::factory()->teacher()->create();

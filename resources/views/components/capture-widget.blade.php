@@ -12,6 +12,7 @@
     data-livewire="{{ $livewire ? '1' : '0' }}"
     data-models='@json($models)'
     data-pinned="{{ $pinned }}"
+    data-registry-url="{{ route('learn.models') }}"
     data-server-url="{{ route('learn.infer') }}"
     data-threshold="{{ $threshold }}"
     {{ $attributes->merge(['class' => 'card']) }}

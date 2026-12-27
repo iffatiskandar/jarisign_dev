@@ -18,6 +18,7 @@ export class OrtStaticClient {
         classes = null,
         topK = 3,
         wasmPaths = null,
+        registryUrl = null,
         serverUrl = null,
         extraHeaders = {},
         now = () => performance.now(),
@@ -31,6 +32,7 @@ export class OrtStaticClient {
         this.classes = classes;
         this.topK = topK;
         this.wasmPaths = wasmPaths;
+        this.registryUrl = registryUrl;
         this.serverUrl = serverUrl;
         this.extraHeaders = extraHeaders;
         this.now = now;
@@ -57,7 +59,7 @@ export class OrtStaticClient {
     }
 
     async loadRegistry() {
-        const response = await this.fetchImpl(`${this.apiBase}/api/models`, { headers: this.headers() });
+        const response = await this.fetchImpl(this.registryUrl ?? `${this.apiBase}/api/models`, { headers: this.headers() });
         if (!response.ok) throw new Error(`Model registry request failed (${response.status})`);
         const body = await response.json();
         this.registry = Array.isArray(body.data) ? body.data : [];

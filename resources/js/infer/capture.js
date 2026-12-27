@@ -52,6 +52,7 @@ export function initCaptureWidget(root) {
     const sourceEl = root.querySelector('[data-debug-source]');
 
     const pinned = root.dataset.pinned || '';
+    const registryUrl = root.dataset.registryUrl || null;
     const serverUrl = root.dataset.serverUrl || null;
     const livewire = root.dataset.livewire === '1';
     const threshold = Number(root.dataset.threshold || 0.8);
@@ -112,6 +113,7 @@ export function initCaptureWidget(root) {
             ort,
             apiBase: '',
             pinnedModelKey: key || null,
+            registryUrl: registryUrl || undefined,
             serverUrl: serverUrl || undefined,
             extraHeaders: csrf ? { 'X-CSRF-TOKEN': csrf, 'X-Requested-With': 'XMLHttpRequest' } : {},
         });

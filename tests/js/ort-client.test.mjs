@@ -215,6 +215,26 @@ test('custom serverUrl and extraHeaders are used for web-session server fallback
     assert.equal(inferCall.init.headers.Authorization, undefined);
 });
 
+test('custom registryUrl is used for the browser web-session registry endpoint', async () => {
+    const { ort } = makeFakeOrt();
+    const requests = [];
+    const client = new OrtStaticClient({
+        ort,
+        registryUrl: '/learn/models',
+        fetchImpl: async (url, init = {}) => {
+            requests.push({ url, init });
+            if (url === '/learn/models') return jsonResponse(registry);
+            throw new Error(`Unexpected request ${url}`);
+        },
+        extraHeaders: { 'X-CSRF-TOKEN': 'csrf-123' },
+    });
+
+    const loaded = await client.load();
+    assert.equal(loaded.key, 'static-mlp-int8-v1');
+    assert.equal(requests[0].url, '/learn/models');
+    assert.equal(requests[0].init.headers['X-CSRF-TOKEN'], 'csrf-123');
+});
+
 test('capability check recommends server when WebAssembly is missing', () => {
     assert.deepEqual(detectStaticCapabilities({}), { wasm: false, recommendedSource: 'server' });
     assert.equal(detectStaticCapabilities({ WebAssembly: {} }).recommendedSource, 'client');
