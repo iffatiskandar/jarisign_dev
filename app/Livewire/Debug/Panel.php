@@ -20,6 +20,6 @@ class Panel extends Component
             'models' => ModelRegistry::orderByDesc('is_default')->orderBy('key')->get()
                 ->map(fn (ModelRegistry $model) => ['key' => $model->key, 'is_default' => $model->is_default])
                 ->all(),
-        ])->layout('components.layouts.app', ['title' => 'Debug panel — BIM Constellation']);
+        ])->layout('components.layouts.app', ['title' => 'Debug panel — JariSign']);
     }
 }

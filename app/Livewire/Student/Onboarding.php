@@ -87,6 +87,6 @@ class Onboarding extends Component
     public function render()
     {
         return view('livewire.student.onboarding')
-            ->layout('components.layouts.app', ['title' => 'Onboarding — BIM Constellation']);
+            ->layout('components.layouts.app', ['title' => 'Onboarding — JariSign']);
     }
 }

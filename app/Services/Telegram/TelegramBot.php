@@ -77,7 +77,7 @@ class TelegramBot
             );
             $this->client->sendMessage(
                 $chatId,
-                'Welcome to BIM Constellation. Share your phone number to verify and link to your child.',
+                'Welcome to JariSign. Share your phone number to verify and link to your child.',
                 TelegramClient::contactKeyboard(),
             );
 

@@ -174,6 +174,6 @@ class Index extends Component
             'threads' => $threads,
             'activeThread' => $activeThread,
             'classes' => $classes,
-        ])->layout('components.layouts.app', ['title' => 'Messages — BIM Constellation']);
+        ])->layout('components.layouts.app', ['title' => 'Messages — JariSign']);
     }
 }

@@ -51,6 +51,6 @@ class SignLibrary extends Component
             'media' => $media,
             'categories' => Sign::where('is_active', true)->distinct()->orderBy('category')->pluck('category'),
             'levels' => Sign::where('is_active', true)->distinct()->orderBy('level')->pluck('level'),
-        ])->layout('components.layouts.app', ['title' => 'Sign library — BIM Constellation']);
+        ])->layout('components.layouts.app', ['title' => 'Sign library — JariSign']);
     }
 }

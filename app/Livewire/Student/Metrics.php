@@ -53,6 +53,6 @@ class Metrics extends Component
                 'srs_due' => SrsCard::where('user_id', $user->id)->where('due_at', '<=', now())->count(),
             ],
             'dueCards' => $dueCards,
-        ])->layout('components.layouts.app', ['title' => 'My metrics — BIM Constellation']);
+        ])->layout('components.layouts.app', ['title' => 'My metrics — JariSign']);
     }
 }

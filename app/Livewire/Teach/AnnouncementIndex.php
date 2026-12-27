@@ -100,6 +100,6 @@ class AnnouncementIndex extends Component
         return view('livewire.teach.announcement-index', [
             'classes' => $classes,
             'announcements' => $announcements,
-        ])->layout('components.layouts.app', ['title' => 'Announcements — BIM Constellation']);
+        ])->layout('components.layouts.app', ['title' => 'Announcements — JariSign']);
     }
 }

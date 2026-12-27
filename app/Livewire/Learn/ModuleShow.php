@@ -19,6 +19,6 @@ class ModuleShow extends Component
     {
         return view('livewire.learn.module-show', [
             'items' => $this->module->items()->with('sign')->get(),
-        ])->layout('components.layouts.app', ['title' => $this->module->title.' — BIM Constellation']);
+        ])->layout('components.layouts.app', ['title' => $this->module->title.' — JariSign']);
     }
 }

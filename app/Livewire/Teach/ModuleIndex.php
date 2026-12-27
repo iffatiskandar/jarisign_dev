@@ -68,6 +68,6 @@ class ModuleIndex extends Component
             ->get();
 
         return view('livewire.teach.module-index', ['modules' => $modules])
-            ->layout('components.layouts.app', ['title' => 'Modules — BIM Constellation']);
+            ->layout('components.layouts.app', ['title' => 'Modules — JariSign']);
     }
 }

@@ -1,4 +1,4 @@
-# BIM Constellation
+# JariSign
 
 Gamified Malaysian Sign Language (BIM) learning platform. Laravel 13 + Livewire 4 + Tailwind 4, Supabase Postgres/Storage, client-side ONNX inference.
 

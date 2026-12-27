@@ -1,4 +1,4 @@
-<x-layouts.app title="Log in — BIM Constellation">
+<x-layouts.app title="Log in — JariSign">
     <section class="mx-auto w-full max-w-md px-4 py-16 sm:px-6">
         <h1 class="text-2xl font-semibold tracking-tight">Log in</h1>
 

@@ -1,4 +1,4 @@
-<x-layouts.app title="Reset password — BIM Constellation">
+<x-layouts.app title="Reset password — JariSign">
     <section class="mx-auto w-full max-w-md px-4 py-16 sm:px-6">
         <h1 class="text-2xl font-semibold tracking-tight">Reset password</h1>
 

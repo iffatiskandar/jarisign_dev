@@ -22,6 +22,6 @@ class Index extends Component
         $notifications = auth()->user()->notifications()->latest()->limit(50)->get();
 
         return view('livewire.notifications.index', ['notifications' => $notifications])
-            ->layout('components.layouts.app', ['title' => 'Notifications — BIM Constellation']);
+            ->layout('components.layouts.app', ['title' => 'Notifications — JariSign']);
     }
 }

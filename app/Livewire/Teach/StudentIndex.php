@@ -44,6 +44,6 @@ class StudentIndex extends Component
         return view('livewire.teach.student-index', [
             'students' => $students,
             'term' => $term,
-        ])->layout('components.layouts.app', ['title' => 'Students — BIM Constellation']);
+        ])->layout('components.layouts.app', ['title' => 'Students — JariSign']);
     }
 }

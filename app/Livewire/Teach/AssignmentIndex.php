@@ -98,6 +98,6 @@ class AssignmentIndex extends Component
             'classes' => $classes,
             'modules' => $modules,
             'models' => $models,
-        ])->layout('components.layouts.app', ['title' => 'Assignments — BIM Constellation']);
+        ])->layout('components.layouts.app', ['title' => 'Assignments — JariSign']);
     }
 }

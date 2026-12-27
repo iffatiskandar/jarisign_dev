@@ -78,6 +78,6 @@ class ClassIndex extends Component
             ->get();
 
         return view('livewire.teach.class-index', ['classes' => $classes])
-            ->layout('components.layouts.app', ['title' => 'Classes — BIM Constellation']);
+            ->layout('components.layouts.app', ['title' => 'Classes — JariSign']);
     }
 }

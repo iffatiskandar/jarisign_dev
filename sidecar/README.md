@@ -1,4 +1,4 @@
-# BIM Constellation inference sidecar
+# JariSign inference sidecar
 
 Small Rust (`axum` + `ort`) HTTP service behind Laravel's `POST /api/infer/static`.
 

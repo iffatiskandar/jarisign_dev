@@ -86,6 +86,6 @@ class FeedbackIndex extends Component
             ->values();
 
         return view('livewire.teach.feedback-index', ['feedback' => $feedback])
-            ->layout('components.layouts.app', ['title' => 'Feedback — BIM Constellation']);
+            ->layout('components.layouts.app', ['title' => 'Feedback — JariSign']);
     }
 }

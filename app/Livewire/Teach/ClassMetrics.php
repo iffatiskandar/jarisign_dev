@@ -81,6 +81,6 @@ class ClassMetrics extends Component
             'moduleIds' => $moduleIds->count(),
             'recent' => $recent,
             'transcripts' => $transcripts,
-        ])->layout('components.layouts.app', ['title' => $this->class->name.' metrics — BIM Constellation']);
+        ])->layout('components.layouts.app', ['title' => $this->class->name.' metrics — JariSign']);
     }
 }

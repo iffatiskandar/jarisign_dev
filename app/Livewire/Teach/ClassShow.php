@@ -105,6 +105,6 @@ class ClassShow extends Component
             'members' => $members,
             'invites' => $this->class->invites()->orderByDesc('id')->get(),
             'linkCodes' => $linkCodes,
-        ])->layout('components.layouts.app', ['title' => $this->class->name.' — BIM Constellation']);
+        ])->layout('components.layouts.app', ['title' => $this->class->name.' — JariSign']);
     }
 }

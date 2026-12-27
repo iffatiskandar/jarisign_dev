@@ -12,7 +12,7 @@ class HomeTest extends TestCase
         $response = $this->get('/');
 
         $response->assertOk();
-        $response->assertSeeText('BIM');
+        $response->assertSeeText('JariSign');
         $response->assertSeeText('Learn Malaysian Sign Language, star by star.');
         $response->assertSee('data-theme-toggle', false);
         $response->assertSee('href="#main"', false);

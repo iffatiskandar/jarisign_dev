@@ -910,7 +910,7 @@ class DemoDataSeeder extends Seeder
   <rect x="8" y="8" width="304" height="204" fill="none" stroke="#272a55" stroke-dasharray="4 4"/>
   {$lines}
   {$nodes}
-  <text x="16" y="202" fill="#a9abbd" font-family="monospace" font-size="12">DEMO SIGN {$safeLabel} // BIM CONSTELLATION</text>
+  <text x="16" y="202" fill="#a9abbd" font-family="monospace" font-size="12">DEMO SIGN {$safeLabel} // JARISIGN</text>
 </svg>
 SVG;
     }

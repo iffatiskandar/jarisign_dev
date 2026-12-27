@@ -1,4 +1,4 @@
-<x-layouts.app title="Create account — BIM Constellation">
+<x-layouts.app title="Create account — JariSign">
     <section class="mx-auto w-full max-w-md px-4 py-16 sm:px-6">
         <h1 class="text-2xl font-semibold tracking-tight">Create account</h1>
         <p class="mt-2 text-sm text-muted">Students start learning right away. Teachers are verified by an admin first.</p>

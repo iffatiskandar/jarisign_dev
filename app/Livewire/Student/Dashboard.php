@@ -142,7 +142,7 @@ class Dashboard extends Component
             'onboarded' => $onboarded,
             'dueCount' => $dueCount,
             'nodes' => $nodes,
-        ])->layout('components.layouts.app', ['title' => 'Dashboard — BIM Constellation']);
+        ])->layout('components.layouts.app', ['title' => 'Dashboard — JariSign']);
     }
 
     private function staffDashboard(User $user)
@@ -203,7 +203,7 @@ class Dashboard extends Component
             'stats' => $stats,
             'recentAttempts' => $recentAttempts,
             'managementRoutes' => $managementRoutes,
-        ])->layout('components.layouts.app', ['title' => 'Dashboard — BIM Constellation']);
+        ])->layout('components.layouts.app', ['title' => 'Dashboard — JariSign']);
     }
 
     /**

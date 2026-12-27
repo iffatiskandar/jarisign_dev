@@ -95,6 +95,6 @@ class ModuleEdit extends Component
         return view('livewire.teach.module-edit', [
             'items' => $items,
             'available' => $available,
-        ])->layout('components.layouts.app', ['title' => 'Edit '.$this->module->title.' — BIM Constellation']);
+        ])->layout('components.layouts.app', ['title' => 'Edit '.$this->module->title.' — JariSign']);
     }
 }

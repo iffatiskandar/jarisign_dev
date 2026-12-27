@@ -1,4 +1,4 @@
-# BIM Constellation — Progress (P0–P4, single source of truth)
+# JariSign — Progress (P0–P4, single source of truth)
 
 Last updated: 2026-12-28
 Plan: `C:\Users\ahmad\Desktop\2_work\2_degree\jarisign_doc\edu\bim-constellation-plan.md` (§9 phases + §10 risks)

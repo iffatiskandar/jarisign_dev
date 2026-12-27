@@ -43,6 +43,6 @@ class Teachers extends Component
     {
         return view('livewire.admin.teachers', [
             'profiles' => TeacherProfile::with('user')->orderBy('id')->get(),
-        ])->layout('components.layouts.app', ['title' => 'Teachers — BIM Constellation']);
+        ])->layout('components.layouts.app', ['title' => 'Teachers — JariSign']);
     }
 }

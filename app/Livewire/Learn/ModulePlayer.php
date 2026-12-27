@@ -225,6 +225,6 @@ class ModulePlayer extends Component
             'pinned' => (string) ($pinned ?? ''),
             'transcript' => $transcript,
             'lastResponse' => $this->responses === [] ? null : end($this->responses),
-        ])->layout('components.layouts.app', ['title' => 'Practice '.$this->module->title.' — BIM Constellation']);
+        ])->layout('components.layouts.app', ['title' => 'Practice '.$this->module->title.' — JariSign']);
     }
 }
