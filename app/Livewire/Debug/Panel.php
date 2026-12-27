@@ -2,7 +2,6 @@
 
 namespace App\Livewire\Debug;
 
-use App\Enums\Role;
 use App\Models\ModelRegistry;
 use Livewire\Component;
 
@@ -11,7 +10,7 @@ class Panel extends Component
     public function mount(): void
     {
         $user = auth()->user();
-        abort_unless($user !== null && ($user->isAdmin() || $user->role === Role::Teacher), 403);
+        abort_unless($user !== null && $user->isAdmin(), 403);
     }
 
     public function render()

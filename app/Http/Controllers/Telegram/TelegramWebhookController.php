@@ -23,11 +23,18 @@ class TelegramWebhookController extends Controller
         }
 
         // Telegram retries webhooks; process each update_id once.
-        if (! Cache::add('telegram:update:'.$updateId, true, 3600)) {
+        $dedupeKey = 'telegram:update:'.$updateId;
+        if (! Cache::add($dedupeKey, true, 86400)) {
             return response()->json(['ok' => true, 'duplicate' => true]);
         }
 
-        $bot->handle($update);
+        try {
+            $bot->handle($update);
+        } catch (\Throwable $e) {
+            // Release the dedupe key so Telegram's retry is not swallowed as a duplicate.
+            Cache::forget($dedupeKey);
+            throw $e;
+        }
 
         return response()->json(['ok' => true]);
     }

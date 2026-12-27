@@ -19,7 +19,10 @@ class ClassShow extends Component
 
     public function mount(ClassRoom $class): void
     {
-        $this->authorize('view', $class);
+        $user = auth()->user();
+        // Same manager guard as ClassMetrics: the view policy admits member students,
+        // but this page renders emails, invite codes, and parent link codes.
+        abort_unless($user !== null && ($user->isAdmin() || ($user->role === Role::Teacher && $class->teacher_id === $user->id)), 403);
         $this->class = $class;
     }
 

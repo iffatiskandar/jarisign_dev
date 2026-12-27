@@ -67,6 +67,17 @@ class ClassIndex extends Component
         session()->flash('status', 'Class deleted.');
     }
 
+    /** Replace the permanent join code so a leaked code stops admitting students. */
+    public function rotateCode(int $id): void
+    {
+        $class = ClassRoom::findOrFail($id);
+        $this->authorize('update', $class);
+
+        $class->update(['code' => ClassRoom::newCode()]);
+
+        session()->flash('status', 'Join code rotated.');
+    }
+
     public function render()
     {
         $user = auth()->user();

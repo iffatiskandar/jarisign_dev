@@ -36,17 +36,30 @@ class FeedbackPolicy
 
     public function delete(User $user, Feedback $feedback): bool
     {
-        return $user->isAdmin() || $feedback->author_id === $user->id;
+        // An author may withdraw feedback only before a teacher has replied,
+        // so the reply thread cannot be destroyed after the fact.
+        return $user->isAdmin()
+            || ($feedback->author_id === $user->id && $feedback->replied_at === null);
     }
 
-    /** Parent feedback from Telegram only reaches teachers of the child it is about. */
+    /**
+     * Feedback about a student (author or subject) reaches teachers of the classes
+     * that student is in — this is how module-less student and parent feedback gets routed.
+     */
     private function concernsTeacherClass(User $user, Feedback $feedback): bool
     {
-        if ($user->role !== Role::Teacher || $feedback->author?->role !== Role::Parent || $feedback->student_id === null) {
+        if ($user->role !== Role::Teacher) {
             return false;
         }
 
-        return ClassMember::where('student_id', $feedback->student_id)
+        $studentId = $feedback->student_id
+            ?? ($feedback->author?->role === Role::Student ? $feedback->author_id : null);
+
+        if ($studentId === null) {
+            return false;
+        }
+
+        return ClassMember::where('student_id', $studentId)
             ->whereHas('classRoom', fn ($query) => $query->where('teacher_id', $user->id))
             ->exists();
     }

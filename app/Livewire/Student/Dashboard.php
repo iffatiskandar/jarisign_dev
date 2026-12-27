@@ -14,6 +14,7 @@ use App\Models\ModuleAssignment;
 use App\Models\SrsCard;
 use App\Models\TeacherProfile;
 use App\Models\User;
+use Illuminate\Validation\Rule;
 use Livewire\Component;
 
 class Dashboard extends Component
@@ -66,10 +67,16 @@ class Dashboard extends Component
         $this->authorize('create', Feedback::class);
 
         $data = $this->validate([
-            'moduleId' => ['nullable', 'integer', 'exists:modules,id'],
+            'moduleId' => ['nullable', 'integer', Rule::exists('modules', 'id')->where('is_published', true)],
             'subject' => ['nullable', 'string', 'max:255'],
             'body' => ['required', 'string', 'max:2000'],
         ]);
+
+        // Only modules the student can actually view may receive feedback.
+        if (! empty($data['moduleId'])) {
+            $module = Module::find($data['moduleId']);
+            abort_unless($module !== null && auth()->user()->can('view', $module), 403);
+        }
 
         Feedback::create([
             'author_id' => auth()->id(),

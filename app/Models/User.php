@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Enums\Role;
 use App\Models\Concerns\Auditable;
 use Database\Factories\UserFactory;
+use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -17,7 +18,7 @@ use Laravel\Sanctum\HasApiTokens;
 
 #[Fillable(['name', 'email', 'password', 'role', 'phone'])]
 #[Hidden(['password', 'remember_token'])]
-class User extends Authenticatable
+class User extends Authenticatable implements MustVerifyEmail
 {
     /** @use HasFactory<UserFactory> */
     use Auditable, HasApiTokens, HasFactory, Notifiable, SoftDeletes;
@@ -87,6 +88,7 @@ class User extends Authenticatable
     public function isVerifiedTeacher(): bool
     {
         return $this->role === Role::Teacher
+            && $this->hasVerifiedEmail()
             && $this->teacherProfile?->verified_at !== null;
     }
 }

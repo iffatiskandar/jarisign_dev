@@ -16,7 +16,7 @@ class StudentIndex extends Component
     public function mount(): void
     {
         $user = auth()->user();
-        abort_unless(in_array($user->role, [Role::Teacher, Role::Admin], true), 403);
+        abort_unless($user !== null && ($user->isAdmin() || $user->isVerifiedTeacher()), 403);
     }
 
     public function updatedSearch(): void

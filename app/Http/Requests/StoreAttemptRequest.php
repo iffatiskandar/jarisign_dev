@@ -29,6 +29,8 @@ class StoreAttemptRequest extends FormRequest
             'responses.*.landmarks' => ['nullable', 'array', 'size:126'],
             'responses.*.landmarks.*' => ['numeric'],
             'responses.*.at' => ['nullable', 'numeric', 'min:0', 'max:86400'],
+            'responses.*.attempts' => ['nullable', 'integer', 'min:1', 'max:100'],
+            'responses.*.first_predicted' => ['nullable', 'string', 'max:32'],
         ];
     }
 }

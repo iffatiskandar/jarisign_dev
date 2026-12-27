@@ -29,6 +29,14 @@ class AttemptService
         abort_unless($user->can('view', $module), 403);
 
         $responses = collect($data['responses']);
+
+        $duplicates = $responses->pluck('sign_id')->duplicates();
+        if ($duplicates->isNotEmpty()) {
+            throw ValidationException::withMessages([
+                'responses' => 'Each module sign may only be answered once.',
+            ]);
+        }
+
         $responsesSignIds = $responses->pluck('sign_id')->unique()->values();
 
         $moduleSignIds = $module->items()->pluck('sign_id')->all();
@@ -36,6 +44,13 @@ class AttemptService
         if ($outside->isNotEmpty()) {
             throw ValidationException::withMessages([
                 'responses' => 'Every response sign must belong to the module.',
+            ]);
+        }
+
+        $missing = collect($moduleSignIds)->diff($responsesSignIds);
+        if ($missing->isNotEmpty()) {
+            throw ValidationException::withMessages([
+                'responses' => 'Every sign in the module must be answered exactly once.',
             ]);
         }
 

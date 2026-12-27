@@ -22,17 +22,16 @@ class SignController extends Controller
             })
             ->with('assets')
             ->orderBy('id')
-            ->get();
+            ->paginate(min(max((int) $request->query('per_page', 50), 1), 100));
 
         return response()->json([
             'data' => $signs->map(fn (Sign $sign) => [
                 'id' => $sign->id,
                 'code' => $sign->code,
                 'name' => $sign->name,
-                'gloss' => $sign->gloss,
                 'category' => $sign->category,
                 'level' => $sign->level,
-                'model_class' => $sign->model_class,
+                // gloss/model_class are the scoring answer key; never ship them to clients.
                 'assets' => $sign->assets->map(function ($asset) {
                     $signed = AssetUrl::signAsset($asset);
 
@@ -45,6 +44,12 @@ class SignController extends Controller
                     ];
                 })->all(),
             ]),
+            'meta' => [
+                'current_page' => $signs->currentPage(),
+                'last_page' => $signs->lastPage(),
+                'per_page' => $signs->perPage(),
+                'total' => $signs->total(),
+            ],
         ]);
     }
 }

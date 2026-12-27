@@ -48,7 +48,7 @@ class Onboarding extends Component
             'guardianName' => ['nullable', 'string', 'max:255'],
             'guardianPhone' => ['nullable', 'required_with:guardianName', 'string', 'max:32'],
             'guardianRelation' => ['nullable', 'string', 'max:32'],
-            'consent' => ['boolean'],
+            'consent' => ['accepted'],
         ]);
 
         $user = auth()->user();

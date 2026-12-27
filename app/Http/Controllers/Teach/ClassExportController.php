@@ -52,12 +52,12 @@ class ClassExportController extends Controller
             fputcsv($out, ['student_name', 'student_email', 'module', 'score', 'passed', 'model_version', 'started_at', 'completed_at']);
             foreach ($rows as $row) {
                 fputcsv($out, [
-                    $row['student_name'],
-                    $row['student_email'],
-                    $row['module'],
+                    self::escapeFormula($row['student_name']),
+                    self::escapeFormula($row['student_email']),
+                    self::escapeFormula($row['module']),
                     $row['score'],
                     $row['passed'] ? 'true' : 'false',
-                    $row['model_version'],
+                    self::escapeFormula($row['model_version']),
                     $row['started_at'],
                     $row['completed_at'],
                 ]);
@@ -67,5 +67,15 @@ class ClassExportController extends Controller
             'Content-Type' => 'text/csv; charset=UTF-8',
             'Content-Disposition' => 'attachment; filename="'.$filename.'"',
         ]);
+    }
+
+    /** Prefix a quote so spreadsheet apps treat user-supplied cells as text, not formulas. */
+    private static function escapeFormula(?string $value): ?string
+    {
+        if ($value === null || ! preg_match('/^[=+\-@\t\r]/', $value)) {
+            return $value;
+        }
+
+        return "'".$value;
     }
 }

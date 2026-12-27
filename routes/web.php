@@ -34,7 +34,9 @@ Route::get('/assets/signs/{signAsset}', SignAssetController::class)->middleware(
 Route::get('/models/{modelRegistry}/file', ModelFileController::class)->middleware('signed')->name('models.file');
 
 // Telegram webhook; CSRF is excluded in bootstrap/app.php and the secret is checked in the controller.
-Route::post('/webhooks/telegram/{secret}', TelegramWebhookController::class)->name('webhooks.telegram');
+Route::post('/webhooks/telegram/{secret}', TelegramWebhookController::class)
+    ->middleware('throttle:120,1')
+    ->name('webhooks.telegram');
 
 Route::middleware('auth')->group(function () {
     Route::get('/dashboard', Dashboard::class)->name('dashboard');

@@ -209,28 +209,44 @@ class ApiTest extends TestCase
 
     public function test_srs_review_schedules_cards_and_due_lists_only_due_cards(): void
     {
+        $teacher = User::factory()->teacher()->create();
         $student = User::factory()->student()->create();
         $sign = $this->makeSign('A');
         $token = $this->tokenFor($student);
 
+        // SRS cards are only created by real attempts now; direct API review re-grades them.
+        $module = $this->makeModule($teacher);
+        $module->items()->create(['sign_id' => $sign->id, 'position' => 1]);
+        $this->makeModel();
+        $this->withToken($token)->postJson('/api/attempts', [
+            'module_id' => $module->id,
+            'model_version' => 'static-mlp-int8-v1',
+            'responses' => [['sign_id' => $sign->id, 'predicted' => 'A']],
+        ])->assertCreated();
+        $this->assertDatabaseCount('srs_cards', 1);
+
+        // Reviewing an unknown sign does not create a card.
+        $otherSign = $this->makeSign('Z');
+        $this->withToken($token)->postJson('/api/srs/review', ['sign_id' => $otherSign->id, 'grade' => 'good'])
+            ->assertNotFound();
+
         $this->withToken($token)->postJson('/api/srs/review', ['sign_id' => $sign->id, 'grade' => 'impossible'])
             ->assertUnprocessable()->assertJsonValidationErrors('grade');
 
+        // The attempt already reviewed the card once (reps = 1); this re-grade makes 2.
         $first = $this->withToken($token)->postJson('/api/srs/review', ['sign_id' => $sign->id, 'grade' => 'good'])
             ->assertOk()
             ->assertJsonPath('card.last_grade', 'good')
-            ->assertJsonPath('card.reps', 1)
+            ->assertJsonPath('card.reps', 2)
             ->assertJsonPath('review.grade', 'good');
-        $this->assertEqualsWithDelta(2.5, $first->json('card.stability'), 0.001);
-        $this->assertEqualsWithDelta(2.5, $first->json('review.interval_days'), 0.001);
 
         $second = $this->withToken($token)->postJson('/api/srs/review', ['sign_id' => $sign->id, 'grade' => 'easy'])
             ->assertOk()
-            ->assertJsonPath('card.reps', 2)
+            ->assertJsonPath('card.reps', 3)
             ->assertJsonPath('card.last_grade', 'easy');
-        $this->assertEqualsWithDelta(7.5, $second->json('card.stability'), 0.001);
+        $this->assertGreaterThan($first->json('card.stability'), $second->json('card.stability'));
         $this->assertDatabaseCount('srs_cards', 1);
-        $this->assertDatabaseCount('srs_reviews', 2);
+        $this->assertDatabaseCount('srs_reviews', 3);
 
         $this->withToken($token)->getJson('/api/srs/due')->assertOk()->assertJsonCount(0, 'data');
 

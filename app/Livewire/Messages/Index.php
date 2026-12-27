@@ -101,7 +101,7 @@ class Index extends Component
             return true;
         }
         if ($user->role === Role::Teacher) {
-            return $class->teacher_id === $user->id;
+            return $user->isVerifiedTeacher() && $class->teacher_id === $user->id;
         }
 
         return $user->role === Role::Student
@@ -114,8 +114,22 @@ class Index extends Component
             return true;
         }
 
-        return $user->role === Role::Teacher
-            && $thread->classRoom?->teacher_id === $user->id;
+        if ($user->role === Role::Teacher) {
+            return $thread->classRoom?->teacher_id === $user->id;
+        }
+
+        // Students also see threads started by the teacher of a class they are in; their own threads stay private to them.
+        if ($user->role === Role::Student
+            && $thread->creator?->role === Role::Teacher
+            && $thread->classRoom !== null
+            && $thread->classRoom->members()
+                ->where('student_id', $user->id)
+                ->where('status', 'active')
+                ->exists()) {
+            return true;
+        }
+
+        return false;
     }
 
     private function visibleThreads(User $user)
@@ -123,7 +137,15 @@ class Index extends Component
         return Thread::query()
             ->when(! $user->isAdmin(), function ($query) use ($user) {
                 if ($user->role === Role::Student) {
-                    $query->where('created_by', $user->id);
+                    // Own threads, or threads created by the teacher of a class the student is in.
+                    $query->where(fn ($inner) => $inner
+                        ->where('created_by', $user->id)
+                        ->orWhere(fn ($teacherThread) => $teacherThread
+                            ->whereHas('creator', fn ($creator) => $creator->where('role', Role::Teacher))
+                            ->whereHas('classRoom', fn ($class) => $class
+                                ->whereHas('members', fn ($members) => $members
+                                    ->where('student_id', $user->id)
+                                    ->where('status', 'active')))));
                 } elseif ($user->role === Role::Teacher) {
                     $query->where(fn ($inner) => $inner
                         ->where('created_by', $user->id)

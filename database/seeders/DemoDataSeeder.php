@@ -644,7 +644,7 @@ class DemoDataSeeder extends Seeder
                 'subject' => 'Nombor 7 dan 8 untuk tugasan kursus',
                 'messages' => [
                     ['sender' => 'haziq', 'body' => 'Dr., model selalu baca nombor 7 sebagai 1 semasa saya merakam tugasan kursus. Ada cadangan?', 'at' => '2026-12-18 18:05:00', 'read' => '2026-12-18 18:35:00'],
-                    ['sender' => 'weiming', 'body' => 'Pastikan jari telunjuk lurus dan ibu jari rapat. Cuba mode server jika kamera kurang jelas, kemudian muat naik semula rakaman tugasan.', 'at' => '2026-12-18 19:15:00', 'read' => '2026-12-18 19:30:00'],
+                    ['sender' => 'weiming', 'body' => 'Pastikan jari telunjuk lurus dan ibu jari rapat, dan duduk di tempat yang cukup cahaya supaya kamera menangkap isyarat dengan jelas.', 'at' => '2026-12-18 19:15:00', 'read' => '2026-12-18 19:30:00'],
                 ],
             ],
             [
@@ -728,7 +728,7 @@ class DemoDataSeeder extends Seeder
                 'subject' => 'Nombor 7 dibaca sebagai 1 dalam tugasan kursus',
                 'body' => 'Model selalu salah baca nombor 7 saya semasa merakam tugasan kursus.',
                 'at' => '2026-12-18 18:10:00',
-                'reply' => 'Cuba pastikan jari telunjuk lurus dan ibu jari rapat. Gunakan mode server sementara semasa menyiapkan tugasan.',
+                'reply' => 'Cuba pastikan jari telunjuk lurus dan ibu jari rapat, dan rakam di tempat yang cukup cahaya supaya model dapat membaca isyarat dengan tepat.',
                 'replier' => 'weiming',
                 'replied_at' => '2026-12-19 11:00:00',
                 'status' => 'resolved',
@@ -853,7 +853,9 @@ class DemoDataSeeder extends Seeder
             return;
         }
 
-        $disk = Storage::disk('local');
+        // The `signs` disk is local in dev and Supabase-backed in prod (SIGNS_DISK_DRIVER),
+        // so demo media survives ephemeral container rebuilds on Render.
+        $disk = Storage::disk('signs');
 
         foreach (SignAsset::where('kind', 'video')->where('path', 'like', 'signs/demo/%')->get() as $videoAsset) {
             $disk->delete($videoAsset->path);
@@ -881,7 +883,7 @@ class DemoDataSeeder extends Seeder
         foreach ($assets as $asset) {
             $signAsset = SignAsset::updateOrCreate(
                 ['sign_id' => $signs[$asset['sign']]->id, 'kind' => $asset['kind'], 'path' => $asset['path']],
-                ['disk' => 'local', 'mime' => $asset['mime'], 'meta' => $asset['meta']],
+                ['disk' => 'signs', 'mime' => $asset['mime'], 'meta' => $asset['meta']],
             );
             $this->stamp($signAsset, Carbon::parse('2026-12-19 12:00:00'));
         }

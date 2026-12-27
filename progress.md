@@ -19,15 +19,14 @@ sync.
 | **P1** Model training & comparison | Static fingerspelling A–Z + numbers 0–10 (MLP + 1D-CNN, fp32/int8), eval harness, registry, browser compare | **Static pipeline delivered**; GRU+CTC phrases blocked (no sequence data); signer-independent gate blocked (no signer IDs) | Partial: time-block split passes F1/ECE; signer-independent gate + mobile latency unverified |
 | **P2** DB & CRUD | Migrations, policies/roles, Livewire CRUD, audit logging, soft deletes, seeders | **Done** — Live Supabase migrated (batch 2) + seeded; L1 modules only | **Met:** full CRUD via UI, policy tests pass (36 tests / 201 assertions at P2 close) |
 | **P3** API & integration | Attempts/SRS/metrics API, browser-only ORT-web inference, Telegram bot, notifications, signed asset URLs | **Done offline** — Telegram bot live: token/secret set, webhook registered to Render, onboarding + `/link` verified in live DB (1 verified account, 1 used link code); S3 signed redirects still pending | **Met:** attempt → score → SRS update → metric visible (tests); PHP 80 tests / 709 assertions, JS 9; Telegram live link verified 2026-12-21 |
-| **P4** Interface & flow | Landing art, student flow, teacher metrics/exports, sign library, debug panel, model switcher, gloss transcript | **Done offline (E1–E7)** + system/UI audit fixes (2026-12-21) + staff dashboard/Admin menu/role landing (2026-12-28) + chunked L1 modules and reinforcement loop (2026-12-28) + client-only inference (2026-12-28) — live camera/MediaPipe/ORT browser E2E pending; manual SRS review UI not built; E8 deferred | **Met by tests only:** PHP 80 tests / 709 assertions, JS 9; all roles' routes/flows covered without DB edits; real browser camera unverified; only 3 demo SVG assets (404 on staging) |
+| **P4** Interface & flow | Landing art, student flow, teacher metrics/exports, sign library, debug panel, model switcher, gloss transcript | **Done offline (E1–E7)** + system/UI audit fixes (2026-12-21) + staff dashboard/Admin menu/role landing (2026-12-28) + chunked L1 modules and reinforcement loop (2026-12-28) + client-only inference (2026-12-28) + 22-finding security audit implemented (2026-12-28, `audit.md` all fixed) — live camera/MediaPipe/ORT browser E2E pending; manual SRS review UI not built; E8 deferred | **Met by tests only:** PHP 106 tests / 787 assertions, JS 9; all roles' routes/flows covered without DB edits; real browser camera unverified; only 3 demo SVG assets (404 on staging until seeder re-run) |
 | **P5–P6** | Testing & hardening, pilot | **Not started** | See §4F–G and plan §9 |
 
 ### Verified baseline (2026-12-28)
 
-- `php artisan test`: **80 passed, 709 assertions** (SQLite `:memory:`; re-run 2026-12-28).
-  Latest changes remove server-inference proxy tests; earlier additions covered chunked modules,
-  reinforcement/miss transcripts, `StaffDashboardTest` (5 cases) and 3 `AuthTest` role
-  login-redirect cases.
+- `php artisan test`: **106 passed, 787 assertions** (SQLite `:memory:`; re-run 2026-12-28 after the
+  security-audit fixes). The jump from 80→106 covers the 26-case `AuditFixTest` plus updated
+  assertions for the new behavior (SRS review no longer creates cards, debug panel admin-only).
 - `vendor\bin\pint --test`: clean (re-run 2026-12-28).
 - `npm run test:js`: **9 passed** (7 ORT client-only tests + 2 capture, including `captureDecision`;
   re-run 2026-12-28); `npm run build`: green on 2026-12-28 (copies runtime assets into gitignored
@@ -125,7 +124,6 @@ sync.
 - Supabase Storage (S3-compatible access + signed URLs): https://supabase.com/docs/guides/storage
 - ONNX Runtime Web: https://onnxruntime.ai/docs/tutorials/web/
 - MediaPipe HandLandmarker: https://ai.google.dev/edge/mediapipe/solutions/vision/hand_landmarker
-- Wasmer: https://docs.wasmer.io/
 - Render Blueprint: https://render.com/docs/blueprint-spec
 - Cloud Run deploy: https://cloud.google.com/run/docs/deploying
 
@@ -321,9 +319,43 @@ sync.
   `vendor\bin\pint --test` clean, `npm run build` green (2026-12-28); no `/infer` routes remain.
   `sidecar/target` build artifact remains locally gitignored.
 
----
+### 2026-12-28 — Security/correctness audit (22 findings) implemented end-to-end
+- **Audit pass:** a read-only audit (`audit.md`, 22 findings across Must/Should/Nice-to-have) was
+  produced from a per-user-type flow review (student, teacher, admin, parent/Telegram), then all
+  findings were fixed in code. Four product decisions were taken: remove scoring labels from
+  client APIs (accepted browser-trust risk documented), keep the all-student directory for
+  verified teachers, allow teacher-initiated message threads visible to class members, and make
+  the class join code rotatable.
+- **Must fixes:** `ClassShow::mount` now requires admin or owning teacher (was: any class member
+  could read parent link + invite codes); `/api/signs` no longer returns `gloss`/`model_class`
+  (answer-key leak; player's per-item `data-expected` and ONNX class list retained); email
+  verification enabled (Fortify `emailVerification`, `MustVerifyEmail`, verify-email view;
+  `isVerifiedTeacher()` requires confirmed email); `StudentIndex` gated to admin/verified teacher;
+  `AttemptService` rejects duplicate sign IDs and requires the full module sign set (one-response
+  100% scoring fixed).
+- **Should fixes:** CSV export escapes formula-prefixed cells; API attempts now validate/keep
+  `attempts`/`first_predicted` (retries grade `hard`); teacher threads visible/replyable to their
+  class members; onboarding consent is `accepted` (required checkbox) and Telegram redemption no
+  longer stamps `consent_at`; demo sign media moved to a new env-switchable `signs` disk
+  (`SIGNS_DISK_DRIVER`/`SIGNS_BUCKET`, Supabase-backed in prod — B3 path); class join code
+  rotatable via `ClassIndex::rotateCode`; feedback restricted to viewable published modules,
+  module-less feedback routed to the student's class teacher, author delete blocked after reply;
+  messaging requires verified-teacher status.
+- **Nice-to-have fixes:** webhook `handle()` wrapped in try/catch releasing the dedupe key
+  (window raised to 24h); expired Telegram sessions discarded + contact cards must belong to the
+  sender; draft modules private to their author in `ModulePolicy`; seeder "mode server" copy
+  replaced; SRS API no longer creates cards (re-grades existing only, student/admin); webhook
+  throttled `120/min` + 5-failures/15-min link-code guard; `trustProxies` restricted to Render's
+  private ranges + loopback; debug panel admin-only; `/api/signs` paginated (default 50, max 100).
+- **Tests:** new `AuditFixTest` (26 cases covering every fix); 3 existing tests updated to the
+  new intended behavior (SRS review no longer creates cards, debug panel admin-only, old
+  assertions asserted the flawed behavior). `php artisan test` **106 passed / 787 assertions**;
+  `vendor\bin\pint --test` clean (2026-12-28). JS/Python suites not affected.
+- **Deploy notes:** new env vars `SIGNS_DISK_DRIVER`/`SIGNS_BUCKET` on Render (mirror
+  `MODELS_*`); re-run `DemoDataSeeder` to move demo assets onto the `signs` disk; email
+  verification now requires a working mailer (`MAIL_*`) in production.
 
-## 4. Follow-up actionables
+
 
 Status legend: `[ ]` open. Each item states acceptance so it can be closed with evidence appended
 to §3 (date + test/command output).
@@ -477,12 +509,13 @@ Priority order: C1–C4 affect whether the model can be called shippable.
 
 ### F. P5 — Testing & hardening
 
-- [ ] **F1.** Broaden feature tests per role/policy/validation (currently 80 PHPUnit tests;
+- [ ] **F1.** Broaden feature tests per role/policy/validation (currently 106 PHPUnit tests;
   plan asks Pest).
 - [ ] **F2.** Playwright E2E: register → learn → assess → teacher review → parent report.
 - [ ] **F3.** Accessibility audit: axe, keyboard, screen reader, contrast (both themes AA).
 - [ ] **F4.** Load test attempts + Telegram webhook. API routes are throttled (`60/min`) since
-  2026-12-21; webhook still has no rate limit. Add webhook throttling under load test.
+  2026-12-21; the webhook got `throttle:120,1` plus a 5-failures/15-min link-code guard in the
+  2026-12-28 audit fixes — load-test under those limits.
 - [ ] **F5.** PDPA: guardian consent, data export, delete, retention job. `attempt_frames` has a
   30-day purge note in schema only; no job yet.
 - [ ] **F6.** Model eval regression in CI (covered by C7) and full green pipeline.
@@ -916,8 +949,9 @@ PHP-FPM requests are unaffected.
   P3 close; P4 adds `/messages` over them — see §6.5).
 - **Attempts trust submitted browser predictions:** `attempt_frames` are stored from submitted
   responses (retention purge P5) and are not re-verified server-side by design; browser E2E still
-  unverified; API group throttled `60/min` since 2026-12-21; Telegram webhook and web routes still
-  unthrottled (P5).
+  unverified; API group throttled `60/min` since 2026-12-21; the Telegram webhook was throttled
+  `120/min` in the 2026-12-28 audit fixes, and duplicate/partial responses are now rejected by
+  `AttemptService`.
 - **Other P2 caveats still apply:** L2 modules/daily-word signs not seeded; L1-only model coverage;
   admin password in local `.env` unrotated; `admin@jarisign.dev` exists on Supabase.
 
@@ -1038,10 +1072,15 @@ PHP-FPM requests are unaffected.
 - **Data/content gap:** L2 daily words and real sign assets don't exist yet; only 3 demo SVG rows
   (files missing on staging); sequence inference remains unimplemented until v1.5 data/model exists.
 - **Security/housekeeping:** rotate local admin password (A1) and decide disposition of 14
-  `@example.test` demo accounts + shared password seeded on live DB by `DemoDataSeeder` (A5); add
-  webhook throttling + PDPA retention/export/delete in P5, and fix soft-deleted email uniqueness.
+  `@example.test` demo accounts + shared password seeded on live DB by `DemoDataSeeder` (A5);
+  PDPA retention/export/delete and soft-deleted email uniqueness remain for P5. The 2026-12-28
+  audit fixes closed the code-level gaps (see §3 entry + `audit.md` all `[FIXED]`): webhook is
+  throttled, drafts are author-private, email verification is enforced, and student-facing
+  authorization surfaces were tightened.
 - **Client-asserted scores:** `/api/attempts` and `ModulePlayer` receive `predicted` from the
-  browser; inference is client-only by design (2026-12-28), so a student can still forge a passing
-  label. Marked `shortcut:` in `ModulePlayer::recordCapture`; tamper-proofing would need a
-  different verification design without adding server inference latency.
+  browser; inference is client-only by design (2026-12-28), so a student can still forge a
+  passing label. The bulk answer key (`gloss`/`model_class` per sign) was removed from
+  `/api/signs` in the audit fixes; the accepted residual risk and `shortcut:` note in
+  `ModulePlayer::recordCapture` remain — tamper-proofing would need a different verification
+  design without adding server inference latency.
 

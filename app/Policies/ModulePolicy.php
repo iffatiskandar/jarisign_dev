@@ -15,8 +15,13 @@ class ModulePolicy
 
     public function view(User $user, Module $module): bool
     {
-        if ($user->isAdmin() || $user->role === Role::Teacher) {
+        if ($user->isAdmin()) {
             return true;
+        }
+
+        // Drafts are private to their author; teachers see other teachers' published modules.
+        if ($user->role === Role::Teacher) {
+            return $module->is_published || $module->created_by === $user->id;
         }
 
         return $module->is_published && $module->isUnlockedFor($user);

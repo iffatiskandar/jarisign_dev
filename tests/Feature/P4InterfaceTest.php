@@ -3,7 +3,6 @@
 namespace Tests\Feature;
 
 use App\Enums\Role;
-use App\Livewire\Debug\Panel as DebugPanel;
 use App\Livewire\Learn\ModulePlayer;
 use App\Livewire\Learn\SignLibrary;
 use App\Livewire\Messages\Index as MessagesIndex;
@@ -481,14 +480,16 @@ class P4InterfaceTest extends TestCase
         $this->get(route('teach.classes.metrics', $class))->assertRedirect('/login');
     }
 
-    public function test_debug_panel_is_limited_to_teachers_and_admins(): void
+    public function test_debug_panel_is_limited_to_admins(): void
     {
         $this->makeModel();
         $teacher = User::factory()->teacher()->create();
         $admin = User::factory()->admin()->create();
         $student = User::factory()->student()->create();
 
-        $this->actingAs($teacher)->get(route('teach.debug'))
+        $this->actingAs($teacher)->get(route('teach.debug'))->assertForbidden();
+
+        $this->actingAs($admin)->get(route('teach.debug'))
             ->assertOk()
             ->assertSee('Debug panel')
             ->assertSee('data-debug="1"', false)
@@ -496,7 +497,6 @@ class P4InterfaceTest extends TestCase
             ->assertSee('data-debug-fps', false)
             ->assertSee('static-mlp-int8-v1');
 
-        Livewire::actingAs($admin)->test(DebugPanel::class)->assertSee('Top-k predictions');
         $this->actingAs($student)->get(route('teach.debug'))->assertForbidden();
     }
 

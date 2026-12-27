@@ -17,6 +17,7 @@ use App\Models\TelegramAccount;
 use App\Models\TelegramSession;
 use App\Models\User;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
@@ -52,10 +53,19 @@ class TelegramBot
 
     private function handleOnboarding(string $chatId, array $message, string $text, string $fromName): void
     {
-        $session = TelegramSession::where('chat_id', $chatId)->first();
+        $session = $this->liveSession($chatId);
         $contact = $message['contact'] ?? null;
 
         if (is_array($contact) && filled($contact['phone_number'] ?? null)) {
+            // Accept only the sender's own contact card, never a forwarded/shared one.
+            $contactUserId = $contact['user_id'] ?? null;
+            $fromId = $message['from']['id'] ?? null;
+            if ($contactUserId !== null && $fromId !== null && (string) $contactUserId !== (string) $fromId) {
+                $this->client->sendMessage($chatId, 'Please share your own contact using the button below.', TelegramClient::contactKeyboard());
+
+                return;
+            }
+
             $phone = $this->normalizePhone((string) $contact['phone_number']);
             TelegramSession::updateOrCreate(
                 ['chat_id' => $chatId],
@@ -112,10 +122,20 @@ class TelegramBot
 
     private function redeemCode(string $chatId, string $phone, string $code, string $fromName, ?TelegramAccount $account = null): void
     {
+        // Brute-force guard: 5 failed redemptions per chat locks code entry for 15 minutes.
+        $failsKey = 'telegram:redeem-fails:'.$chatId;
+        if (Cache::get($failsKey, 0) >= 5) {
+            $this->client->sendMessage($chatId, 'Too many invalid codes. Please try again in 15 minutes.');
+
+            return;
+        }
+
         $linkCode = GuardianLinkCode::where('code', $code)->first();
         $student = $linkCode ? User::find($linkCode->student_id) : null;
 
         if (! $linkCode || ! $linkCode->isValid()) {
+            Cache::add($failsKey, 0, 900);
+            Cache::increment($failsKey);
             $this->client->sendMessage($chatId, 'That link code is invalid, already used, or expired.');
 
             return;
@@ -149,9 +169,11 @@ class TelegramBot
 
                 $studentProfile = $student->studentProfile ?: $student->studentProfile()->create([]);
 
+                // consent_at is NOT stamped here: redemption is not consent. It is set
+                // by the student's onboarding consent step (Onboarding::save).
                 GuardianLink::firstOrCreate(
                     ['guardian_profile_id' => $guardian->id, 'student_profile_id' => $studentProfile->id],
-                    ['relation' => 'guardian', 'consent_at' => now()],
+                    ['relation' => 'guardian'],
                 );
 
                 if ($account === null) {
@@ -441,7 +463,10 @@ class TelegramBot
 
     private function activeChild(string $chatId): ?User
     {
-        $session = TelegramSession::where('chat_id', $chatId)->first();
+        // Linked sessions never expire; onboarding sessions do.
+        $session = TelegramSession::where('chat_id', $chatId)
+            ->where(fn ($query) => $query->whereNull('expires_at')->orWhere('expires_at', '>', now()))
+            ->first();
         $studentId = $session?->payload['student_id'] ?? null;
 
         return $studentId ? User::find($studentId) : null;
@@ -457,6 +482,23 @@ class TelegramBot
         }
 
         return $children->first();
+    }
+
+    /** Expired onboarding sessions are treated as absent so stale phone state cannot be reused. */
+    private function liveSession(string $chatId): ?TelegramSession
+    {
+        $session = TelegramSession::where('chat_id', $chatId)->first();
+        if ($session === null) {
+            return null;
+        }
+
+        if ($session->expires_at !== null && $session->expires_at->isPast()) {
+            $session->delete();
+
+            return null;
+        }
+
+        return $session;
     }
 
     private function normalizePhone(string $phone): string

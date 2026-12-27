@@ -76,6 +76,7 @@
                             <td class="whitespace-nowrap">
                                 @can('update', $class)
                                     <button type="button" wire:click="edit({{ $class->id }})" class="text-sm underline">Edit</button>
+                                    <button type="button" wire:click="rotateCode({{ $class->id }})" wire:confirm="Rotate the join code? Students joining with the old code will be locked out." class="ml-3 text-sm underline">Rotate code</button>
                                 @endcan
                                 @can('delete', $class)
                                     <button type="button" wire:click="delete({{ $class->id }})" wire:confirm="Delete this class?" class="ml-3 text-sm underline">Delete</button>

@@ -74,6 +74,20 @@ return [
             'report' => false,
         ],
 
+        // Sign media. Local in dev (storage/app/private/signs), Supabase `signs` bucket in prod.
+        'signs' => [
+            'driver' => env('SIGNS_DISK_DRIVER', 'local'),
+            'root' => storage_path('app/private/signs'),
+            'key' => env('AWS_ACCESS_KEY_ID'),
+            'secret' => env('AWS_SECRET_ACCESS_KEY'),
+            'region' => env('AWS_DEFAULT_REGION'),
+            'bucket' => env('SIGNS_BUCKET', 'signs'),
+            'endpoint' => env('AWS_ENDPOINT'),
+            'use_path_style_endpoint' => env('AWS_USE_PATH_STYLE_ENDPOINT', true),
+            'throw' => false,
+            'report' => false,
+        ],
+
     ],
 
     /*
