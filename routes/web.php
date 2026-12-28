@@ -16,11 +16,14 @@ use App\Livewire\Student\Dashboard;
 use App\Livewire\Student\Metrics as StudentMetrics;
 use App\Livewire\Student\Onboarding;
 use App\Livewire\Teach\AnnouncementIndex;
+use App\Livewire\Teach\AnnouncementShow;
 use App\Livewire\Teach\AssignmentIndex;
+use App\Livewire\Teach\AssignmentShow;
 use App\Livewire\Teach\ClassIndex;
 use App\Livewire\Teach\ClassMetrics;
 use App\Livewire\Teach\ClassShow;
 use App\Livewire\Teach\FeedbackIndex;
+use App\Livewire\Teach\FeedbackShow;
 use App\Livewire\Teach\ModuleEdit;
 use App\Livewire\Teach\ModuleIndex;
 use App\Livewire\Teach\StudentIndex;
@@ -59,8 +62,11 @@ Route::middleware('auth')->group(function () {
     Route::get('/teach/modules', ModuleIndex::class)->name('teach.modules');
     Route::get('/teach/modules/{module}/edit', ModuleEdit::class)->name('teach.modules.edit');
     Route::get('/teach/assignments', AssignmentIndex::class)->name('teach.assignments');
+    Route::get('/teach/assignments/{assignment}', AssignmentShow::class)->name('teach.assignments.show');
     Route::get('/teach/announcements', AnnouncementIndex::class)->name('teach.announcements');
+    Route::get('/teach/announcements/{announcement}', AnnouncementShow::class)->name('teach.announcements.show');
     Route::get('/teach/feedback', FeedbackIndex::class)->name('teach.feedback');
+    Route::get('/teach/feedback/{feedback}', FeedbackShow::class)->name('teach.feedback.show');
     Route::get('/teach/debug', DebugPanel::class)->name('teach.debug');
 
     Route::get('/admin/teachers', Teachers::class)->name('admin.teachers');

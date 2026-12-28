@@ -35,11 +35,12 @@
                             </td>
                             <td>{{ $item->status }}</td>
                             <td class="whitespace-nowrap align-top">
+                                <a href="{{ route('teach.feedback.show', $item) }}" class="text-sm underline">Show</a>
                                 @can('update', $item)
                                     @if ($item->status === 'open')
-                                        <button type="button" wire:click="resolve({{ $item->id }})" class="text-sm underline">Resolve</button>
+                                        <button type="button" wire:click="resolve({{ $item->id }})" class="ml-3 text-sm underline">Resolve</button>
                                     @else
-                                        <button type="button" wire:click="reopen({{ $item->id }})" class="text-sm underline">Reopen</button>
+                                        <button type="button" wire:click="reopen({{ $item->id }})" class="ml-3 text-sm underline">Reopen</button>
                                     @endif
                                     <form wire:submit="reply({{ $item->id }})" class="mt-2 flex flex-col gap-1">
                                         <label for="reply-{{ $item->id }}" class="sr-only">Reply to {{ $item->author?->name }}</label>

@@ -71,14 +71,14 @@ class AuthTest extends TestCase
         $this->assertAuthenticatedAs($teacher);
     }
 
-    public function test_admin_login_redirects_to_admin_teachers(): void
+    public function test_admin_login_redirects_to_dashboard(): void
     {
         $admin = User::factory()->admin()->create(['password' => 'Password123!']);
 
         $this->post('/login', [
             'email' => $admin->email,
             'password' => 'Password123!',
-        ])->assertRedirect('/admin/teachers');
+        ])->assertRedirect('/dashboard');
 
         $this->assertAuthenticatedAs($admin);
     }

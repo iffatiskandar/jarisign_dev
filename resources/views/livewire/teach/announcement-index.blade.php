@@ -66,8 +66,9 @@
                             <td>{{ $announcement->classRoom?->name }}</td>
                             <td>{{ $announcement->published_at?->toDateTimeString() ?? 'Draft' }}</td>
                             <td class="whitespace-nowrap">
+                                <a href="{{ route('teach.announcements.show', $announcement) }}" class="text-sm underline">Show</a>
                                 @can('update', $announcement)
-                                    <button type="button" wire:click="edit({{ $announcement->id }})" class="text-sm underline">Edit</button>
+                                    <button type="button" wire:click="edit({{ $announcement->id }})" class="ml-3 text-sm underline">Edit</button>
                                 @endcan
                                 @can('delete', $announcement)
                                     <button type="button" wire:click="delete({{ $announcement->id }})" wire:confirm="Delete this announcement?" class="ml-3 text-sm underline">Delete</button>

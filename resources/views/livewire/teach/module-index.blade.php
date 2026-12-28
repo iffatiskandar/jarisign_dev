@@ -78,8 +78,9 @@
                             <td>{{ $module->items_count }}</td>
                             <td>{{ $module->is_published ? 'Yes' : 'No' }}</td>
                             <td class="whitespace-nowrap">
+                                <a href="{{ route('learn.modules.show', $module) }}" class="text-sm underline">Show</a>
                                 @can('update', $module)
-                                    <a href="{{ route('teach.modules.edit', $module) }}" class="text-sm underline">Edit</a>
+                                    <a href="{{ route('teach.modules.edit', $module) }}" class="ml-3 text-sm underline">Edit</a>
                                 @endcan
                                 @can('delete', $module)
                                     <button type="button" wire:click="delete({{ $module->id }})" wire:confirm="Delete this module?" class="ml-3 text-sm underline">Delete</button>
