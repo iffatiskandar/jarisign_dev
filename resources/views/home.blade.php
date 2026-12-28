@@ -8,16 +8,15 @@
         <div class="relative mx-auto w-full max-w-6xl px-4 pt-16 pb-32 sm:px-6 lg:pt-24 lg:pb-40">
             <div class="max-w-3xl">
                 <p class="font-mono text-xs uppercase tracking-widest text-accent">
-                    Bahasa Isyarat Malaysia · L1–L4
+                    Bahasa Isyarat Malaysia
                 </p>
 
                 <h1 class="mt-4 text-4xl font-semibold tracking-tight sm:text-5xl">
-                    Learn Malaysian Sign Language, star by star.
+                    Malaysian Sign Language made accessible.
                 </h1>
 
                 <p class="mt-4 max-w-xl text-lg text-muted">
-                    Fingerspelling, numbers, daily words and beginner phrases — guided modules,
-                    active recall, and a constellation map that lights up as you improve.
+                    Guided modules, active recall, and a map that lights up as you improve.
                 </p>
 
                 <div class="mt-8 flex flex-wrap gap-3">

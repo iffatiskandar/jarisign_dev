@@ -13,7 +13,7 @@ class HomeTest extends TestCase
 
         $response->assertOk();
         $response->assertSeeText('JariSign');
-        $response->assertSeeText('Learn Malaysian Sign Language, star by star.');
+        $response->assertSeeText('Malaysian Sign Language made accessible.');
         $response->assertSee('data-theme-toggle', false);
         $response->assertSee('href="#main"', false);
         $response->assertSee('<h1', false);

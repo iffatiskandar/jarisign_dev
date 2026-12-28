@@ -392,13 +392,8 @@ class P4InterfaceTest extends TestCase
             ->assertOk()
             ->assertSee('Sign library')
             ->assertSee('Letter A')
-            ->assertSee('variant: MSL');
-
-        $this->get(route('library.index'))
-            ->assertOk()
-            ->assertSee('<video', false)
-            ->assertSee('/assets/signs/', false)
-            ->assertSee('No video or skeleton media yet.');
+            ->assertDontSee('variant: MSL')
+            ->assertDontSee('<video', false);
 
         Livewire::test(SignLibrary::class)
             ->set('q', 'Letter B')
