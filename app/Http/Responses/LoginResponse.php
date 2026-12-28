@@ -15,7 +15,7 @@ class LoginResponse implements LoginResponseContract
 
         return redirect()->intended(match (auth()->user()?->role) {
             Role::Teacher => '/teach/classes',
-            Role::Admin => '/admin/teachers',
+            Role::Admin => '/dashboard',
             default => '/dashboard',
         });
     }
