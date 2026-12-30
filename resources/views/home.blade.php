@@ -88,7 +88,7 @@
                 <p class="font-hand text-2xl" aria-hidden="true">02</p>
                 <h3 class="mt-2 text-xl font-extrabold">Sign library</h3>
                 <p class="mt-2 text-sm font-medium">
-                    Every sign has a searchable card with an ASCII hand diagram, plus video or skeleton media where seeded.
+                    Every sign has a searchable card, plus video or skeleton media where seeded.
                 </p>
             </article>
 

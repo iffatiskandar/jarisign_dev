@@ -7,7 +7,7 @@
 
     <p class="mt-4 font-mono text-xs uppercase tracking-widest text-accent">{{ $module->level }} · reinforcement</p>
     <h1 class="mt-1 text-2xl font-semibold tracking-tight">{{ $module->title }}</h1>
-    <p class="mt-1 text-sm text-muted">Watch the ASCII guide, then sign back to the camera. A misread just asks you to try the same sign again; the attempt is scored server-side and feeds your SRS schedule.</p>
+    <p class="mt-1 text-sm text-muted">Sign back to the camera. A misread just asks you to try the same sign again; the attempt is scored server-side and feeds your SRS schedule.</p>
 
     @if ($error)
         <p class="mt-4 rounded border border-line bg-surface-2 px-3 py-2 text-sm" role="alert">{{ $error }}</p>
@@ -29,7 +29,7 @@
                 <ul class="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                     @foreach ($items as $item)
                         <li wire:key="intro-{{ $item->id }}" class="rounded border border-line p-3">
-                            <x-sign-diagram :sign="$item->sign" />
+                            <p class="font-semibold">{{ $item->sign->name }}</p>
                             @if ($item->sign->description)
                                 <p class="mt-2 text-sm text-muted">{{ $item->sign->description }}</p>
                             @endif
@@ -54,7 +54,6 @@
                     wire:key="prompt-{{ $current->id }}"
                 >
                     <h2 class="mt-2 text-xl font-semibold">Show: {{ $current->sign->name }}</h2>
-                    <x-sign-diagram :sign="$current->sign" class="mt-4" />
                     <p class="mt-3 text-sm text-muted">Hold the sign steady in front of the camera — it advances automatically once the model recognizes {{ $current->sign->gloss }}.</p>
                 </div>
 

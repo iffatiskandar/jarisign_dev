@@ -1,6 +1,6 @@
 <div class="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6">
     <h1 class="text-2xl font-semibold tracking-tight">Sign library</h1>
-    <p class="mt-1 text-sm text-muted">Search signs by code or name, filter by category and level. Every sign has an ASCII hand diagram.</p>
+    <p class="mt-1 text-sm text-muted">Search signs by code or name, filter by category and level.</p>
 
     <form class="card mt-6 grid gap-4 sm:grid-cols-[2fr_1fr_1fr_auto]" role="search">
         <div>
@@ -38,7 +38,7 @@
         <div class="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             @foreach ($signs as $sign)
                 <article wire:key="library-sign-{{ $sign->id }}" class="card">
-                    <x-sign-diagram :sign="$sign" />
+                    <h2 class="text-lg font-semibold">{{ $sign->name }}</h2>
                     <p class="mt-2 font-mono text-xs text-muted">{{ $sign->category }} &middot; {{ $sign->level }}</p>
                     @if ($sign->description)
                         <p class="mt-2 text-sm">{{ $sign->description }}</p>
