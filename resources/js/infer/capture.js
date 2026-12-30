@@ -64,7 +64,9 @@ export function initCaptureWidget(root) {
 
     let running = false;
     let landmarker = null;
+    let landmarkerPromise = null;
     let client = null;
+    let clientPromise = null;
     let stream = null;
     let raf = 0;
     let lastInfer = 0;
@@ -118,11 +120,62 @@ export function initCaptureWidget(root) {
 
         try {
             const info = await instance.load();
-            client = instance;
-            reportModel(info.key);
+            return { instance, info };
         } catch (error) {
             throw new Error(`In-browser model failed to load: ${error?.message ?? error}`);
         }
+    }
+
+    function ensureClient() {
+        if (client) return Promise.resolve(client);
+        if (!clientPromise) {
+            const promise = buildClient()
+                .then(({ instance, info }) => {
+                    if (clientPromise === promise) {
+                        client = instance;
+                        reportModel(info.key);
+                    }
+                    return instance;
+                })
+                .catch((error) => {
+                    if (clientPromise === promise) clientPromise = null;
+                    throw error;
+                });
+            clientPromise = promise;
+        }
+        return clientPromise;
+    }
+
+    async function buildLandmarker() {
+        const { FilesetResolver, HandLandmarker } = await import('@mediapipe/tasks-vision');
+        const fileset = await FilesetResolver.forVisionTasks('/mediapipe/wasm');
+        const options = (delegate) => ({
+            baseOptions: { modelAssetPath: '/models/hand_landmarker.task', delegate },
+            runningMode: 'VIDEO',
+            numHands: 2,
+        });
+        try {
+            return await HandLandmarker.createFromOptions(fileset, options('GPU'));
+        } catch {
+            return await HandLandmarker.createFromOptions(fileset, options('CPU'));
+        }
+    }
+
+    function ensureLandmarker() {
+        if (landmarker) return Promise.resolve(landmarker);
+        if (!landmarkerPromise) {
+            const promise = buildLandmarker()
+                .then((instance) => {
+                    if (landmarkerPromise === promise) landmarker = instance;
+                    return instance;
+                })
+                .catch((error) => {
+                    if (landmarkerPromise === promise) landmarkerPromise = null;
+                    throw error;
+                });
+            landmarkerPromise = promise;
+        }
+        return landmarkerPromise;
     }
 
     function renderOutputs(result) {
@@ -272,23 +325,7 @@ export function initCaptureWidget(root) {
         setStatus('Loading camera and models…');
 
         try {
-            const { FilesetResolver, HandLandmarker } = await import('@mediapipe/tasks-vision');
-            if (!landmarker) {
-                const fileset = await FilesetResolver.forVisionTasks('/mediapipe/wasm');
-                const options = (delegate) => ({
-                    baseOptions: { modelAssetPath: '/models/hand_landmarker.task', delegate },
-                    runningMode: 'VIDEO',
-                    numHands: 2,
-                });
-                try {
-                    landmarker = await HandLandmarker.createFromOptions(fileset, options('GPU'));
-                } catch {
-                    landmarker = await HandLandmarker.createFromOptions(fileset, options('CPU'));
-                }
-            }
-            if (!client) {
-                await buildClient();
-            }
+            await Promise.all([ensureLandmarker(), ensureClient()]);
             if (!stream) {
                 stream = await navigator.mediaDevices.getUserMedia({
                     video: { width: { ideal: 640 }, height: { ideal: 480 }, facingMode: 'user' },
@@ -332,12 +369,13 @@ export function initCaptureWidget(root) {
     async function reloadModel() {
         if (modelSelect && !pinned) sessionSet('bim:model', modelSelect.value);
         client = null;
+        clientPromise = null;
         dispatchedToken = null;
         missedKey = null;
         setError('');
         setStatus('Loading in-browser model…');
         try {
-            await buildClient();
+            await ensureClient();
             setStatus(running ? 'Model switched.' : 'Model ready.');
         } catch (error) {
             setStatus('');
@@ -353,6 +391,12 @@ export function initCaptureWidget(root) {
     });
 
     root.__capture = { start, stop, reloadModel, get lastResult() { return lastResult; } };
+
+    // Warm the hand tracker and ONNX model on page open so Start camera is immediate.
+    if (typeof window !== 'undefined') {
+        ensureLandmarker().catch(() => {});
+        ensureClient().catch(() => {});
+    }
 }
 
 export function initCaptureWidgets(scope = document) {
