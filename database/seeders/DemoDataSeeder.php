@@ -956,8 +956,8 @@ SVG;
     }
 
     /**
-     * Map a legacy whole-set demo slug to one of the chunked modules, preferring
-     * the chunk that holds the first focused/wrong sign.
+     * Map a legacy whole-set demo slug to the single-sign module that holds the
+     * first focused/wrong sign, falling back to the first module of that family.
      *
      * @param  Collection<string, Module>  $modules
      * @param  array<int, string>  $focus

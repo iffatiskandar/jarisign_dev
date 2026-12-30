@@ -64,9 +64,22 @@ class Module extends Model
         return $this->hasMany(Assessment::class);
     }
 
+    /** Single-sign alphabet/number modules are open practice: any student can pick and solve them. */
+    public function isOpenPractice(): bool
+    {
+        $items = $this->relationLoaded('items') ? $this->items : $this->items()->with('sign')->get();
+
+        return $items->count() === 1
+            && in_array($items->first()->sign?->category, ['alphabet', 'number'], true);
+    }
+
     /** A student can open a module once every earlier published module is mastered, or when it is assigned to them. */
     public function isUnlockedFor(User $user): bool
     {
+        if ($this->isOpenPractice()) {
+            return true;
+        }
+
         $classIds = $user->memberships()->where('status', 'active')->pluck('class_id');
 
         $assigned = $this->assignments()

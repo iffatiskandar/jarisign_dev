@@ -68,6 +68,11 @@ class ModulePlayer extends Component
         $this->modelVersion = (string) ($this->pinnedModelKey()
             ?? ModelRegistry::where('is_default', true)->value('key')
             ?? '');
+
+        // Single-sign modules skip the intro so picking a letter starts the drill directly.
+        if ($this->items()->count() === 1) {
+            $this->startDrill();
+        }
     }
 
     private function items()

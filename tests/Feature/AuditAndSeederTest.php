@@ -113,18 +113,18 @@ class AuditAndSeederTest extends TestCase
         $this->assertDatabaseHas('signs', ['code' => 'J', 'model_class' => 'J']);
         $this->assertDatabaseHas('signs', ['code' => '10', 'model_class' => '10']);
 
-        $this->assertSame(7, Module::count());
-        $this->assertSame(26, Module::where('slug', 'like', 'l1-alphabet-%')->get()->sum(fn (Module $module) => $module->items()->count()));
-        $this->assertSame(11, Module::where('slug', 'like', 'l1-numbers-%')->get()->sum(fn (Module $module) => $module->items()->count()));
-        $this->assertSame([5, 5, 5, 5, 6], Module::where('slug', 'like', 'l1-alphabet-%')->orderBy('position')->get()
-            ->map(fn (Module $module) => $module->items()->count())->all());
-        $this->assertSame([5, 6], Module::where('slug', 'like', 'l1-numbers-%')->orderBy('position')->get()
-            ->map(fn (Module $module) => $module->items()->count())->all());
+        $this->assertSame(37, Module::count());
+        $this->assertSame(26, Module::where('slug', 'like', 'l1-alphabet-%')->count());
+        $this->assertSame(11, Module::where('slug', 'like', 'l1-numbers-%')->count());
+        $this->assertSame(37, Module::with('items')->get()->sum(fn (Module $module) => $module->items->count()));
+        $this->assertSame(1, Module::with('items')->get()->max(fn (Module $module) => $module->items->count()));
 
-        $first = Module::where('slug', 'l1-alphabet-a-e')->firstOrFail();
+        $first = Module::where('slug', 'l1-alphabet-a')->firstOrFail();
         $this->assertSame('L1', $first->level);
         $this->assertTrue($first->is_published);
-        $this->assertSame(['A', 'B', 'C', 'D', 'E'], $first->items()->with('sign')->get()->pluck('sign.code')->all());
+        $this->assertSame('Letter A', $first->title);
+        $this->assertSame(['A'], $first->items()->with('sign')->get()->pluck('sign.code')->all());
+        $this->assertDatabaseHas('modules', ['slug' => 'l1-numbers-10', 'title' => 'Number 10', 'deleted_at' => null]);
         $this->assertSoftDeleted('modules', ['slug' => 'l1-fingerspelling-az']);
 
         $this->assertSame(4, ModelRegistry::count());
@@ -144,24 +144,37 @@ class AuditAndSeederTest extends TestCase
         $this->seed([SignSeeder::class, ModuleSeeder::class, ModelRegistrySeeder::class]);
 
         $this->assertSame(37, Sign::count());
-        $this->assertSame(7, Module::count());
+        $this->assertSame(37, Module::count());
         $this->assertSame(37, Module::with('items')->get()->sum(fn (Module $module) => $module->items->count()));
         $this->assertSame(4, ModelRegistry::count());
     }
 
-    public function test_demo_data_seeder_uses_chunked_modules(): void
+    public function test_every_single_sign_letter_module_is_open_practice_for_students(): void
+    {
+        $this->seed([SignSeeder::class, ModuleSeeder::class, ModelRegistrySeeder::class]);
+        $student = User::factory()->student()->create();
+        $letterZ = Module::where('slug', 'l1-alphabet-z')->firstOrFail();
+
+        $this->assertTrue($letterZ->isUnlockedFor($student));
+        $this->actingAs($student)->get(route('learn.modules.play', $letterZ))
+            ->assertOk()
+            ->assertSee('data-capture-prompt', false)
+            ->assertDontSee('Module intro');
+    }
+
+    public function test_demo_data_seeder_uses_single_sign_modules(): void
     {
         $this->seed([SignSeeder::class, ModuleSeeder::class, ModelRegistrySeeder::class]);
         $this->seed(DemoDataSeeder::class);
 
         $this->assertDatabaseHas('users', ['email' => 'demo.student.aisyah@example.test']);
-        $this->assertSame(7, Module::count());
-        $this->assertSame(14, ModuleAssignment::count());
+        $this->assertSame(37, Module::count());
+        $this->assertSame(74, ModuleAssignment::count());
 
         $student = User::where('email', 'demo.student.aisyah@example.test')->firstOrFail();
         $attempt = Attempt::with('frames')->where('user_id', $student->id)->firstOrFail();
         $this->assertContains($attempt->module_id, Module::pluck('id')->all());
-        $this->assertLessThanOrEqual(6, $attempt->frames->count());
+        $this->assertSame(1, $attempt->frames->count());
         $this->assertTrue($attempt->frames->every(fn ($frame) => $frame->prediction['correct'] === true || $frame->confidence <= 0.7));
     }
 }

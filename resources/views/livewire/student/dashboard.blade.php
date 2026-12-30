@@ -63,7 +63,7 @@
                                 @foreach ($assignments as $assignment)
                                     <tr wire:key="assigned-{{ $assignment->id }}">
                                         <td>
-                                            <a href="{{ route('learn.modules.show', $assignment->module) }}" class="font-medium underline">
+                                            <a href="{{ route('learn.modules.play', $assignment->module) }}" class="font-medium underline">
                                                 {{ $assignment->module->title }}
                                             </a>
                                         </td>

@@ -128,7 +128,7 @@ class Dashboard extends Component
                 ->filter(fn (ModuleAssignment $assignment) => $assignment->module !== null);
 
             $myFeedback = Feedback::where('author_id', $user->id)->with('module')->latest('id')->get();
-            $modules = Module::where('is_published', true)->orderBy('level')->orderBy('position')->get();
+            $modules = Module::where('is_published', true)->with('items.sign')->orderBy('level')->orderBy('position')->orderBy('id')->get();
             $announcements = Announcement::query()
                 ->whereNotNull('published_at')
                 ->whereIn('class_id', $classIds)
@@ -232,14 +232,17 @@ class Dashboard extends Component
             $score = isset($best[$module->id]) ? (float) $best[$module->id] : null;
             $threshold = max((int) $module->unlock_threshold, 1);
             $mastered = $score !== null && $score >= $threshold;
+            $sign = $module->items->first()?->sign;
             $nodes[] = [
                 'id' => $module->id,
                 'title' => $module->title,
                 'level' => $module->level,
+                'kind' => $sign?->category,
+                'gloss' => $sign?->gloss ?? $module->title,
                 'state' => $mastered ? 'mastered' : ($module->isUnlockedFor($user) ? 'available' : 'locked'),
                 'score' => $score,
                 'threshold' => $threshold,
-                'url' => route('learn.modules.show', $module),
+                'url' => route('learn.modules.play', $module),
             ];
         }
 

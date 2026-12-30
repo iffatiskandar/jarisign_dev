@@ -1,5 +1,9 @@
 <div class="mx-auto w-full max-w-5xl px-4 py-10 sm:px-6">
-    <a href="{{ route('learn.modules.show', $module) }}" class="text-sm text-muted underline">&larr; {{ $module->title }}</a>
+    @if ($items->count() === 1)
+        <a href="{{ route('dashboard') }}" class="text-sm text-muted underline">&larr; Dashboard</a>
+    @else
+        <a href="{{ route('learn.modules.show', $module) }}" class="text-sm text-muted underline">&larr; {{ $module->title }}</a>
+    @endif
 
     <p class="mt-4 font-mono text-xs uppercase tracking-widest text-accent">{{ $module->level }} · reinforcement</p>
     <h1 class="mt-1 text-2xl font-semibold tracking-tight">{{ $module->title }}</h1>
