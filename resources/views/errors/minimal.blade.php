@@ -11,7 +11,7 @@
     [$heading, $body] = $messages[$status] ?? ['Something went wrong', 'Try again in a moment.'];
 @endphp
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" data-theme="dark">
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" data-theme="light">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -20,10 +20,7 @@
         (() => {
             try {
                 const stored = localStorage.getItem('theme');
-                document.documentElement.dataset.theme =
-                    stored === 'light' || stored === 'dark'
-                        ? stored
-                        : (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+                document.documentElement.dataset.theme = stored === 'dark' ? 'dark' : 'light';
             } catch (e) {}
         })();
     </script>
@@ -32,8 +29,8 @@
 </head>
 <body class="flex min-h-screen flex-col">
     <main class="mx-auto flex w-full max-w-xl flex-1 flex-col justify-center px-4 py-16 sm:px-6">
-        <p class="font-mono text-xs uppercase tracking-widest text-accent">{{ $status }}</p>
-        <h1 class="mt-2 text-2xl font-semibold tracking-tight">{{ $heading }}</h1>
+        <p class="font-hand text-2xl text-hand">{{ $status }}</p>
+        <h1 class="mt-1 text-3xl font-extrabold tracking-tight">{{ $heading }}</h1>
         <p class="mt-2 text-muted">{{ $body }}</p>
         <div class="mt-6 flex flex-wrap gap-3">
             <a href="{{ route('home') }}" class="btn btn-primary">Back to home</a>

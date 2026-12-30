@@ -1,54 +1,79 @@
+/* Hallmark · macrostructure: Bento-led landing · tone: playful · anchor hue: magenta
+ * theme: studied-DNA (source: https://wayground.com/) · display: DM Sans + Kalam · accent: magenta
+ */
 @import 'tailwindcss';
 
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 @source '../../storage/framework/views/*.php';
 @source '../views/**/*.blade.php';
 
-/* Design tokens. Dark is the default; the inline head script in the layout
-   resolves prefers-color-scheme / localStorage into data-theme before paint. */
+/* Design tokens. Light is the default (Wayground-inspired oat + blackberry + magenta);
+   the inline head script in the layout resolves stored choice / OS preference before paint. */
 :root {
-    color-scheme: dark;
-
-    --void: #05060a;
-    --nebula: #2a2d6e;
-    --horizon: #e8a33d;
-    --star: #f4f1ea;
-
-    --bg: var(--void);
-    --surface: #0c0e1c;
-    --surface-2: #141733;
-    --ink: var(--star);
-    --muted: #a9abbd;
-    --line: #272a55;
-    --line-strong: #464b8c;
-    --accent: var(--horizon);
-    --accent-ink: var(--void);
-    --halftone: rgb(244 241 234 / 0.16);
-    --dither: rgb(244 241 234 / 0.09);
-    --scanline: rgb(244 241 234 / 0.035);
-    --star-dot: rgb(244 241 234 / 0.45);
-}
-
-:root[data-theme='light'] {
     color-scheme: light;
 
-    --bg: var(--star);
-    --surface: #ffffff;
-    --surface-2: #ece8dc;
-    --ink: #0b0d1a;
-    --muted: #4b4e64;
-    --line: #cfcab9;
-    --line-strong: #8a8672;
-    --accent: #7a4e0a;
-    --accent-ink: #ffffff;
-    --halftone: rgb(11 13 26 / 0.14);
-    --dither: rgb(11 13 26 / 0.07);
-    --scanline: rgb(11 13 26 / 0.035);
-    --star-dot: rgb(42 45 110 / 0.32);
+    --bg: oklch(95% 0.028 98.1);
+    --surface: oklch(99.4% 0.009 93.6);
+    --surface-2: oklch(94.4% 0.026 300.3);
+    --ink: oklch(26.1% 0.068 347.9);
+    --muted: oklch(45.5% 0.056 344.3);
+    --line: oklch(88.1% 0.041 88.2);
+    --line-strong: oklch(26.1% 0.068 347.9);
+    --accent: oklch(55.4% 0.219 353.3);
+    --accent-hover: oklch(49% 0.195 353.4);
+    --accent-ink: oklch(100% 0 89.9);
+    --accent-soft: oklch(91.7% 0.054 344.7);
+    --accent-shadow: oklch(43% 0.171 353.5);
+    --nebula: oklch(53.1% 0.205 288.5);
+    --hand: oklch(49.5% 0.196 353.2);
+    --shadow: oklch(26.1% 0.068 347.9 / 0.16);
+
+    --oat: oklch(95% 0.028 98.1);
+    --plum: oklch(26.1% 0.068 347.9);
+    --aqua: oklch(87.6% 0.067 190.1);
+    --yellow: oklch(91.7% 0.141 108.4);
+    --peach: oklch(86.1% 0.1 65.3);
+    --lavender: oklch(80.1% 0.071 301.6);
+    --orange: oklch(72.3% 0.185 47.2);
+    --magenta: oklch(67.1% 0.25 354.3);
+
+    --halftone: oklch(53.1% 0.205 288.5 / 0.16);
+    --dither: oklch(55.4% 0.219 353.3 / 0.1);
+    --scanline: oklch(26.1% 0.068 347.9 / 0.04);
+    --star-dot: oklch(55.4% 0.219 353.3 / 0.5);
+
+    --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+    --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+}
+
+:root[data-theme='dark'] {
+    color-scheme: dark;
+
+    --bg: oklch(19.4% 0.03 343.5);
+    --surface: oklch(23.5% 0.041 340.5);
+    --surface-2: oklch(28.6% 0.05 340.5);
+    --ink: oklch(95.9% 0.022 89.8);
+    --muted: oklch(80% 0.032 340.7);
+    --line: oklch(34.2% 0.058 341.9);
+    --line-strong: oklch(91.2% 0.029 340);
+    --accent: oklch(74% 0.195 348);
+    --accent-hover: oklch(78.9% 0.154 345.4);
+    --accent-ink: oklch(20.7% 0.059 348.6);
+    --accent-soft: oklch(31.2% 0.076 342.7);
+    --accent-shadow: oklch(43.2% 0.155 351.4);
+    --nebula: oklch(74.9% 0.124 297.8);
+    --hand: oklch(81.3% 0.132 345.9);
+    --shadow: oklch(0% 0 0 / 0.5);
+
+    --halftone: oklch(74.9% 0.124 297.8 / 0.2);
+    --dither: oklch(74% 0.195 348 / 0.14);
+    --scanline: oklch(95.9% 0.022 89.8 / 0.04);
+    --star-dot: oklch(74% 0.195 348 / 0.55);
 }
 
 @theme inline {
-    --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
+    --font-sans: 'DM Sans', ui-sans-serif, system-ui, sans-serif;
+    --font-hand: 'Kalam', 'DM Sans', cursive;
     --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
 
     --color-bg: var(--bg);
@@ -59,8 +84,18 @@
     --color-line: var(--line);
     --color-line-strong: var(--line-strong);
     --color-accent: var(--accent);
+    --color-accent-soft: var(--accent-soft);
     --color-accent-ink: var(--accent-ink);
     --color-nebula: var(--nebula);
+    --color-hand: var(--hand);
+    --color-oat: var(--oat);
+    --color-plum: var(--plum);
+    --color-aqua: var(--aqua);
+    --color-sun: var(--yellow);
+    --color-peach: var(--peach);
+    --color-lavender: var(--lavender);
+    --color-orange: var(--orange);
+    --color-magenta: var(--magenta);
 }
 
 @layer base {
@@ -75,23 +110,16 @@
 
     body {
         @apply bg-bg font-sans text-ink antialiased;
-        background-image:
-            radial-gradient(circle at 18% 24%, var(--star-dot) 0 0.8px, transparent 1.3px),
-            radial-gradient(circle at 74% 68%, var(--star-dot) 0 0.7px, transparent 1.2px),
-            radial-gradient(circle at 42% 82%, var(--star-dot) 0 0.6px, transparent 1.1px),
-            repeating-linear-gradient(to bottom, var(--scanline) 0 1px, transparent 1px 4px);
-        background-size: 210px 210px, 330px 330px, 470px 470px, 100% 4px;
-        background-attachment: fixed;
     }
 
     :focus-visible {
-        outline: 2px solid var(--accent);
+        outline: 3px solid var(--accent);
         outline-offset: 2px;
     }
 
     ::selection {
-        background: var(--accent);
-        color: var(--accent-ink);
+        background: var(--magenta);
+        color: var(--plum);
     }
 
     [aria-current='page'] {
@@ -106,68 +134,136 @@
     }
 
     .skip-link:focus {
-        @apply not-sr-only fixed left-3 top-3 z-50 rounded bg-accent px-3 py-2 text-accent-ink;
+        @apply not-sr-only fixed left-3 top-3 z-50 rounded-full bg-accent px-4 py-2 font-bold text-accent-ink;
     }
 
     .btn {
-        @apply inline-flex items-center justify-center rounded px-4 py-2 text-sm font-semibold whitespace-nowrap transition-colors;
+        @apply inline-flex items-center justify-center rounded-full px-5 py-2.5 text-sm font-bold whitespace-nowrap;
+        border: 2px solid transparent;
+        transition:
+            transform 0.15s var(--ease-out),
+            background-color 0.15s var(--ease-out),
+            box-shadow 0.15s var(--ease-out),
+            color 0.15s var(--ease-out);
     }
 
     .btn:active {
-        opacity: 0.8;
+        transform: translateY(1px);
     }
 
     .btn:disabled {
-        opacity: 0.55;
+        opacity: 0.5;
         cursor: not-allowed;
+        transform: none;
+        box-shadow: none;
     }
 
     .btn-primary {
-        @apply bg-accent text-accent-ink hover:opacity-90;
-        background-image: radial-gradient(circle at 1px 1px, rgb(5 6 10 / 0.16) 0.7px, transparent 0.85px);
-        background-size: 4px 4px;
+        background-color: var(--accent);
+        color: var(--accent-ink);
+        box-shadow: 0 4px 0 0 var(--accent-shadow);
+    }
+
+    .btn-primary:hover {
+        background-color: var(--accent-hover);
+        transform: translateY(-1px);
+        box-shadow: 0 5px 0 0 var(--accent-shadow);
+    }
+
+    .btn-primary:active {
+        transform: translateY(2px);
+        box-shadow: 0 1px 0 0 var(--accent-shadow);
     }
 
     .btn-ghost {
-        @apply border border-line-strong text-ink hover:bg-surface-2;
+        background-color: var(--surface);
+        border-color: var(--line-strong);
+        color: var(--ink);
+    }
+
+    .btn-ghost:hover {
+        background-color: var(--ink);
+        color: var(--bg);
     }
 
     .card {
-        @apply rounded-lg border border-line bg-surface p-6;
-        background-image:
-            radial-gradient(circle at 1px 1px, var(--dither) 0.75px, transparent 0.9px),
-            repeating-linear-gradient(to bottom, var(--scanline) 0 1px, transparent 1px 4px);
-        background-size: 5px 5px, 100% 4px;
+        @apply rounded-3xl border p-6;
+        background-color: var(--surface);
+        border-color: var(--line);
+        box-shadow:
+            0 2px 0 var(--line),
+            0 18px 32px -26px var(--shadow);
+    }
+
+    .nav-link {
+        @apply inline-flex items-center rounded-full px-3 py-1.5 text-sm font-semibold whitespace-nowrap;
+        transition: background-color 0.15s var(--ease-out);
+    }
+
+    .nav-link:hover {
+        background-color: var(--surface);
+    }
+
+    .nav-link[aria-current='page'] {
+        background-color: var(--ink);
+        color: var(--bg);
+        text-decoration: none;
+    }
+
+    .menu-link {
+        @apply block whitespace-nowrap rounded-xl px-3 py-2 text-sm font-semibold text-ink;
+        transition: background-color 0.15s var(--ease-out);
+    }
+
+    .menu-link:hover {
+        background-color: var(--accent-soft);
+    }
+
+    .menu-link[aria-current='page'] {
+        background-color: var(--accent-soft);
+        text-decoration: none;
     }
 
     .halftone {
-        background-image:
-            radial-gradient(circle at 1px 1px, var(--halftone) 0.9px, transparent 1.05px),
-            radial-gradient(circle at 4px 4px, var(--halftone) 0.55px, transparent 0.75px),
-            repeating-linear-gradient(to bottom, var(--scanline) 0 1px, transparent 1px 4px);
-        background-size: 4px 4px, 8px 8px, 100% 4px;
+        background-image: radial-gradient(circle at 4px 4px, var(--halftone) 0 2px, transparent 2.5px);
+        background-size: 22px 22px;
     }
 
     .starfield {
         background-image:
-            radial-gradient(circle at 22% 28%, var(--star-dot) 0 1px, transparent 1.4px),
-            radial-gradient(circle at 68% 58%, var(--star-dot) 0 0.8px, transparent 1.2px),
-            radial-gradient(circle at 44% 78%, var(--star-dot) 0 0.7px, transparent 1.1px);
-        background-size: 170px 170px, 250px 250px, 310px 310px;
+            radial-gradient(circle at 20% 30%, var(--star-dot) 0 3px, transparent 4px),
+            radial-gradient(circle at 70% 60%, var(--halftone) 0 4px, transparent 5px),
+            radial-gradient(circle at 45% 80%, var(--dither) 0 3px, transparent 4px);
+        background-size: 160px 160px, 240px 240px, 300px 300px;
     }
 
     .app-header,
     .app-footer {
-        background-image: repeating-linear-gradient(to bottom, var(--scanline) 0 1px, transparent 1px 4px);
+        background-color: var(--bg);
     }
 
     .label {
-        @apply block text-sm font-medium;
+        @apply block text-sm font-bold;
     }
 
     .input {
-        @apply mt-1 w-full rounded border border-line-strong bg-surface px-3 py-2 text-sm text-ink;
-        background-image: repeating-linear-gradient(to bottom, var(--scanline) 0 1px, transparent 1px 4px);
+        @apply mt-1 w-full px-3.5 py-2.5 text-sm text-ink;
+        border-radius: 0.875rem;
+        border: 2px solid var(--line);
+        background-color: var(--surface);
+        transition: border-color 0.15s var(--ease-out);
+    }
+
+    .input::placeholder {
+        color: var(--muted);
+    }
+
+    .input:hover {
+        border-color: var(--muted);
+    }
+
+    .input:focus {
+        border-color: var(--accent);
     }
 
     .table {
@@ -175,11 +271,11 @@
     }
 
     .table th {
-        @apply border-b border-line py-2 pr-4 font-mono text-xs font-medium uppercase tracking-wider text-muted;
+        @apply border-b-2 border-line py-2.5 pr-4 text-xs font-bold uppercase tracking-wider text-muted;
     }
 
     .table td {
-        @apply border-b border-line py-2 pr-4 align-top;
+        @apply border-b border-line py-3 pr-4 align-top;
     }
 
     .capture-stage {
@@ -196,11 +292,10 @@
 
     .horizon-band {
         background:
-            radial-gradient(ellipse 65% 100% at 50% 100%, var(--accent), transparent 72%),
-            repeating-linear-gradient(to bottom, var(--scanline) 0 1px, transparent 1px 3px),
-            linear-gradient(to top, var(--nebula), transparent 85%);
-        mask-image: linear-gradient(to top, black 25%, transparent 100%);
-        -webkit-mask-image: linear-gradient(to top, black 25%, transparent 100%);
+            radial-gradient(ellipse 60% 120% at 18% 100%, var(--lavender) 0%, transparent 70%),
+            radial-gradient(ellipse 50% 120% at 52% 100%, var(--peach) 0%, transparent 70%),
+            radial-gradient(ellipse 55% 120% at 84% 100%, var(--magenta) 0%, transparent 70%),
+            linear-gradient(to top, var(--yellow), transparent 85%);
     }
 }
 

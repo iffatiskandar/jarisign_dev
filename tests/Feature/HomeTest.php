@@ -24,7 +24,7 @@ class HomeTest extends TestCase
     {
         $response = $this->get('/');
 
-        $response->assertSee('prefers-color-scheme: light', false);
+        $response->assertSee("stored === 'dark'", false);
         $response->assertSee("localStorage.getItem('theme')", false);
     }
 

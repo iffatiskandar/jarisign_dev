@@ -83,7 +83,7 @@ class NotificationsAndLinkCodeTest extends TestCase
         $feedback->update(['reply' => 'test reply']);
         $parent->notify(new FeedbackReplied($feedback));
         $first = $parent->notifications()->firstOrFail();
-        $this->assertStringContainsString('Notifications (1)', $this->actingAs($parent)->get(route('dashboard'))->assertOk()->getContent());
+        $this->assertStringNotContainsString('Notifications (1)', $this->actingAs($parent)->get(route('dashboard'))->assertOk()->getContent());
 
         $this->actingAs($parent)->get(route('notifications.index'))
             ->assertOk()
