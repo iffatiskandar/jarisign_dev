@@ -143,4 +143,20 @@ class AssetsTest extends TestCase
         Storage::disk('models')->delete('v1/mlp/model_int8.onnx');
         $this->get($url)->assertNotFound();
     }
+
+    public function test_signed_model_urls_validate_when_https_is_terminated_at_a_public_proxy(): void
+    {
+        Storage::fake('models');
+        Storage::disk('models')->put('v1/mlp/model_int8.onnx', 'model-bytes');
+        $model = $this->makeModel();
+
+        URL::forceScheme('https');
+        $url = URL::temporarySignedRoute('models.file', now()->addMinutes(5), ['modelRegistry' => $model->id]);
+        URL::forceScheme(null);
+
+        $this->withServerVariables([
+            'REMOTE_ADDR' => '203.0.113.10',
+            'HTTP_X_FORWARDED_PROTO' => 'https',
+        ])->get(preg_replace('/^https:/', 'http:', $url, 1))->assertOk();
+    }
 }
