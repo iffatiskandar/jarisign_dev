@@ -41,7 +41,7 @@ function percent(value) {
 }
 
 export function initCaptureWidget(root) {
-    if (!root || root.dataset.captureInit === '1' || !root.querySelector('[data-capture-video]')) return;
+    if (!root || root.__capture || root.dataset.captureInit === '1' || !root.querySelector('[data-capture-video]')) return;
     root.dataset.captureInit = '1';
 
     const video = root.querySelector('[data-capture-video]');

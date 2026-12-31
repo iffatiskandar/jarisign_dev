@@ -29,51 +29,45 @@
             @endif
         </section>
     @elseif ($phase === 'drill' && $current)
-        <section class="mt-6 grid gap-6 lg:grid-cols-2">
-            <div class="card">
-                <p class="font-mono text-xs uppercase tracking-widest text-muted">
-                    Sign {{ $index + 1 }} of {{ $items->count() }}
+        <x-capture-widget class="mt-6" :models="$models" :pinned="$pinned" :livewire="true">
+            <x-slot:actions>
+                <button type="button" wire:click="skip" class="btn btn-ghost w-full">Skip this sign</button>
+                <span class="text-center text-sm text-muted">{{ count($responses) }} / {{ $items->count() }} recorded</span>
+            </x-slot:actions>
+
+            <p class="font-mono text-xs uppercase tracking-widest text-muted">
+                Sign {{ $index + 1 }} of {{ $items->count() }}
+            </p>
+            <div
+                data-capture-prompt
+                data-active="1"
+                data-token="{{ $token }}"
+                data-sign-id="{{ $current->sign_id }}"
+                data-expected="{{ $current->sign->model_class ?? $current->sign->code }}"
+                wire:key="prompt-{{ $current->id }}"
+            >
+                <h2 class="mt-2 text-xl font-semibold">Show: {{ $current->sign->name }}</h2>
+            </div>
+
+            @if ($feedback)
+                <p class="mt-3 rounded border border-line bg-surface-2 px-3 py-2 text-sm" role="status">
+                    Read as <span class="font-mono">{{ $feedback['predicted'] }}</span>
+                    @if ($feedback['confidence'] !== null)
+                        ({{ round($feedback['confidence'] * 100) }}% confidence)
+                    @endif
+                    — not yet. Keep trying {{ $current->sign->gloss }}.
                 </p>
-                <div
-                    data-capture-prompt
-                    data-active="1"
-                    data-token="{{ $token }}"
-                    data-sign-id="{{ $current->sign_id }}"
-                    data-expected="{{ $current->sign->model_class ?? $current->sign->code }}"
-                    wire:key="prompt-{{ $current->id }}"
-                >
-                    <h2 class="mt-2 text-xl font-semibold">Show: {{ $current->sign->name }}</h2>
-                </div>
+            @endif
 
-                @if ($feedback)
-                    <p class="mt-3 rounded border border-line bg-surface-2 px-3 py-2 text-sm" role="status">
-                        Read as <span class="font-mono">{{ $feedback['predicted'] }}</span>
-                        @if ($feedback['confidence'] !== null)
-                            ({{ round($feedback['confidence'] * 100) }}% confidence)
-                        @endif
-                        — not yet. Keep trying {{ $current->sign->gloss }}.
-                    </p>
-                @endif
-
-                @if ($lastResponse)
-                    <p class="mt-4 rounded border border-line bg-surface-2 px-3 py-2 text-sm" role="status">
-                        Last recorded: <span class="font-mono">{{ $lastResponse['predicted'] }}</span>
-                        @if ($lastResponse['confidence'] !== null)
-                            ({{ round($lastResponse['confidence'] * 100) }}% confidence)
-                        @endif
-                    </p>
-                @endif
-
-                <div class="mt-4 flex flex-wrap items-center gap-3">
-                    <button type="button" wire:click="skip" class="btn btn-ghost">Skip this sign</button>
-                    <span class="text-sm text-muted">{{ count($responses) }} / {{ $items->count() }} recorded</span>
-                </div>
-            </div>
-
-            <div wire:ignore>
-                <x-capture-widget :models="$models" :pinned="$pinned" :livewire="true" />
-            </div>
-        </section>
+            @if ($lastResponse)
+                <p class="mt-4 rounded border border-line bg-surface-2 px-3 py-2 text-sm" role="status">
+                    Last recorded: <span class="font-mono">{{ $lastResponse['predicted'] }}</span>
+                    @if ($lastResponse['confidence'] !== null)
+                        ({{ round($lastResponse['confidence'] * 100) }}% confidence)
+                    @endif
+                </p>
+            @endif
+        </x-capture-widget>
     @elseif ($phase === 'result')
         <section class="card mt-6">
             <h2 class="text-lg font-semibold">Result</h2>

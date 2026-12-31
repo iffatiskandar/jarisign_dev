@@ -7,12 +7,15 @@
 
     <title>{{ $title ?? config('app.name') }}</title>
 
-    {{-- Resolve theme before first paint: light by default, stored choice wins. --}}
+    {{-- Resolve theme and collapsed sidebar before first paint. --}}
     <script>
         (() => {
             try {
                 const stored = localStorage.getItem('theme');
                 document.documentElement.dataset.theme = stored === 'dark' ? 'dark' : 'light';
+                if (localStorage.getItem('sidebar-collapsed') === '1') {
+                    document.documentElement.dataset.sidebarCollapsed = 'true';
+                }
             } catch (e) {}
         })();
     </script>
@@ -61,8 +64,8 @@
             </aside>
 
             <div class="flex min-h-screen min-w-0 flex-1 flex-col">
-                <header class="sticky top-0 z-30 flex items-center justify-between gap-3 border-b-2 border-line bg-bg/90 px-4 py-3 backdrop-blur lg:hidden">
-                    <a href="{{ route('home') }}" class="flex items-center gap-2 text-lg font-extrabold tracking-tight text-ink">
+                <header class="sticky top-0 z-30 flex items-center justify-between gap-3 border-b-2 border-line bg-bg/90 px-4 py-3 backdrop-blur">
+                    <a href="{{ route('home') }}" class="flex items-center gap-2 text-lg font-extrabold tracking-tight text-ink lg:hidden">
                         <span class="grid h-8 w-8 place-items-center rounded-full bg-accent text-base text-accent-ink" aria-hidden="true">J</span>
                         JariSign
                     </a>

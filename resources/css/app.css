@@ -244,6 +244,10 @@
         .app-sidebar {
             display: flex;
         }
+
+        :root[data-sidebar-collapsed='true'] .app-sidebar {
+            display: none;
+        }
     }
 
     .nav-heading {

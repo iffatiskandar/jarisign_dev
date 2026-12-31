@@ -29,33 +29,62 @@ if (toggle) {
 const sidebar = document.querySelector('[data-sidebar]');
 if (sidebar) {
     const overlay = document.querySelector('[data-sidebar-overlay]');
-    const openButton = document.querySelector('[data-sidebar-toggle]');
+    const toggleButton = document.querySelector('[data-sidebar-toggle]');
     const closeButtons = document.querySelectorAll('[data-sidebar-close]');
+    const desktop = window.matchMedia('(min-width: 1024px)');
+    const isCollapsed = () => root.dataset.sidebarCollapsed === 'true';
 
-    const closeSidebar = () => {
+    const syncToggle = () => {
+        if (!toggleButton) return;
+        const expanded = desktop.matches ? !isCollapsed() : sidebar.classList.contains('is-open');
+        toggleButton.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+        toggleButton.textContent = desktop.matches
+            ? (expanded ? 'Hide sidebar' : 'Show sidebar')
+            : 'Menu';
+    };
+
+    const closeDrawer = () => {
         sidebar.classList.remove('is-open');
         overlay?.classList.add('hidden');
         document.body.classList.remove('sidebar-open');
-        openButton?.setAttribute('aria-expanded', 'false');
+        syncToggle();
     };
 
-    const openSidebar = () => {
+    const openDrawer = () => {
         sidebar.classList.add('is-open');
         overlay?.classList.remove('hidden');
         document.body.classList.add('sidebar-open');
-        openButton?.setAttribute('aria-expanded', 'true');
+        syncToggle();
         sidebar.querySelector('[data-sidebar-close]')?.focus();
     };
 
-    openButton?.addEventListener('click', openSidebar);
-    closeButtons.forEach((button) => button.addEventListener('click', closeSidebar));
-    overlay?.addEventListener('click', closeSidebar);
+    const setCollapsed = (collapsed) => {
+        if (collapsed) root.dataset.sidebarCollapsed = 'true';
+        else delete root.dataset.sidebarCollapsed;
+        try {
+            localStorage.setItem('sidebar-collapsed', collapsed ? '1' : '0');
+        } catch {
+            // Storage blocked: collapse still applies for this page.
+        }
+        syncToggle();
+    };
+
+    toggleButton?.addEventListener('click', () => {
+        if (desktop.matches) {
+            setCollapsed(!isCollapsed());
+        } else if (sidebar.classList.contains('is-open')) {
+            closeDrawer();
+        } else {
+            openDrawer();
+        }
+    });
+    closeButtons.forEach((button) => button.addEventListener('click', closeDrawer));
+    overlay?.addEventListener('click', closeDrawer);
     document.addEventListener('keydown', (event) => {
-        if (event.key === 'Escape' && sidebar.classList.contains('is-open')) closeSidebar();
+        if (event.key === 'Escape' && !desktop.matches && sidebar.classList.contains('is-open')) closeDrawer();
     });
-    window.matchMedia('(min-width: 1024px)').addEventListener('change', (event) => {
-        if (event.matches) closeSidebar();
-    });
+    desktop.addEventListener('change', closeDrawer);
+    syncToggle();
 }
 
 const initCaptures = (scope = document) => initCaptureWidgets(scope);
