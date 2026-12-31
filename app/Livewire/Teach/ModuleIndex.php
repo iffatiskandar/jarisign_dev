@@ -3,14 +3,11 @@
 namespace App\Livewire\Teach;
 
 use App\Models\Module;
-use Illuminate\Validation\Rule;
 use Livewire\Component;
 
 class ModuleIndex extends Component
 {
     public string $title = '';
-
-    public string $level = 'L1';
 
     public string $description = '';
 
@@ -29,7 +26,6 @@ class ModuleIndex extends Component
 
         $data = $this->validate([
             'title' => ['required', 'string', 'max:255'],
-            'level' => ['required', Rule::in(['L1', 'L2', 'L3', 'L4'])],
             'description' => ['nullable', 'string', 'max:2000'],
             'unlock_threshold' => ['required', 'integer', 'min:1', 'max:100'],
             'is_published' => ['boolean'],
@@ -41,7 +37,7 @@ class ModuleIndex extends Component
             'created_by' => auth()->id(),
         ]);
 
-        $this->reset('title', 'level', 'description', 'unlock_threshold', 'is_published');
+        $this->reset('title', 'description', 'unlock_threshold', 'is_published');
         session()->flash('status', 'Module created.');
     }
 
@@ -63,8 +59,8 @@ class ModuleIndex extends Component
                 fn ($q) => $q->where('created_by', $user->id)->orWhere('is_published', true)
             ))
             ->withCount('items')
-            ->orderBy('level')
             ->orderBy('position')
+            ->orderBy('id')
             ->get();
 
         return view('livewire.teach.module-index', ['modules' => $modules])

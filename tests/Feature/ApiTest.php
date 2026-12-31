@@ -22,7 +22,6 @@ class ApiTest extends TestCase
             'name' => "Sign {$code}",
             'gloss' => $code,
             'category' => 'alphabet',
-            'level' => 'L1',
             'model_class' => $code,
         ]);
     }
@@ -32,7 +31,6 @@ class ApiTest extends TestCase
         return Module::create($attributes + [
             'title' => 'Alphabet',
             'slug' => 'alphabet-'.uniqid(),
-            'level' => 'L1',
             'is_published' => true,
             'created_by' => $teacher->id,
         ]);

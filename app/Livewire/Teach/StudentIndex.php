@@ -34,7 +34,7 @@ class StudentIndex extends Component
                 $like = '%'.str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $term).'%';
                 $query->where(fn ($q) => $q->where('name', 'like', $like)->orWhere('email', 'like', $like));
             })
-            ->with(['studentProfile:id,user_id,level', 'memberships.classRoom:id,name,code'])
+            ->with(['memberships.classRoom:id,name,code'])
             ->withCount(['attempts as completed_attempts_count' => fn ($q) => $q->where('status', 'completed')])
             ->withAvg(['attempts as average_score' => fn ($q) => $q->where('status', 'completed')], 'score')
             ->withMax(['attempts as last_attempt_at' => fn ($q) => $q->where('status', 'completed')], 'completed_at')

@@ -240,7 +240,6 @@ class TelegramTest extends TestCase
         $module = Module::create([
             'title' => 'Alphabet Basics',
             'slug' => 'alphabet-basics',
-            'level' => 'L1',
             'is_published' => true,
             'created_by' => $teacher->id,
         ]);

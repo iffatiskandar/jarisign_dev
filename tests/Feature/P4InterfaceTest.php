@@ -53,7 +53,6 @@ class P4InterfaceTest extends TestCase
         return Module::create($attributes + [
             'title' => 'Alphabet',
             'slug' => 'alphabet',
-            'level' => 'L1',
             'position' => 1,
             'is_published' => true,
             'created_by' => $teacher->id,
@@ -98,14 +97,14 @@ class P4InterfaceTest extends TestCase
             ->assertDontSee('placeholder motif');
     }
 
-    public function test_student_onboarding_saves_level_guardian_and_consent(): void
+    public function test_student_onboarding_saves_guardian_and_consent(): void
     {
         $student = User::factory()->student()->create();
 
         Livewire::actingAs($student)
             ->test(Onboarding::class)
             ->assertSet('onboarded', false)
-            ->set('level', 'L2')
+            ->assertDontSee('Starting level')
             ->set('guardianName', 'Pn Salma')
             ->set('guardianPhone', '60123456789')
             ->set('guardianRelation', 'Mother')
@@ -116,7 +115,6 @@ class P4InterfaceTest extends TestCase
             ->assertSee('Onboarding saved.');
 
         $profile = $student->studentProfile()->firstOrFail();
-        $this->assertSame('L2', $profile->level);
         $this->assertNotNull($profile->guardian_consent_at);
         $this->assertTrue($profile->hasCompletedOnboarding());
         $this->assertDatabaseHas('guardian_profiles', ['name' => 'Pn Salma', 'phone' => '60123456789']);
@@ -382,7 +380,6 @@ class P4InterfaceTest extends TestCase
             'name' => 'Number 1',
             'gloss' => '1',
             'category' => 'number',
-            'level' => 'L1',
             'model_class' => '1',
             'is_active' => true,
         ]);
@@ -399,6 +396,7 @@ class P4InterfaceTest extends TestCase
             ->assertOk()
             ->assertSee('Sign library')
             ->assertSee('Letter A')
+            ->assertDontSee('All levels')
             ->assertDontSee('variant: MSL')
             ->assertDontSee('<video', false);
 

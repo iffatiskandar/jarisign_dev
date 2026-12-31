@@ -123,7 +123,7 @@
                         @else
                             <span class="font-semibold">{{ $node['title'] }}</span>
                         @endif
-                        <span class="font-mono text-xs opacity-80">{{ $node['level'] }} &middot; {{ $meta['status'] }}</span>
+                        <span class="font-mono text-xs opacity-80">{{ $meta['status'] }}</span>
                     </li>
                 @endforeach
             </ol>

@@ -87,7 +87,7 @@ class AssignmentIndex extends Component
             ->when(! $user->isAdmin(), fn ($query) => $query->where(
                 fn ($q) => $q->where('created_by', $user->id)->orWhere('is_published', true)
             ))
-            ->orderBy('level')
+            ->orderBy('position')
             ->orderBy('title')
             ->get();
 

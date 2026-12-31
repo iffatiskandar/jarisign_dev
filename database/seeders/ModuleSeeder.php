@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\DB;
 
 class ModuleSeeder extends Seeder
 {
-    /** L1 starter modules: one module per letter A–Z and per number 0–10, each holding a single sign. */
+    /** Starter modules: one module per letter A–Z and per number 0–10, each holding a single sign. */
     public function run(): void
     {
         $modules = [];
@@ -46,7 +46,6 @@ class ModuleSeeder extends Seeder
 
             DB::transaction(function () use ($definition, $signs) {
                 $module = Module::updateOrCreate(['slug' => $definition['slug']], [
-                    'level' => 'L1',
                     'title' => $definition['title'],
                     'description' => 'Static sign: '.implode(', ', $definition['codes']).'.',
                     'position' => $definition['position'],

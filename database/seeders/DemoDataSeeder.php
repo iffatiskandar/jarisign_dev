@@ -164,7 +164,6 @@ class DemoDataSeeder extends Seeder
             $student = $this->upsertUser($def['email'], $def['name'], Role::Student, '2026-12-01 09:30:00');
             $profile = $student->studentProfile()->firstOrNew();
             $profile->user_id = $student->id;
-            $profile->level = 'L1';
             $profile->baseline = $def['onboarded']
                 ? ['onboarded_at' => Carbon::parse('2026-12-02 18:00:00')->toIso8601String(), 'source' => 'demo']
                 : null;
@@ -200,7 +199,6 @@ class DemoDataSeeder extends Seeder
                 'teacher_id' => $teachers[$def['teacher']]->id,
                 'name' => $def['name'],
                 'description' => $def['description'],
-                'level' => 'L1',
             ]);
             $this->stamp($class, Carbon::parse('2026-12-01 08:00:00'));
             $classes[$code] = $class;

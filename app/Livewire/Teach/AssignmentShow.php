@@ -12,7 +12,7 @@ class AssignmentShow extends Component
     public function mount(ModuleAssignment $assignment): void
     {
         $this->authorize('view', $assignment);
-        $assignment->load(['module:id,title,slug,level', 'classRoom:id,name', 'assigner:id,name']);
+        $assignment->load(['module:id,title,slug', 'classRoom:id,name', 'assigner:id,name']);
 
         $this->assignment = $assignment;
     }

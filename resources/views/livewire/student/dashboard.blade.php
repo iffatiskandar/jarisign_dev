@@ -6,7 +6,7 @@
     @if (auth()->user()->role === App\Enums\Role::Student)
         @unless ($onboarded)
             <p class="mt-4 rounded border border-line bg-surface-2 px-3 py-2 text-sm" role="status">
-                Finish <a href="{{ route('learn.onboarding') }}" class="font-semibold underline">onboarding</a> to set your level and optional guardian consent.
+                Finish <a href="{{ route('learn.onboarding') }}" class="font-semibold underline">onboarding</a> to add optional guardian consent.
             </p>
         @endunless
 

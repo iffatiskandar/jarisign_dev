@@ -61,7 +61,7 @@ class StudentFeedback extends Component
     public function render()
     {
         return view('livewire.student.feedback', [
-            'modules' => Module::where('is_published', true)->with('items.sign')->orderBy('level')->orderBy('position')->orderBy('id')->get(),
+            'modules' => Module::where('is_published', true)->with('items.sign')->orderBy('position')->orderBy('id')->get(),
             'myFeedback' => Feedback::where('author_id', auth()->id())->with('module')->latest('id')->get(),
         ])->layout('components.layouts.app', ['title' => 'Feedback — JariSign']);
     }

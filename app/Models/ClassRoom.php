@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Str;
 
-#[Fillable(['teacher_id', 'name', 'code', 'description', 'level'])]
+#[Fillable(['teacher_id', 'name', 'code', 'description'])]
 class ClassRoom extends Model
 {
     use Auditable, SoftDeletes;

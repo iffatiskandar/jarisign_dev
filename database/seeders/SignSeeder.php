@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Enums\SignCategory;
 use App\Models\Sign;
 use Illuminate\Database\Seeder;
 
@@ -14,8 +15,7 @@ class SignSeeder extends Seeder
             Sign::updateOrCreate(['code' => $letter], [
                 'name' => "Letter {$letter}",
                 'gloss' => $letter,
-                'category' => 'alphabet',
-                'level' => 'L1',
+                'category' => SignCategory::Alphabet->value,
                 'model_class' => $letter,
                 'is_active' => true,
             ]);
@@ -25,8 +25,7 @@ class SignSeeder extends Seeder
             Sign::updateOrCreate(['code' => (string) $number], [
                 'name' => "Number {$number}",
                 'gloss' => (string) $number,
-                'category' => 'number',
-                'level' => 'L1',
+                'category' => SignCategory::Number->value,
                 'model_class' => (string) $number,
                 'is_active' => true,
             ]);

@@ -5,16 +5,6 @@
     <x-auth-status />
 
     <form wire:submit="save" class="card mt-6 space-y-5">
-        <div>
-            <label for="onboarding-level" class="label">Starting level</label>
-            <select id="onboarding-level" wire:model="level" class="input">
-                @foreach (['L1', 'L2', 'L3', 'L4'] as $option)
-                    <option value="{{ $option }}">{{ $option }}</option>
-                @endforeach
-            </select>
-            @error('level') <p class="mt-1 text-sm text-accent">{{ $message }}</p> @enderror
-        </div>
-
         <fieldset class="space-y-4">
             <legend class="text-sm font-semibold">Guardian details (optional)</legend>
 

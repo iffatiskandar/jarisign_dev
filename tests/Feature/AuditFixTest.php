@@ -51,7 +51,6 @@ class AuditFixTest extends TestCase
             'name' => "Sign {$code}",
             'gloss' => $code,
             'category' => 'alphabet',
-            'level' => 'L1',
             'model_class' => $code,
         ]);
     }
@@ -61,7 +60,6 @@ class AuditFixTest extends TestCase
         return Module::create($attributes + [
             'title' => 'Alphabet',
             'slug' => 'alphabet-'.uniqid(),
-            'level' => 'L1',
             'is_published' => true,
             'created_by' => $teacher->id,
         ]);
@@ -289,7 +287,6 @@ class AuditFixTest extends TestCase
         $student = User::factory()->student()->create();
 
         Livewire::actingAs($student)->test(Onboarding::class)
-            ->set('level', 'L1')
             ->set('guardianName', 'Pn Salma')
             ->set('guardianPhone', '60123456789')
             ->set('consent', false)

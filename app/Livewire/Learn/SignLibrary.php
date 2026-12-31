@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Learn;
 
+use App\Enums\SignCategory;
 use App\Models\Sign;
 use Livewire\Component;
 
@@ -11,11 +12,9 @@ class SignLibrary extends Component
 
     public string $category = '';
 
-    public string $level = '';
-
     public function clearFilters(): void
     {
-        $this->reset('q', 'category', 'level');
+        $this->reset('q', 'category');
     }
 
     public function render()
@@ -29,15 +28,13 @@ class SignLibrary extends Component
                 $query->where(fn ($inner) => $inner->whereLike('code', $like)->orWhereLike('name', $like));
             })
             ->when($this->category !== '', fn ($query) => $query->where('category', $this->category))
-            ->when($this->level !== '', fn ($query) => $query->where('level', $this->level))
             ->orderBy('category')
             ->orderByRaw('LENGTH(code), code')
             ->get();
 
         return view('livewire.learn.sign-library', [
             'signs' => $signs,
-            'categories' => Sign::where('is_active', true)->distinct()->orderBy('category')->pluck('category'),
-            'levels' => Sign::where('is_active', true)->distinct()->orderBy('level')->pluck('level'),
+            'categories' => array_map(fn (SignCategory $category) => $category->value, SignCategory::cases()),
         ])->layout('components.layouts.app', ['title' => 'Sign library — JariSign']);
     }
 }

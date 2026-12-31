@@ -32,25 +32,25 @@
                     <div class="translate-y-4 rotate-[-3deg] rounded-3xl bg-lavender p-6 text-plum shadow-[0_4px_0_var(--plum)]">
                         <div class="flex items-center justify-between gap-2">
                             <p class="text-6xl leading-none font-extrabold">A</p>
-                            <img src="{{ asset('images/signs/a.png') }}" alt="" class="sign-diagram h-28 w-auto object-contain">
+                            <img src="{{ asset('images/signs/a.png') }}" alt="" class="sign-diagram sign-diagram-ink h-28 w-auto object-contain">
                         </div>
                     </div>
                     <div class="rotate-[3deg] rounded-3xl bg-aqua p-6 text-plum shadow-[0_4px_0_var(--plum)]">
                         <div class="flex items-center justify-between gap-2">
                             <p class="text-6xl leading-none font-extrabold">B</p>
-                            <img src="{{ asset('images/signs/b.png') }}" alt="" class="sign-diagram h-28 w-auto object-contain">
+                            <img src="{{ asset('images/signs/b.png') }}" alt="" class="sign-diagram sign-diagram-ink h-28 w-auto object-contain">
                         </div>
                     </div>
                     <div class="rotate-[2deg] rounded-3xl bg-peach p-6 text-plum shadow-[0_4px_0_var(--plum)]">
                         <div class="flex items-center justify-between gap-2">
                             <p class="text-6xl leading-none font-extrabold">C</p>
-                            <img src="{{ asset('images/signs/c.png') }}" alt="" class="sign-diagram h-28 w-auto object-contain">
+                            <img src="{{ asset('images/signs/c.png') }}" alt="" class="sign-diagram sign-diagram-ink h-28 w-auto object-contain">
                         </div>
                     </div>
                     <div class="translate-y-4 rotate-[-2deg] rounded-3xl bg-sun p-6 text-plum shadow-[0_4px_0_var(--plum)]">
                         <div class="flex items-center justify-between gap-2">
                             <p class="text-6xl leading-none font-extrabold">D</p>
-                            <img src="{{ asset('images/signs/d.png') }}" alt="" class="sign-diagram h-28 w-auto object-contain">
+                            <img src="{{ asset('images/signs/d.png') }}" alt="" class="sign-diagram sign-diagram-ink h-28 w-auto object-contain">
                         </div>
                     </div>
                 </div>

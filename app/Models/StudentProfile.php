@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-#[Fillable(['user_id', 'level', 'baseline', 'guardian_consent_at'])]
+#[Fillable(['user_id', 'baseline', 'guardian_consent_at'])]
 class StudentProfile extends Model
 {
     use Auditable;

@@ -106,11 +106,11 @@ class PolicyTest extends TestCase
         $admin = User::factory()->admin()->create();
 
         $published = Module::create([
-            'title' => 'Published', 'slug' => 'published', 'level' => 'L1',
+            'title' => 'Published', 'slug' => 'published',
             'is_published' => true, 'created_by' => $owner->id,
         ]);
         $draft = Module::create([
-            'title' => 'Draft', 'slug' => 'draft', 'level' => 'L2',
+            'title' => 'Draft', 'slug' => 'draft',
             'is_published' => false, 'created_by' => $owner->id,
         ]);
 
@@ -132,7 +132,7 @@ class PolicyTest extends TestCase
         $student = User::factory()->student()->create();
         $class = $this->classOwnedBy($teacher);
         $module = Module::create([
-            'title' => 'Basics', 'slug' => 'basics', 'level' => 'L1',
+            'title' => 'Basics', 'slug' => 'basics',
             'is_published' => true, 'created_by' => $teacher->id,
         ]);
         ClassMember::create(['class_id' => $class->id, 'student_id' => $student->id, 'status' => 'active']);
@@ -169,7 +169,7 @@ class PolicyTest extends TestCase
         ClassMember::create(['class_id' => $class->id, 'student_id' => $student->id, 'status' => 'active']);
 
         $module = Module::create([
-            'title' => 'Basics', 'slug' => 'basics', 'level' => 'L1',
+            'title' => 'Basics', 'slug' => 'basics',
             'is_published' => true, 'created_by' => $teacher->id,
         ]);
         $feedback = Feedback::create([

@@ -43,7 +43,6 @@ class Dashboard extends Component
 
             $modules = Module::where('is_published', true)
                 ->with('items.sign')
-                ->orderBy('level')
                 ->orderBy('position')
                 ->orderBy('id')
                 ->get();
@@ -142,7 +141,6 @@ class Dashboard extends Component
             $nodes[] = [
                 'id' => $module->id,
                 'title' => $module->title,
-                'level' => $module->level,
                 'kind' => $sign?->category,
                 'gloss' => $sign?->gloss ?? $module->title,
                 'state' => $mastered ? 'mastered' : ($module->isUnlockedFor($user) ? 'available' : 'locked'),

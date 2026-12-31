@@ -17,21 +17,10 @@
         <form wire:submit="save" class="card mt-6 space-y-4">
             <h2 class="text-lg font-semibold">{{ $editingId ? 'Edit class' : 'New class' }}</h2>
 
-            <div class="grid gap-4 sm:grid-cols-2">
-                <div>
-                    <label for="class-name" class="label">Name</label>
-                    <input id="class-name" type="text" wire:model="name" class="input" required>
-                    @error('name') <p class="mt-1 text-sm text-accent">{{ $message }}</p> @enderror
-                </div>
-                <div>
-                    <label for="class-level" class="label">Level</label>
-                    <select id="class-level" wire:model="level" class="input">
-                        @foreach (['L1', 'L2', 'L3', 'L4'] as $level)
-                            <option value="{{ $level }}">{{ $level }}</option>
-                        @endforeach
-                    </select>
-                    @error('level') <p class="mt-1 text-sm text-accent">{{ $message }}</p> @enderror
-                </div>
+            <div>
+                <label for="class-name" class="label">Name</label>
+                <input id="class-name" type="text" wire:model="name" class="input" required>
+                @error('name') <p class="mt-1 text-sm text-accent">{{ $message }}</p> @enderror
             </div>
 
             <div>
@@ -58,7 +47,6 @@
                     <tr>
                         <th scope="col">Name</th>
                         <th scope="col">Code</th>
-                        <th scope="col">Level</th>
                         <th scope="col">Members</th>
                         <th scope="col"><span class="sr-only">Actions</span></th>
                     </tr>
@@ -70,7 +58,6 @@
                                 <a href="{{ route('teach.classes.show', $class) }}" class="font-medium underline">{{ $class->name }}</a>
                             </td>
                             <td class="font-mono text-xs">{{ $class->code }}</td>
-                            <td>{{ $class->level }}</td>
                             <td>{{ $class->members_count }}</td>
                             <td class="whitespace-nowrap">
                                 @can('update', $class)

@@ -13,7 +13,7 @@
                     <select id="assign-module" wire:model="moduleId" class="input">
                         <option value="">Choose a module…</option>
                         @foreach ($modules as $module)
-                            <option value="{{ $module->id }}">{{ $module->level }} · {{ $module->title }}</option>
+                            <option value="{{ $module->id }}">{{ $module->title }}</option>
                         @endforeach
                     </select>
                     @error('moduleId') <p class="mt-1 text-sm text-accent">{{ $message }}</p> @enderror

@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Enums\SignCategory;
 use App\Models\Attempt;
 use App\Models\AuditLog;
 use App\Models\ClassRoom;
@@ -15,6 +16,8 @@ use Database\Seeders\ModelRegistrySeeder;
 use Database\Seeders\ModuleSeeder;
 use Database\Seeders\SignSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Schema;
+use InvalidArgumentException;
 use LogicException;
 use Tests\TestCase;
 
@@ -76,7 +79,7 @@ class AuditAndSeederTest extends TestCase
             'teacher_id' => $teacher->id, 'name' => 'Kelas A', 'code' => ClassRoom::newCode(),
         ]);
         $module = Module::create([
-            'title' => 'M', 'slug' => 'm', 'level' => 'L1', 'created_by' => $teacher->id,
+            'title' => 'M', 'slug' => 'm', 'created_by' => $teacher->id,
         ]);
 
         $class->delete();
@@ -88,10 +91,25 @@ class AuditAndSeederTest extends TestCase
         $this->assertNotNull(ClassRoom::withTrashed()->find($class->id));
     }
 
-    public function test_seeders_populate_model_covered_sign_library_and_l1_modules(): void
+    public function test_learning_levels_are_removed_and_categories_are_fixed(): void
+    {
+        foreach (['signs', 'modules', 'classes', 'student_profiles'] as $table) {
+            $this->assertFalse(Schema::hasColumn($table, 'level'));
+        }
+
+        $this->assertSame(['alphabet', 'number'], array_column(SignCategory::cases(), 'value'));
+
+        $this->expectException(InvalidArgumentException::class);
+        Sign::create([
+            'code' => 'X',
+            'name' => 'Invalid category',
+            'category' => 'words',
+        ]);
+    }
+
+    public function test_seeders_populate_model_covered_sign_library_and_starter_modules(): void
     {
         Module::create([
-            'level' => 'L1',
             'title' => 'Fingerspelling A–Z',
             'slug' => 'l1-fingerspelling-az',
             'position' => 0,
@@ -114,7 +132,6 @@ class AuditAndSeederTest extends TestCase
         $this->assertSame(1, Module::with('items')->get()->max(fn (Module $module) => $module->items->count()));
 
         $first = Module::where('slug', 'l1-alphabet-a')->firstOrFail();
-        $this->assertSame('L1', $first->level);
         $this->assertTrue($first->is_published);
         $this->assertSame('Letter A', $first->title);
         $this->assertSame(['A'], $first->items()->with('sign')->get()->pluck('sign.code')->all());

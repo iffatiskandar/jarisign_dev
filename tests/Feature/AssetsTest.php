@@ -23,7 +23,6 @@ class AssetsTest extends TestCase
             'name' => 'Letter A',
             'gloss' => 'A',
             'category' => 'alphabet',
-            'level' => 'L1',
             'model_class' => 'A',
         ]);
     }
@@ -97,15 +96,19 @@ class AssetsTest extends TestCase
         $this->get($missingUrl)->assertNotFound();
     }
 
-    public function test_signs_api_filters_by_category_level_and_search_term(): void
+    public function test_signs_api_filters_by_category_and_search_term(): void
     {
         $this->actingAs(User::factory()->student()->create());
-        $this->makeSign(['code' => 'A', 'name' => 'Letter A', 'category' => 'alphabet', 'level' => 'L1']);
-        $this->makeSign(['code' => 'B', 'name' => 'Letter B', 'category' => 'alphabet', 'level' => 'L2']);
-        $this->makeSign(['code' => 'ONE', 'name' => 'Number One', 'gloss' => '1', 'category' => 'number', 'level' => 'L1', 'model_class' => '1']);
+        $this->makeSign(['code' => 'A', 'name' => 'Letter A', 'category' => 'alphabet']);
+        $this->makeSign(['code' => 'B', 'name' => 'Letter B', 'category' => 'alphabet']);
+        $this->makeSign(['code' => 'ONE', 'name' => 'Number One', 'gloss' => '1', 'category' => 'number', 'model_class' => '1']);
 
-        $this->getJson('/api/signs?category=number')->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.code', 'ONE');
-        $this->getJson('/api/signs?level=L2')->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.code', 'B');
+        $this->getJson('/api/signs?category=number')
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.code', 'ONE')
+            ->assertJsonMissingPath('data.0.level');
+        $this->getJson('/api/signs?category=words')->assertUnprocessable()->assertJsonValidationErrors('category');
         $this->getJson('/api/signs?q=Letter')->assertOk()->assertJsonCount(2, 'data');
     }
 

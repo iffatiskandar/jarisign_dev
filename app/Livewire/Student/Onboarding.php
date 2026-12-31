@@ -5,13 +5,10 @@ namespace App\Livewire\Student;
 use App\Enums\Role;
 use App\Models\GuardianLink;
 use App\Models\GuardianProfile;
-use Illuminate\Validation\Rule;
 use Livewire\Component;
 
 class Onboarding extends Component
 {
-    public string $level = 'L1';
-
     public string $guardianName = '';
 
     public string $guardianPhone = '';
@@ -26,8 +23,7 @@ class Onboarding extends Component
     {
         abort_unless(auth()->user()->role === Role::Student, 403);
 
-        $profile = auth()->user()->studentProfile()->firstOrCreate([], ['level' => 'L1']);
-        $this->level = $profile->level;
+        $profile = auth()->user()->studentProfile()->firstOrCreate();
         $this->onboarded = $profile->hasCompletedOnboarding();
 
         $link = $profile->guardianLinks()->with('guardianProfile')->latest('id')->first();
@@ -44,7 +40,6 @@ class Onboarding extends Component
         abort_unless(auth()->user()->role === Role::Student, 403);
 
         $data = $this->validate([
-            'level' => ['required', Rule::in(['L1', 'L2', 'L3', 'L4'])],
             'guardianName' => ['nullable', 'string', 'max:255'],
             'guardianPhone' => ['nullable', 'required_with:guardianName', 'string', 'max:32'],
             'guardianRelation' => ['nullable', 'string', 'max:32'],
@@ -52,14 +47,13 @@ class Onboarding extends Component
         ]);
 
         $user = auth()->user();
-        $profile = $user->studentProfile()->firstOrCreate([], ['level' => 'L1']);
+        $profile = $user->studentProfile()->firstOrCreate();
         $consentAt = $data['consent'] ? now() : null;
 
         $baseline = $profile->baseline ?? [];
         $baseline['onboarded_at'] = $baseline['onboarded_at'] ?? now()->toIso8601String();
 
         $profile->update([
-            'level' => $data['level'],
             'baseline' => $baseline,
             'guardian_consent_at' => $consentAt,
         ]);

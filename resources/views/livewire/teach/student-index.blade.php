@@ -20,7 +20,6 @@
                 <thead>
                     <tr>
                         <th scope="col">Student</th>
-                        <th scope="col">Level</th>
                         <th scope="col">Classes</th>
                         <th scope="col">Attempts</th>
                         <th scope="col">Avg score</th>
@@ -34,7 +33,6 @@
                                 <span class="font-medium">{{ $student->name }}</span>
                                 <span class="block text-xs text-muted">{{ $student->email }}</span>
                             </td>
-                            <td>{{ $student->studentProfile?->level ?? '—' }}</td>
                             <td>
                                 @forelse ($student->memberships as $membership)
                                     <span class="block text-xs">{{ $membership->classRoom?->name ?? '—' }}</span>

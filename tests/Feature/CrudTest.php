@@ -44,7 +44,6 @@ class CrudTest extends TestCase
         return Module::create($attributes + [
             'title' => 'Alphabet',
             'slug' => 'alphabet',
-            'level' => 'L1',
             'is_published' => true,
             'created_by' => $teacher->id,
         ]);
@@ -57,14 +56,12 @@ class CrudTest extends TestCase
         Livewire::actingAs($teacher)
             ->test(ClassIndex::class)
             ->set('name', 'Form 1 Bestari')
-            ->set('level', 'L2')
             ->set('description', 'Monday evenings')
             ->call('save')
             ->assertHasNoErrors();
 
         $class = ClassRoom::where('name', 'Form 1 Bestari')->firstOrFail();
         $this->assertSame($teacher->id, $class->teacher_id);
-        $this->assertSame('L2', $class->level);
         $this->assertSame(6, strlen($class->code));
 
         Livewire::actingAs($teacher)
@@ -168,7 +165,6 @@ class CrudTest extends TestCase
         Livewire::actingAs($teacher)
             ->test(ModuleIndex::class)
             ->set('title', 'Daily Words')
-            ->set('level', 'L2')
             ->set('unlock_threshold', 85)
             ->set('is_published', true)
             ->call('save')

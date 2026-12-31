@@ -3,7 +3,6 @@
 namespace App\Livewire\Teach;
 
 use App\Models\ClassRoom;
-use Illuminate\Validation\Rule;
 use Livewire\Component;
 
 class ClassIndex extends Component
@@ -11,8 +10,6 @@ class ClassIndex extends Component
     public ?int $editingId = null;
 
     public string $name = '';
-
-    public string $level = 'L1';
 
     public string $description = '';
 
@@ -28,13 +25,12 @@ class ClassIndex extends Component
 
         $this->editingId = $class->id;
         $this->name = $class->name;
-        $this->level = $class->level;
         $this->description = (string) $class->description;
     }
 
     public function cancel(): void
     {
-        $this->reset('editingId', 'name', 'level', 'description');
+        $this->reset('editingId', 'name', 'description');
     }
 
     public function save(): void
@@ -44,7 +40,6 @@ class ClassIndex extends Component
 
         $data = $this->validate([
             'name' => ['required', 'string', 'max:255'],
-            'level' => ['required', Rule::in(['L1', 'L2', 'L3', 'L4'])],
             'description' => ['nullable', 'string', 'max:2000'],
         ]);
 

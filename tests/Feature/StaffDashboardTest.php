@@ -32,7 +32,6 @@ class StaffDashboardTest extends TestCase
         return Module::create([
             'title' => $title,
             'slug' => $slug,
-            'level' => 'L1',
             'position' => 1,
             'is_published' => true,
             'created_by' => $teacher->id,

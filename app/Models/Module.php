@@ -11,7 +11,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Str;
 
-#[Fillable(['level', 'title', 'slug', 'description', 'position', 'unlock_threshold', 'is_published', 'created_by'])]
+#[Fillable(['title', 'slug', 'description', 'position', 'unlock_threshold', 'is_published', 'created_by'])]
 class Module extends Model
 {
     use Auditable, SoftDeletes;
@@ -92,9 +92,8 @@ class Module extends Model
         $position = (int) ($this->position ?? 0);
         $prior = static::where('is_published', true)
             ->where(function ($query) use ($position) {
-                $query->where('level', '<', $this->level)
-                    ->orWhere(fn ($q) => $q->where('level', $this->level)->where('position', '<', $position))
-                    ->orWhere(fn ($q) => $q->where('level', $this->level)->where('position', $position)->where('id', '<', $this->id));
+                $query->where('position', '<', $position)
+                    ->orWhere(fn ($q) => $q->where('position', $position)->where('id', '<', $this->id));
             })
             ->get();
         if ($prior->isEmpty()) {

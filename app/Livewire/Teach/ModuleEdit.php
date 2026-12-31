@@ -13,8 +13,6 @@ class ModuleEdit extends Component
 
     public string $title = '';
 
-    public string $level = 'L1';
-
     public string $description = '';
 
     public int $unlock_threshold = 80;
@@ -29,7 +27,6 @@ class ModuleEdit extends Component
 
         $this->module = $module;
         $this->title = $module->title;
-        $this->level = $module->level;
         $this->description = (string) $module->description;
         $this->unlock_threshold = $module->unlock_threshold;
         $this->is_published = $module->is_published;
@@ -41,7 +38,6 @@ class ModuleEdit extends Component
 
         $data = $this->validate([
             'title' => ['required', 'string', 'max:255'],
-            'level' => ['required', Rule::in(['L1', 'L2', 'L3', 'L4'])],
             'description' => ['nullable', 'string', 'max:2000'],
             'unlock_threshold' => ['required', 'integer', 'min:1', 'max:100'],
             'is_published' => ['boolean'],

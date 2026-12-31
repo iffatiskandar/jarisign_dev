@@ -85,7 +85,6 @@ class TeacherStudentDirectoryTest extends TestCase
         $module = Module::create([
             'title' => 'Alphabet',
             'slug' => 'alphabet',
-            'level' => 'L1',
             'position' => 1,
             'is_published' => true,
             'created_by' => $teacher->id,
