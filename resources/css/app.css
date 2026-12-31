@@ -233,33 +233,36 @@
     }
 
     .app-sidebar {
+        position: fixed;
+        inset: 0 auto 0 0;
+        z-index: 50;
         display: none;
+        width: 18rem;
+        max-width: 85vw;
+        flex-direction: column;
     }
 
     .app-sidebar.is-open {
         display: flex;
     }
 
-    .app-topbar {
+    .app-brand {
         display: flex;
     }
 
-    @media (min-width: 1024px) {
-        .app-sidebar {
-            display: flex;
-        }
+    .app-nav {
+        padding-inline: 0.75rem;
+    }
 
-        .app-topbar {
-            display: none;
-        }
+    .icon-btn {
+        @apply inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-ink;
+        transition:
+            background-color 0.15s var(--ease-out),
+            color 0.15s var(--ease-out);
+    }
 
-        :root[data-sidebar-collapsed='true'] .app-sidebar {
-            display: none;
-        }
-
-        :root[data-sidebar-collapsed='true'] .app-topbar {
-            display: flex;
-        }
+    .icon-btn:hover {
+        background-color: var(--accent-soft);
     }
 
     .nav-heading {
@@ -267,7 +270,7 @@
     }
 
     .sidebar-link {
-        @apply flex items-center rounded-xl px-3 py-2 text-sm font-semibold text-ink;
+        @apply flex items-center gap-3 rounded-full px-3 py-2 text-sm font-semibold text-ink;
         transition:
             background-color 0.15s var(--ease-out),
             color 0.15s var(--ease-out);
@@ -278,9 +281,43 @@
     }
 
     .sidebar-link[aria-current='page'] {
-        background-color: var(--ink);
-        color: var(--bg);
+        background-color: var(--accent-soft);
+        color: var(--ink);
+        font-weight: 700;
         text-decoration: none;
+    }
+
+    .sidebar-link[aria-current='page']:hover {
+        background-color: var(--accent-soft);
+    }
+
+    @media (min-width: 1024px) {
+        .app-sidebar {
+            position: sticky;
+            inset: auto;
+            top: 4rem;
+            z-index: 20;
+            display: flex;
+            height: calc(100vh - 4rem);
+            width: 16rem;
+            max-width: none;
+        }
+
+        :root[data-sidebar-collapsed='true'] .app-sidebar {
+            width: 5rem;
+        }
+
+        :root[data-sidebar-collapsed='true'] .app-brand,
+        :root[data-sidebar-collapsed='true'] .sidebar-label,
+        :root[data-sidebar-collapsed='true'] .nav-heading {
+            display: none;
+        }
+
+        :root[data-sidebar-collapsed='true'] .sidebar-link {
+            justify-content: center;
+            padding-left: 0;
+            padding-right: 0;
+        }
     }
 
     body.sidebar-open {

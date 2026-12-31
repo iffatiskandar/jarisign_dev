@@ -2,29 +2,60 @@
 import { initCaptureWidgets } from './infer/capture.js';
 
 const root = document.documentElement;
-const toggle = document.querySelector('[data-theme-toggle]');
+const themeToggles = document.querySelectorAll('[data-theme-toggle]');
 
-if (toggle) {
-    const label = toggle.querySelector('[data-theme-label]');
-
+if (themeToggles.length) {
     const sync = () => {
         const isLight = root.dataset.theme === 'light';
-        toggle.setAttribute('aria-label', isLight ? 'Switch to dark theme' : 'Switch to light theme');
-        if (label) label.textContent = isLight ? 'Dark' : 'Light';
+        const label = isLight ? 'Switch to dark theme' : 'Switch to light theme';
+        document.querySelectorAll('[data-theme-label]').forEach((node) => {
+            node.textContent = isLight ? 'Dark' : 'Light';
+        });
+        themeToggles.forEach((button) => {
+            button.setAttribute('aria-label', label);
+            button.setAttribute('title', label);
+        });
     };
 
-    toggle.addEventListener('click', () => {
-        root.dataset.theme = root.dataset.theme === 'light' ? 'dark' : 'light';
-        try {
-            localStorage.setItem('theme', root.dataset.theme);
-        } catch {
-            // Private mode / blocked storage: theme still switches for this page.
-        }
-        sync();
+    themeToggles.forEach((button) => {
+        button.addEventListener('click', () => {
+            root.dataset.theme = root.dataset.theme === 'light' ? 'dark' : 'light';
+            try {
+                localStorage.setItem('theme', root.dataset.theme);
+            } catch {
+                // Private mode / blocked storage: theme still switches for this page.
+            }
+            sync();
+        });
     });
 
     sync();
 }
+
+document.querySelectorAll('[data-menu-toggle]').forEach((button) => {
+    button.addEventListener('click', (event) => {
+        event.stopPropagation();
+        const container = button.closest('[data-menu-root]');
+        const menu = container?.querySelector('[data-menu]');
+        if (!container || !menu) return;
+        const opening = menu.classList.contains('hidden');
+        document.querySelectorAll('[data-menu-root] [data-menu]').forEach((panel) => panel.classList.add('hidden'));
+        document.querySelectorAll('[data-menu-toggle]').forEach((toggle) => toggle.setAttribute('aria-expanded', 'false'));
+        if (opening) {
+            menu.classList.remove('hidden');
+            button.setAttribute('aria-expanded', 'true');
+        }
+    });
+});
+
+const closeMenus = () => {
+    document.querySelectorAll('[data-menu-root] [data-menu]').forEach((panel) => panel.classList.add('hidden'));
+    document.querySelectorAll('[data-menu-toggle]').forEach((toggle) => toggle.setAttribute('aria-expanded', 'false'));
+};
+
+document.addEventListener('click', (event) => {
+    if (!event.target.closest('[data-menu-root]')) closeMenus();
+});
 
 const sidebar = document.querySelector('[data-sidebar]');
 if (sidebar) {
@@ -37,7 +68,7 @@ if (sidebar) {
     const syncToggle = () => {
         const expanded = desktop.matches ? !isCollapsed() : sidebar.classList.contains('is-open');
         const label = desktop.matches
-            ? (expanded ? 'Hide sidebar' : 'Show sidebar')
+            ? (expanded ? 'Collapse sidebar' : 'Expand sidebar')
             : (expanded ? 'Close menu' : 'Open menu');
         toggleButtons.forEach((button) => {
             button.setAttribute('aria-expanded', expanded ? 'true' : 'false');
@@ -84,7 +115,9 @@ if (sidebar) {
     closeButtons.forEach((button) => button.addEventListener('click', closeDrawer));
     overlay?.addEventListener('click', closeDrawer);
     document.addEventListener('keydown', (event) => {
-        if (event.key === 'Escape' && !desktop.matches && sidebar.classList.contains('is-open')) closeDrawer();
+        if (event.key !== 'Escape') return;
+        closeMenus();
+        if (!desktop.matches && sidebar.classList.contains('is-open')) closeDrawer();
     });
     desktop.addEventListener('change', closeDrawer);
     syncToggle();
