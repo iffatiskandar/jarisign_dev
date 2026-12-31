@@ -240,13 +240,25 @@
         display: flex;
     }
 
+    .app-topbar {
+        display: flex;
+    }
+
     @media (min-width: 1024px) {
         .app-sidebar {
             display: flex;
         }
 
+        .app-topbar {
+            display: none;
+        }
+
         :root[data-sidebar-collapsed='true'] .app-sidebar {
             display: none;
+        }
+
+        :root[data-sidebar-collapsed='true'] .app-topbar {
+            display: flex;
         }
     }
 

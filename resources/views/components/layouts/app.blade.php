@@ -33,10 +33,17 @@
 
             <aside id="app-sidebar" data-sidebar class="app-sidebar fixed inset-y-0 left-0 z-50 w-72 max-w-[85vw] shrink-0 flex-col border-r-2 border-line bg-surface lg:sticky lg:top-0 lg:h-screen">
                 <div class="flex items-center justify-between gap-3 border-b-2 border-line px-5 py-4">
-                    <a href="{{ route('home') }}" class="flex items-center gap-2 text-lg font-extrabold tracking-tight text-ink">
-                        <span class="grid h-8 w-8 place-items-center rounded-full bg-accent text-base text-accent-ink" aria-hidden="true">J</span>
-                        JariSign
-                    </a>
+                    <div class="flex items-center gap-2">
+                        <a href="{{ route('home') }}" class="flex items-center gap-2 text-lg font-extrabold tracking-tight text-ink">
+                            <span class="grid h-8 w-8 place-items-center rounded-full bg-accent text-base text-accent-ink" aria-hidden="true">J</span>
+                            JariSign
+                        </a>
+                        <button type="button" data-sidebar-toggle aria-controls="app-sidebar" aria-expanded="true" aria-label="Hide sidebar" title="Hide sidebar" class="btn btn-ghost hidden h-9 w-9 px-0 py-0 lg:inline-flex">
+                            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true">
+                                <path d="M4 7h16M4 12h16M4 17h16" />
+                            </svg>
+                        </button>
+                    </div>
                     <button type="button" data-sidebar-close class="btn btn-ghost px-3 py-1 text-xs lg:hidden">Close</button>
                 </div>
 
@@ -64,12 +71,16 @@
             </aside>
 
             <div class="flex min-h-screen min-w-0 flex-1 flex-col">
-                <header class="sticky top-0 z-30 flex items-center justify-between gap-3 border-b-2 border-line bg-bg/90 px-4 py-3 backdrop-blur">
+                <header class="app-topbar sticky top-0 z-30 items-center justify-between gap-3 border-b-2 border-line bg-bg/90 px-4 py-3 backdrop-blur">
                     <a href="{{ route('home') }}" class="flex items-center gap-2 text-lg font-extrabold tracking-tight text-ink lg:hidden">
                         <span class="grid h-8 w-8 place-items-center rounded-full bg-accent text-base text-accent-ink" aria-hidden="true">J</span>
                         JariSign
                     </a>
-                    <button type="button" data-sidebar-toggle aria-controls="app-sidebar" aria-expanded="false" class="btn btn-ghost px-4 py-1.5 text-xs">Menu</button>
+                    <button type="button" data-sidebar-toggle aria-controls="app-sidebar" aria-expanded="false" aria-label="Open menu" title="Open menu" class="btn btn-ghost h-10 w-10 px-0 py-0">
+                        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true">
+                            <path d="M4 7h16M4 12h16M4 17h16" />
+                        </svg>
+                    </button>
                 </header>
 
                 <main id="main" tabindex="-1" class="flex-1">

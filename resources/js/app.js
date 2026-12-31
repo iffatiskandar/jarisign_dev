@@ -29,18 +29,21 @@ if (toggle) {
 const sidebar = document.querySelector('[data-sidebar]');
 if (sidebar) {
     const overlay = document.querySelector('[data-sidebar-overlay]');
-    const toggleButton = document.querySelector('[data-sidebar-toggle]');
+    const toggleButtons = document.querySelectorAll('[data-sidebar-toggle]');
     const closeButtons = document.querySelectorAll('[data-sidebar-close]');
     const desktop = window.matchMedia('(min-width: 1024px)');
     const isCollapsed = () => root.dataset.sidebarCollapsed === 'true';
 
     const syncToggle = () => {
-        if (!toggleButton) return;
         const expanded = desktop.matches ? !isCollapsed() : sidebar.classList.contains('is-open');
-        toggleButton.setAttribute('aria-expanded', expanded ? 'true' : 'false');
-        toggleButton.textContent = desktop.matches
+        const label = desktop.matches
             ? (expanded ? 'Hide sidebar' : 'Show sidebar')
-            : 'Menu';
+            : (expanded ? 'Close menu' : 'Open menu');
+        toggleButtons.forEach((button) => {
+            button.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+            button.setAttribute('aria-label', label);
+            button.setAttribute('title', label);
+        });
     };
 
     const closeDrawer = () => {
@@ -69,7 +72,7 @@ if (sidebar) {
         syncToggle();
     };
 
-    toggleButton?.addEventListener('click', () => {
+    toggleButtons.forEach((button) => button.addEventListener('click', () => {
         if (desktop.matches) {
             setCollapsed(!isCollapsed());
         } else if (sidebar.classList.contains('is-open')) {
@@ -77,7 +80,7 @@ if (sidebar) {
         } else {
             openDrawer();
         }
-    });
+    }));
     closeButtons.forEach((button) => button.addEventListener('click', closeDrawer));
     overlay?.addEventListener('click', closeDrawer);
     document.addEventListener('keydown', (event) => {
