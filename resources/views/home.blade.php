@@ -30,24 +30,28 @@
             <div class="relative hidden lg:block" aria-hidden="true">
                 <div class="grid grid-cols-2 gap-4">
                     <div class="translate-y-4 rotate-[-3deg] rounded-3xl bg-lavender p-6 text-plum shadow-[0_4px_0_var(--plum)]">
-                        <p class="font-hand text-2xl">Hello!</p>
-                        <p class="mt-3 text-6xl leading-none font-extrabold">A</p>
-                        <p class="mt-2 text-sm font-bold">Sign &middot; Letter A</p>
+                        <div class="flex items-center justify-between gap-2">
+                            <p class="text-6xl leading-none font-extrabold">A</p>
+                            <img src="{{ asset('images/signs/a.png') }}" alt="" class="sign-diagram h-28 w-auto object-contain">
+                        </div>
                     </div>
                     <div class="rotate-[3deg] rounded-3xl bg-aqua p-6 text-plum shadow-[0_4px_0_var(--plum)]">
-                        <p class="font-hand text-2xl">Terima kasih</p>
-                        <p class="mt-3 text-6xl leading-none font-extrabold">B</p>
-                        <p class="mt-2 text-sm font-bold">Sign &middot; Letter B</p>
+                        <div class="flex items-center justify-between gap-2">
+                            <p class="text-6xl leading-none font-extrabold">B</p>
+                            <img src="{{ asset('images/signs/b.png') }}" alt="" class="sign-diagram h-28 w-auto object-contain">
+                        </div>
                     </div>
                     <div class="rotate-[2deg] rounded-3xl bg-peach p-6 text-plum shadow-[0_4px_0_var(--plum)]">
-                        <p class="font-hand text-2xl">Jumpa lagi</p>
-                        <p class="mt-3 text-6xl leading-none font-extrabold">C</p>
-                        <p class="mt-2 text-sm font-bold">Sign &middot; Letter C</p>
+                        <div class="flex items-center justify-between gap-2">
+                            <p class="text-6xl leading-none font-extrabold">C</p>
+                            <img src="{{ asset('images/signs/c.png') }}" alt="" class="sign-diagram h-28 w-auto object-contain">
+                        </div>
                     </div>
                     <div class="translate-y-4 rotate-[-2deg] rounded-3xl bg-sun p-6 text-plum shadow-[0_4px_0_var(--plum)]">
-                        <p class="font-hand text-2xl">Saya</p>
-                        <p class="mt-3 text-6xl leading-none font-extrabold">D</p>
-                        <p class="mt-2 text-sm font-bold">Sign &middot; Letter D</p>
+                        <div class="flex items-center justify-between gap-2">
+                            <p class="text-6xl leading-none font-extrabold">D</p>
+                            <img src="{{ asset('images/signs/d.png') }}" alt="" class="sign-diagram h-28 w-auto object-contain">
+                        </div>
                     </div>
                 </div>
             </div>
