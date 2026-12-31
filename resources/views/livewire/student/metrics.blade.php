@@ -1,7 +1,6 @@
 <div class="mx-auto w-full max-w-5xl px-4 py-10 sm:px-6">
     <a href="{{ route('dashboard') }}" class="text-sm text-muted underline">&larr; Dashboard</a>
-    <h1 class="mt-2 text-2xl font-semibold tracking-tight">My metrics</h1>
-    <p class="mt-1 text-sm text-muted">Attempt history, spaced-repetition load and gloss transcripts.</p>
+    <h1 class="text-2xl font-semibold tracking-tight">My metrics</h1>
 
     <dl class="mt-6 grid gap-4 sm:grid-cols-3 lg:grid-cols-6">
         <div class="card"><dt class="font-mono text-xs uppercase text-muted">Attempts</dt><dd class="mt-1 text-2xl font-semibold">{{ $stats['count'] }}</dd></div>
@@ -15,7 +14,7 @@
     <section class="card mt-6">
         <h2 class="text-lg font-semibold">Due reviews</h2>
         @if ($dueCards->isEmpty())
-            <p class="mt-2 text-sm text-muted">Nothing due right now. Open a module to reinforce and refresh your SRS cards.</p>
+            <p class="mt-2 text-sm text-muted">Nothing due right now.</p>
         @else
             <ul class="mt-3 flex flex-wrap gap-2 text-sm">
                 @foreach ($dueCards as $card)
@@ -31,7 +30,7 @@
     <section class="card mt-6">
         <h2 class="text-lg font-semibold">Attempts &amp; gloss transcripts</h2>
         @if ($attempts->isEmpty())
-            <p class="mt-2 text-sm text-muted">No attempts yet. Start a reinforcement module to record one.</p>
+            <p class="mt-2 text-sm text-muted">No attempts yet.</p>
         @else
             <ul class="mt-3 space-y-4">
                 @foreach ($attempts as $attempt)

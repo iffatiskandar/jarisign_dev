@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
-#[Fillable(['class_id', 'created_by', 'subject'])]
+#[Fillable(['class_id', 'scope', 'created_by', 'subject'])]
 class Thread extends Model
 {
     use Auditable, SoftDeletes;

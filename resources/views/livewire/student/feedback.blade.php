@@ -1,6 +1,5 @@
 <div class="mx-auto w-full max-w-4xl px-4 py-10 sm:px-6">
     <h1 class="text-2xl font-semibold tracking-tight">Feedback</h1>
-    <p class="mt-1 text-sm text-muted">Questions, bugs or ideas for your teacher.</p>
 
     <x-auth-status />
 

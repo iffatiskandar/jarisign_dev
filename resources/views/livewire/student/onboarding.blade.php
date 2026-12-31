@@ -1,7 +1,6 @@
 <div class="mx-auto w-full max-w-3xl px-4 py-10 sm:px-6">
     <a href="{{ route('dashboard') }}" class="text-sm text-muted underline">&larr; Dashboard</a>
     <h1 class="mt-2 text-2xl font-semibold tracking-tight">Onboarding</h1>
-    <p class="mt-1 text-sm text-muted">Set your starting level and, optionally, a guardian contact with consent.</p>
 
     <x-auth-status />
 

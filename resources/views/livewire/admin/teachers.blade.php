@@ -1,6 +1,5 @@
 <div class="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6">
     <h1 class="text-2xl font-semibold tracking-tight">Teachers</h1>
-    <p class="mt-1 text-sm text-muted">Manual verification: unverified teachers can sign in and browse, but cannot create classes until approved.</p>
 
     <x-auth-status />
 

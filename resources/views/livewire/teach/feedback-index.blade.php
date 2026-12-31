@@ -1,6 +1,5 @@
 <div class="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6">
     <h1 class="text-2xl font-semibold tracking-tight">Feedback</h1>
-    <p class="mt-1 text-sm text-muted">Student and parent feedback on your modules and classes. Reply, resolve or reopen.</p>
 
     <x-auth-status />
 

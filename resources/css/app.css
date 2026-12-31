@@ -195,6 +195,14 @@
             0 18px 32px -26px var(--shadow);
     }
 
+    .sign-diagram {
+        filter: brightness(0);
+    }
+
+    :root[data-theme='dark'] .sign-diagram {
+        filter: none;
+    }
+
     .nav-link {
         @apply inline-flex items-center rounded-full px-3 py-1.5 text-sm font-semibold whitespace-nowrap;
         transition: background-color 0.15s var(--ease-out);

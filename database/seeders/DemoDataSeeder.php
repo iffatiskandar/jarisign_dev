@@ -3,7 +3,6 @@
 namespace Database\Seeders;
 
 use App\Enums\Role;
-use App\Models\Announcement;
 use App\Models\Assessment;
 use App\Models\Attempt;
 use App\Models\Checkin;
@@ -81,9 +80,9 @@ class DemoDataSeeder extends Seeder
             $assessments = $this->seedAssessments($modules);
             $this->seedAttemptsAndSrs($students, $modules, $defaultModel, $modelKeys, $assessments);
             $this->seedMilestonesAndCheckins($students, $modules);
-            $this->seedThreads($teachers, $students);
+            $this->seedThreads($teachers, $students, $admin);
             $this->seedFeedback($teachers, $students, $modules);
-            $this->seedAnnouncementsAndInvites($teachers, $classes);
+            $this->seedInvites($classes);
             $this->seedSignMedia();
             $this->seedApiToken($teachers);
         });
@@ -625,9 +624,17 @@ class DemoDataSeeder extends Seeder
      * @param  array<string, User>  $teachers
      * @param  array<string, User>  $students
      */
-    private function seedThreads(array $teachers, array $students): void
+    private function seedThreads(array $teachers, array $students, ?User $admin): void
     {
         $defs = [
+            [
+                'class' => null,
+                'creator' => 'admin',
+                'subject' => 'Selamat datang ke JariSign',
+                'messages' => [
+                    ['sender' => 'admin', 'body' => 'Selamat datang! Gunakan modul dan perpustakaan isyarat untuk berlatih, dan hantar maklum balas jika menghadapi masalah.', 'at' => '2026-12-16 09:00:00', 'read' => null],
+                ],
+            ],
             [
                 'class' => 'DEMO1A',
                 'creator' => 'aisyah',
@@ -667,16 +674,26 @@ class DemoDataSeeder extends Seeder
             ],
         ];
 
+        $people = $students + $teachers;
+        if ($admin !== null) {
+            $people['admin'] = $admin;
+        }
+
         foreach ($defs as $def) {
-            $class = ClassRoom::where('code', $def['class'])->firstOrFail();
-            $creator = $students[$def['creator']];
+            $creator = $people[$def['creator']] ?? null;
+            if (! $creator || ($def['class'] === null && $admin === null)) {
+                continue;
+            }
+            $class = $def['class'] === null
+                ? null
+                : ClassRoom::where('code', $def['class'])->firstOrFail();
             $thread = Thread::updateOrCreate(
-                ['class_id' => $class->id, 'created_by' => $creator->id, 'subject' => $def['subject']],
-                [],
+                ['class_id' => $class?->id, 'created_by' => $creator->id, 'subject' => $def['subject']],
+                ['scope' => $class === null ? 'system' : 'class'],
             );
             $lastAt = Carbon::parse($def['messages'][0]['at']);
             foreach ($def['messages'] as $messageDef) {
-                $sender = $teachers[$messageDef['sender']] ?? $students[$messageDef['sender']];
+                $sender = $people[$messageDef['sender']];
                 $message = Message::updateOrCreate(
                     ['thread_id' => $thread->id, 'sender_id' => $sender->id, 'body' => $messageDef['body']],
                     ['read_at' => $messageDef['read'] ? Carbon::parse($messageDef['read']) : null],
@@ -801,41 +818,21 @@ class DemoDataSeeder extends Seeder
     }
 
     /**
-     * @param  array<string, User>  $teachers
      * @param  array<string, ClassRoom>  $classes
      */
-    private function seedAnnouncementsAndInvites(array $teachers, array $classes): void
+    private function seedInvites(array $classes): void
     {
-        $classIds = array_values(array_map(fn (ClassRoom $class) => $class->id, $classes));
-        Announcement::withTrashed()->whereIn('class_id', $classIds)->forceDelete();
-
-        $announcements = [
-            ['class' => 'DEMO1A', 'author' => 'nurul', 'title' => 'Kuiz fingerspelling kursus', 'body' => 'Kuiz pendek A–Z akan diadakan Jumaat pukul 10 pagi di makmal bahasa. Ulang kaji huruf J, Z, G dan H.', 'at' => '2026-12-18 08:00:00'],
-            ['class' => 'DEMO1A', 'author' => 'nurul', 'title' => 'Cuti hujung minggu', 'body' => 'Tiada tutorial hujung minggu ini. Teruskan ulang kaji 15 minit sehari melalui modul dalam talian.', 'at' => '2026-12-20 08:00:00'],
-            ['class' => 'DEMO2B', 'author' => 'weiming', 'title' => 'Tugasan kursus nombor 0–10', 'body' => 'Sila siapkan satu pusingan modul Nombor 0–10 sebelum sesi tutorial Khamis.', 'at' => '2026-12-19 08:30:00'],
-            ['class' => 'DEMO2B', 'author' => 'weiming', 'title' => 'Pendaftaran program isyarat universiti', 'body' => 'Pendaftaran program isyarat antara fakulti dibuka sehingga 31 Disember. Hubungi Dr. Tan untuk maklumat lanjut.', 'at' => '2026-12-20 09:00:00'],
-        ];
-
-        foreach ($announcements as $def) {
-            $class = $classes[$def['class']];
-            $at = Carbon::parse($def['at']);
-            $announcement = Announcement::updateOrCreate(
-                ['class_id' => $class->id, 'title' => $def['title']],
-                ['author_id' => $teachers[$def['author']]->id, 'body' => $def['body'], 'published_at' => $at],
-            );
-            $this->stamp($announcement, $at);
-        }
-
         $invites = [
-            'DEMOINV1' => ['class' => 'DEMO1A', 'teacher' => 'nurul'],
-            'DEMOINV2' => ['class' => 'DEMO2B', 'teacher' => 'weiming'],
+            'DEMOINV1' => ['class' => 'DEMO1A'],
+            'DEMOINV2' => ['class' => 'DEMO2B'],
         ];
         foreach ($invites as $code => $def) {
+            $class = $classes[$def['class']];
             $invite = Invite::updateOrCreate(
                 ['code' => $code],
                 [
-                    'class_id' => $classes[$def['class']]->id,
-                    'created_by' => $teachers[$def['teacher']]->id,
+                    'class_id' => $class->id,
+                    'created_by' => $class->teacher_id,
                     'expires_at' => now()->addDays(14),
                     'used_at' => null,
                 ],

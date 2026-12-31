@@ -3,7 +3,6 @@
 namespace Tests\Feature;
 
 use App\Enums\Role;
-use App\Models\Announcement;
 use App\Models\ClassMember;
 use App\Models\ClassRoom;
 use App\Models\Feedback;
@@ -160,7 +159,7 @@ class PolicyTest extends TestCase
         $this->assertFalse(Gate::forUser($other)->allows('view', $direct));
     }
 
-    public function test_announcements_and_feedback_policies(): void
+    public function test_feedback_policies(): void
     {
         $teacher = User::factory()->teacher()->create();
         $other = User::factory()->teacher()->create();
@@ -168,17 +167,6 @@ class PolicyTest extends TestCase
         $outsider = User::factory()->student()->create();
         $class = $this->classOwnedBy($teacher);
         ClassMember::create(['class_id' => $class->id, 'student_id' => $student->id, 'status' => 'active']);
-
-        $announcement = Announcement::create([
-            'class_id' => $class->id, 'author_id' => $teacher->id,
-            'title' => 'Hi', 'body' => 'Class starts Monday', 'published_at' => now(),
-        ]);
-
-        $this->assertTrue(Gate::forUser($student)->allows('view', $announcement));
-        $this->assertFalse(Gate::forUser($outsider)->allows('view', $announcement));
-        $this->assertTrue(Gate::forUser($teacher)->allows('update', $announcement));
-        $this->assertFalse(Gate::forUser($other)->allows('update', $announcement));
-        $this->assertFalse(Gate::forUser($student)->allows('create', Announcement::class));
 
         $module = Module::create([
             'title' => 'Basics', 'slug' => 'basics', 'level' => 'L1',

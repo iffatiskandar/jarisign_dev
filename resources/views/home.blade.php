@@ -64,26 +64,16 @@
             <article class="rounded-3xl bg-lavender p-7 text-plum">
                 <p class="font-hand text-2xl" aria-hidden="true">01</p>
                 <h3 class="mt-2 text-xl font-extrabold">Constellation map</h3>
-                <p class="mt-2 text-sm font-medium">
-                    Published modules sit as stars on your dashboard. Mastered ones light up, the next open module is available,
-                    and the rest show the score needed to unlock them.
-                </p>
             </article>
 
             <article class="rounded-3xl bg-aqua p-7 text-plum">
                 <p class="font-hand text-2xl" aria-hidden="true">02</p>
                 <h3 class="mt-2 text-xl font-extrabold">Sign library</h3>
-                <p class="mt-2 text-sm font-medium">
-                    Every sign has a searchable card, plus video or skeleton media where seeded.
-                </p>
             </article>
 
             <article class="rounded-3xl bg-peach p-7 text-plum">
                 <p class="font-hand text-2xl" aria-hidden="true">03</p>
                 <h3 class="mt-2 text-xl font-extrabold">Gloss transcript</h3>
-                <p class="mt-2 text-sm font-medium">
-                    Every attempt produces a timestamped transcript: the sign, what the model read, its confidence and whether it was a hit or a miss.
-                </p>
             </article>
         </div>
     </section>
@@ -97,25 +87,16 @@
                 <article class="card">
                     <span class="inline-flex rounded-full bg-sun px-3 py-1 text-xs font-extrabold text-plum">Students</span>
                     <h3 class="mt-4 text-xl font-extrabold">Learn at your own pace</h3>
-                    <p class="mt-2 text-sm text-muted">
-                        Structured modules by level, spaced-repetition reviews and a per-attempt gloss transcript.
-                    </p>
                 </article>
 
                 <article class="card">
                     <span class="inline-flex rounded-full bg-lavender px-3 py-1 text-xs font-extrabold text-plum">Teachers</span>
                     <h3 class="mt-4 text-xl font-extrabold">Run the whole class</h3>
-                    <p class="mt-2 text-sm text-muted">
-                        Classes and invites, a module builder from the sign library, deadlines, thresholds and class metrics with CSV/JSON export.
-                    </p>
                 </article>
 
                 <article class="card">
                     <span class="inline-flex rounded-full bg-aqua px-3 py-1 text-xs font-extrabold text-plum">Parents <span class="ml-1 font-semibold">(Telegram)</span></span>
                     <h3 class="mt-4 text-xl font-extrabold">Follow along from the phone</h3>
-                    <p class="mt-2 text-sm text-muted">
-                        Pull progress, attendance, schedule and reports from the phone; reply feedback straight into the teacher inbox.
-                    </p>
                 </article>
             </div>
         </div>
@@ -126,9 +107,6 @@
         <div class="flex flex-col items-start gap-6 rounded-[2rem] bg-plum px-7 py-10 text-oat sm:px-12 lg:flex-row lg:items-center lg:justify-between">
             <div class="max-w-xl">
                 <h2 class="text-3xl font-extrabold tracking-tight sm:text-4xl">Ready to learn your first sign?</h2>
-                <p class="mt-3 text-sm text-oat/80">
-                    Join a class with a code from your teacher, or start with the open modules on your dashboard.
-                </p>
             </div>
             <div class="flex flex-wrap gap-3">
                 @auth

@@ -187,12 +187,11 @@ class StaffDashboardTest extends TestCase
 
         $this->actingAs($student)->get(route('dashboard'))
             ->assertOk()
-            ->assertSee('Your progress map, classes and next steps.')
             ->assertSee('Progress map')
             ->assertDontSee('Next up')
             ->assertDontSee('due for review')
             ->assertDontSee('Recent attempts')
-            ->assertSee(route('learn.announcements'), false)
+            ->assertDontSee('Your progress map')
             ->assertSee(route('learn.feedback'), false)
             ->assertSee('Join class');
     }

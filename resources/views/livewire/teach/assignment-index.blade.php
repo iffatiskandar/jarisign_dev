@@ -1,6 +1,5 @@
 <div class="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6">
     <h1 class="text-2xl font-semibold tracking-tight">Assignments</h1>
-    <p class="mt-1 text-sm text-muted">Assign a module to a class with a deadline, threshold and required model version.</p>
 
     <x-auth-status />
 

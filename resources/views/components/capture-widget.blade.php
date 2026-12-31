@@ -34,7 +34,7 @@
                 @endforelse
             </select>
             @if ($pinned !== '')
-                <p class="mt-1 font-mono text-xs text-muted">Pinned to {{ $pinned }}</p>
+                <p class="mt-1 font-mono text-xs text-muted">{{ $pinned }}</p>
             @endif
         </div>
         <button type="button" data-capture-start class="btn btn-primary">Start camera</button>

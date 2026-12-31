@@ -5,9 +5,7 @@
         <a href="{{ route('learn.modules.show', $module) }}" class="text-sm text-muted underline">&larr; {{ $module->title }}</a>
     @endif
 
-    <p class="mt-4 font-mono text-xs uppercase tracking-widest text-accent">{{ $module->level }} · reinforcement</p>
-    <h1 class="mt-1 text-2xl font-semibold tracking-tight">{{ $module->title }}</h1>
-    <p class="mt-1 text-sm text-muted">Sign back to the camera. A misread just asks you to try the same sign again; the attempt is scored server-side and feeds your SRS schedule.</p>
+    <h1 class="mt-4 text-2xl font-semibold tracking-tight">{{ $module->title }}</h1>
 
     @if ($error)
         <p class="mt-4 rounded border border-line bg-surface-2 px-3 py-2 text-sm" role="alert">{{ $error }}</p>
@@ -16,12 +14,6 @@
     @if ($phase === 'intro')
         <section class="card mt-6">
             <h2 class="text-lg font-semibold">Module intro</h2>
-            <p class="mt-1 text-sm text-muted">
-                {{ $items->count() }} sign{{ $items->count() === 1 ? '' : 's' }} · passes at {{ $module->unlock_threshold ?? 80 }}% (or the assignment threshold)
-                @if ($pinned !== '')
-                    · pinned model <span class="font-mono">{{ $pinned }}</span>
-                @endif
-            </p>
 
             @if ($items->isEmpty())
                 <p class="mt-3 text-sm text-muted">This module has no signs yet.</p>
@@ -30,9 +22,6 @@
                     @foreach ($items as $item)
                         <li wire:key="intro-{{ $item->id }}" class="rounded border border-line p-3">
                             <p class="font-semibold">{{ $item->sign->name }}</p>
-                            @if ($item->sign->description)
-                                <p class="mt-2 text-sm text-muted">{{ $item->sign->description }}</p>
-                            @endif
                         </li>
                     @endforeach
                 </ul>
@@ -54,7 +43,6 @@
                     wire:key="prompt-{{ $current->id }}"
                 >
                     <h2 class="mt-2 text-xl font-semibold">Show: {{ $current->sign->name }}</h2>
-                    <p class="mt-3 text-sm text-muted">Hold the sign steady in front of the camera — it advances automatically once the model recognizes {{ $current->sign->gloss }}.</p>
                 </div>
 
                 @if ($feedback)
@@ -93,10 +81,6 @@
             <p class="mt-1 text-sm">
                 <strong>{{ $result['passed'] ? 'Passed' : 'Not yet' }}</strong> — {{ $result['correct_count'] }} of {{ $result['total'] }} mastered,
                 threshold {{ $result['threshold'] }}%.
-            </p>
-            <p class="mt-1 text-sm text-muted">
-                First try: {{ $result['first_try_correct'] ?? $result['correct_count'] }} of {{ $result['total'] }} correct
-                · {{ $result['reinforced'] ?? 0 }} reinforced with retries.
             </p>
 
             <h3 class="mt-6 font-mono text-xs uppercase tracking-widest text-muted">Gloss transcript</h3>

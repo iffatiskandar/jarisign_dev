@@ -2,7 +2,6 @@
     <a href="{{ route('teach.modules') }}" class="text-sm text-muted underline">&larr; All modules</a>
 
     <h1 class="mt-2 text-2xl font-semibold tracking-tight">{{ $module->title }}</h1>
-    <p class="mt-1 font-mono text-xs text-muted">{{ $module->slug }}</p>
 
     <x-auth-status />
 

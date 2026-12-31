@@ -1,6 +1,5 @@
 <div class="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6">
     <h1 class="text-2xl font-semibold tracking-tight">Sign library</h1>
-    <p class="mt-1 text-sm text-muted">Search signs by code or name, filter by category and level.</p>
 
     <form class="card mt-6 grid gap-4 sm:grid-cols-[2fr_1fr_1fr_auto]" role="search">
         <div>
@@ -30,19 +29,19 @@
         </div>
     </form>
 
-    <p class="mt-4 text-sm text-muted" role="status">{{ $signs->count() }} sign{{ $signs->count() === 1 ? '' : 's' }} shown.</p>
-
     @if ($signs->isEmpty())
         <p class="card mt-4 text-sm text-muted">No signs match those filters.</p>
     @else
         <div class="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             @foreach ($signs as $sign)
-                <article wire:key="library-sign-{{ $sign->id }}" class="card">
-                    <h2 class="text-lg font-semibold">{{ $sign->name }}</h2>
-                    <p class="mt-2 font-mono text-xs text-muted">{{ $sign->category }} &middot; {{ $sign->level }}</p>
-                    @if ($sign->description)
-                        <p class="mt-2 text-sm">{{ $sign->description }}</p>
+                @php($diagram = 'images/signs/'.strtolower($sign->code).'.png')
+                <article wire:key="library-sign-{{ $sign->id }}" class="card flex flex-col items-center text-center">
+                    @if (file_exists(public_path($diagram)))
+                        <img src="{{ asset($diagram) }}" alt="{{ $sign->name }} hand sign" loading="lazy" class="sign-diagram h-40 w-auto object-contain">
+                    @else
+                        <span class="font-mono text-5xl font-semibold text-accent" aria-hidden="true">{{ $sign->gloss }}</span>
                     @endif
+                    <h2 class="mt-3 text-lg font-semibold">{{ $sign->name }}</h2>
                 </article>
             @endforeach
         </div>

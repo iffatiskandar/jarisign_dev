@@ -51,16 +51,28 @@ class Index extends Component
         abort_unless(in_array($user->role, [Role::Student, Role::Teacher, Role::Admin], true), 403);
 
         $data = $this->validate([
-            'newClassId' => ['required', 'integer', 'exists:classes,id'],
+            'newClassId' => ['required', 'string'],
             'newSubject' => ['required', 'string', 'max:255'],
             'newBody' => ['required', 'string', 'max:2000'],
         ]);
 
-        $class = ClassRoom::findOrFail($data['newClassId']);
-        abort_unless($this->canUseClass($user, $class), 403);
+        if ($data['newClassId'] === 'system') {
+            abort_unless($user->isAdmin(), 403);
+            $classId = null;
+        } else {
+            $class = ClassRoom::find($data['newClassId']);
+            if (! $class) {
+                $this->addError('newClassId', 'Choose a valid audience.');
+
+                return;
+            }
+            abort_unless($this->canUseClass($user, $class), 403);
+            $classId = $class->id;
+        }
 
         $thread = Thread::create([
-            'class_id' => $class->id,
+            'class_id' => $classId,
+            'scope' => $classId === null ? 'system' : 'class',
             'created_by' => $user->id,
             'subject' => $data['newSubject'],
         ]);
@@ -110,23 +122,29 @@ class Index extends Component
 
     private function canViewThread(Thread $thread, User $user): bool
     {
-        if ($user->isAdmin() || $thread->created_by === $user->id) {
+        if ($user->isAdmin()) {
             return true;
+        }
+
+        if ($thread->scope === 'system') {
+            return $thread->class_id === null
+                && in_array($user->role, [Role::Student, Role::Teacher], true);
+        }
+
+        if ($thread->class_id === null) {
+            return false;
         }
 
         if ($user->role === Role::Teacher) {
             return $thread->classRoom?->teacher_id === $user->id;
         }
 
-        // Students also see threads started by the teacher of a class they are in; their own threads stay private to them.
-        if ($user->role === Role::Student
-            && $thread->creator?->role === Role::Teacher
-            && $thread->classRoom !== null
-            && $thread->classRoom->members()
-                ->where('student_id', $user->id)
-                ->where('status', 'active')
-                ->exists()) {
-            return true;
+        if ($user->role === Role::Student) {
+            return $thread->classRoom !== null
+                && $thread->classRoom->members()
+                    ->where('student_id', $user->id)
+                    ->where('status', 'active')
+                    ->exists();
         }
 
         return false;
@@ -137,19 +155,25 @@ class Index extends Component
         return Thread::query()
             ->when(! $user->isAdmin(), function ($query) use ($user) {
                 if ($user->role === Role::Student) {
-                    // Own threads, or threads created by the teacher of a class the student is in.
                     $query->where(fn ($inner) => $inner
-                        ->where('created_by', $user->id)
-                        ->orWhere(fn ($teacherThread) => $teacherThread
-                            ->whereHas('creator', fn ($creator) => $creator->where('role', Role::Teacher))
+                        ->where(fn ($system) => $system
+                            ->where('scope', 'system')
+                            ->whereNull('class_id'))
+                        ->orWhere(fn ($classThread) => $classThread
+                            ->where('scope', 'class')
                             ->whereHas('classRoom', fn ($class) => $class
                                 ->whereHas('members', fn ($members) => $members
                                     ->where('student_id', $user->id)
                                     ->where('status', 'active')))));
                 } elseif ($user->role === Role::Teacher) {
                     $query->where(fn ($inner) => $inner
-                        ->where('created_by', $user->id)
-                        ->orWhereHas('classRoom', fn ($class) => $class->where('teacher_id', $user->id)));
+                        ->where(fn ($system) => $system
+                            ->where('scope', 'system')
+                            ->whereNull('class_id'))
+                        ->orWhere(fn ($classThread) => $classThread
+                            ->where('scope', 'class')
+                            ->whereHas('classRoom', fn ($class) => $class
+                                ->where('teacher_id', $user->id))));
                 } else {
                     $query->whereRaw('1 = 0');
                 }

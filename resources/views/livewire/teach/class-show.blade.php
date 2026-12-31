@@ -3,7 +3,7 @@
 
     <h1 class="mt-2 text-2xl font-semibold tracking-tight">{{ $class->name }}</h1>
     <p class="mt-1 text-sm text-muted">
-        Invite code <span class="font-mono text-ink">{{ $class->code }}</span> · {{ $class->level }} ·
+        Invite code <span class="font-mono text-ink">{{ $class->code }}</span> ·
         <a href="{{ route('teach.classes.metrics', $class) }}" class="underline">Class metrics</a>
     </p>
 

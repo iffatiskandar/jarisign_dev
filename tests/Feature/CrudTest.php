@@ -6,14 +6,12 @@ use App\Livewire\Admin\Teachers;
 use App\Livewire\Learn\ModuleShow;
 use App\Livewire\Student\Dashboard;
 use App\Livewire\Student\StudentFeedback;
-use App\Livewire\Teach\AnnouncementIndex;
 use App\Livewire\Teach\AssignmentIndex;
 use App\Livewire\Teach\ClassIndex;
 use App\Livewire\Teach\ClassShow;
 use App\Livewire\Teach\FeedbackIndex;
 use App\Livewire\Teach\ModuleEdit;
 use App\Livewire\Teach\ModuleIndex;
-use App\Models\Announcement;
 use App\Models\ClassRoom;
 use App\Models\Feedback;
 use App\Models\Invite;
@@ -106,7 +104,6 @@ class CrudTest extends TestCase
         $this->actingAs($student)->get(route('teach.classes'))->assertForbidden();
         $this->actingAs($student)->get(route('teach.modules'))->assertForbidden();
         $this->actingAs($student)->get(route('teach.assignments'))->assertForbidden();
-        $this->actingAs($student)->get(route('teach.announcements'))->assertForbidden();
         $this->actingAs($student)->get(route('teach.feedback'))->assertForbidden();
         $this->actingAs($student)->get(route('admin.teachers'))->assertForbidden();
     }
@@ -285,43 +282,6 @@ class CrudTest extends TestCase
             ->assertForbidden();
 
         $this->assertDatabaseCount('module_assignments', 0);
-    }
-
-    public function test_teacher_creates_edits_and_deletes_announcements(): void
-    {
-        $teacher = User::factory()->teacher()->create();
-        $class = ClassRoom::create([
-            'teacher_id' => $teacher->id, 'name' => 'Kelas A', 'code' => ClassRoom::newCode(),
-        ]);
-
-        Livewire::actingAs($teacher)
-            ->test(AnnouncementIndex::class)
-            ->set('classId', (string) $class->id)
-            ->set('title', 'No class Monday')
-            ->set('body', 'Public holiday.')
-            ->set('publish', true)
-            ->call('save')
-            ->assertHasNoErrors();
-
-        $announcement = Announcement::firstOrFail();
-        $this->assertNotNull($announcement->published_at);
-
-        Livewire::actingAs($teacher)
-            ->test(AnnouncementIndex::class)
-            ->call('edit', $announcement->id)
-            ->set('title', 'No class Tuesday')
-            ->set('publish', false)
-            ->call('save')
-            ->assertHasNoErrors();
-
-        $announcement->refresh();
-        $this->assertSame('No class Tuesday', $announcement->title);
-        $this->assertNull($announcement->published_at);
-
-        Livewire::actingAs($teacher)
-            ->test(AnnouncementIndex::class)
-            ->call('delete', $announcement->id);
-        $this->assertSoftDeleted('announcements', ['id' => $announcement->id]);
     }
 
     public function test_student_feedback_flows_to_module_owner_and_gets_resolved(): void

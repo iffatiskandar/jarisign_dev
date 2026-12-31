@@ -1,7 +1,6 @@
 <div class="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6">
     <div>
         <h1 class="text-2xl font-semibold tracking-tight">Students</h1>
-        <p class="mt-1 text-sm text-muted">All student accounts across the platform. Search by name or email.</p>
     </div>
 
     <div class="card mt-6">

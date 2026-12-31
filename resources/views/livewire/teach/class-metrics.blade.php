@@ -3,8 +3,7 @@
 
     <div class="mt-2 flex flex-wrap items-center justify-between gap-3">
         <div>
-            <h1 class="text-2xl font-semibold tracking-tight">{{ $class->name }} — metrics</h1>
-            <p class="mt-1 font-mono text-xs text-muted">{{ $class->code }} · {{ $class->level }}</p>
+            <h1 class="text-2xl font-semibold tracking-tight">{{ $class->name }} - metrics</h1>
         </div>
         <div class="flex flex-wrap gap-3 text-sm">
             <a href="{{ route('teach.classes.export', [$class, 'csv']) }}" class="btn btn-ghost">Export CSV</a>

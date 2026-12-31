@@ -1,14 +1,13 @@
 <div class="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6">
     <h1 class="text-2xl font-semibold tracking-tight">Messages</h1>
-    <p class="mt-1 text-sm text-muted">Direct chat threads between students and their class teacher.</p>
 
     <x-auth-status />
 
     <div class="mt-6 grid gap-6 lg:grid-cols-[1fr_1.4fr]">
         <div class="{{ $activeThread ? 'hidden lg:block' : '' }}">
             <section class="card">
-                <h2 class="text-lg font-semibold">Start a thread</h2>
-                @if ($classes->isEmpty())
+                <h2 class="text-lg font-semibold">New thread</h2>
+                @if ($classes->isEmpty() && ! auth()->user()->isAdmin())
                     <p class="mt-2 text-sm text-muted">
                         No classes available yet.
                         @if (auth()->user()->role === App\Enums\Role::Teacher)
@@ -20,9 +19,12 @@
                 @else
                     <form wire:submit="createThread" class="mt-3 space-y-3">
                         <div>
-                            <label for="thread-class" class="label">Class</label>
+                            <label for="thread-class" class="label">Audience</label>
                             <select id="thread-class" wire:model="newClassId" class="input" required>
-                                <option value="">Choose a class</option>
+                                <option value="">Choose audience</option>
+                                @if (auth()->user()->isAdmin())
+                                    <option value="system">System-wide</option>
+                                @endif
                                 @foreach ($classes as $class)
                                     <option value="{{ $class->id }}">{{ $class->name }}</option>
                                 @endforeach
@@ -59,9 +61,7 @@
                                     @if ($activeId === $thread->id) aria-pressed="true" @endif
                                 >
                                     <span class="block font-medium">{{ $thread->subject }}</span>
-                                    <span class="block text-xs text-muted">
-                                        {{ $thread->classRoom?->name ?? 'General' }} · {{ $thread->creator?->name }} · {{ $thread->messages_count }} message{{ $thread->messages_count === 1 ? '' : 's' }}
-                                    </span>
+                                    <span class="block text-xs text-muted">{{ $thread->scope === 'system' ? 'System-wide' : $thread->classRoom?->name }}</span>
                                 </button>
                             </li>
                         @endforeach
@@ -73,11 +73,11 @@
         <section class="card {{ $activeThread ? '' : 'hidden lg:block' }}">
             @if (! $activeThread)
                 <h2 class="text-lg font-semibold">Thread</h2>
-                <p class="mt-2 text-sm text-muted">Select a thread or start a new one.</p>
+                <p class="mt-2 text-sm text-muted">Select a thread.</p>
             @else
                 <button type="button" wire:click="closeThread" class="mb-3 text-sm underline lg:hidden">&larr; All threads</button>
                 <h2 class="text-lg font-semibold">{{ $activeThread->subject }}</h2>
-                <p class="mt-1 text-xs text-muted">{{ $activeThread->classRoom?->name }} · started by {{ $activeThread->creator?->name }}</p>
+                <p class="mt-1 text-xs text-muted">{{ $activeThread->scope === 'system' ? 'System-wide' : $activeThread->classRoom?->name }}</p>
 
                 <ol class="mt-4 space-y-3">
                     @foreach ($activeThread->messages as $message)

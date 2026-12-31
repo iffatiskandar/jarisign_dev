@@ -41,11 +41,6 @@ class ClassRoom extends Model
         return $this->hasMany(Invite::class, 'class_id');
     }
 
-    public function announcements(): HasMany
-    {
-        return $this->hasMany(Announcement::class, 'class_id');
-    }
-
     public function assignments(): HasMany
     {
         return $this->hasMany(ModuleAssignment::class, 'class_id');

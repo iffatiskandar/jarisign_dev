@@ -2,7 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Models\Announcement;
 use App\Models\Attempt;
 use App\Models\AuditLog;
 use App\Models\ClassRoom;
@@ -79,17 +78,12 @@ class AuditAndSeederTest extends TestCase
         $module = Module::create([
             'title' => 'M', 'slug' => 'm', 'level' => 'L1', 'created_by' => $teacher->id,
         ]);
-        $announcement = Announcement::create([
-            'class_id' => $class->id, 'author_id' => $teacher->id, 'title' => 'T', 'body' => 'B',
-        ]);
 
         $class->delete();
         $module->delete();
-        $announcement->delete();
 
         $this->assertSoftDeleted('classes', ['id' => $class->id]);
         $this->assertSoftDeleted('modules', ['id' => $module->id]);
-        $this->assertSoftDeleted('announcements', ['id' => $announcement->id]);
         $this->assertNull(ClassRoom::find($class->id));
         $this->assertNotNull(ClassRoom::withTrashed()->find($class->id));
     }

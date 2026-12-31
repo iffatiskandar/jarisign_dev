@@ -99,15 +99,15 @@ class Dashboard extends Component
             ->get();
 
         $stats = [
-            ['label' => 'Classes', 'value' => $classIds->count(), 'hint' => $isAdmin ? 'All classes' : 'Classes you teach', 'url' => route('teach.classes')],
-            ['label' => 'Students', 'value' => $studentCount, 'hint' => $isAdmin ? 'All student accounts' : 'Active in your classes', 'url' => route('teach.students')],
-            ['label' => 'Modules', 'value' => $moduleCount, 'hint' => $isAdmin ? 'All modules' : 'Created by you', 'url' => route('teach.modules')],
-            ['label' => 'Open feedback', 'value' => $openFeedbackCount, 'hint' => 'Awaiting reply', 'url' => route('teach.feedback')],
+            ['label' => 'Classes', 'value' => $classIds->count(), 'url' => route('teach.classes')],
+            ['label' => 'Students', 'value' => $studentCount, 'url' => route('teach.students')],
+            ['label' => 'Modules', 'value' => $moduleCount, 'url' => route('teach.modules')],
+            ['label' => 'Open feedback', 'value' => $openFeedbackCount, 'url' => route('teach.feedback')],
         ];
 
         $managementRoutes = $isAdmin
-            ? ['admin.teachers' => 'Teachers', 'teach.classes' => 'Classes', 'teach.students' => 'Students', 'teach.modules' => 'Modules', 'teach.assignments' => 'Assignments', 'teach.announcements' => 'Announcements', 'teach.feedback' => 'Feedback', 'teach.debug' => 'Debug']
-            : ['teach.classes' => 'Classes', 'teach.students' => 'Students', 'teach.modules' => 'Modules', 'teach.assignments' => 'Assignments', 'teach.announcements' => 'Announcements', 'teach.feedback' => 'Feedback', 'teach.debug' => 'Debug'];
+            ? ['admin.teachers' => 'Teachers', 'teach.classes' => 'Classes', 'teach.students' => 'Students', 'teach.modules' => 'Modules', 'teach.assignments' => 'Assignments', 'teach.feedback' => 'Feedback', 'teach.debug' => 'Debug']
+            : ['teach.classes' => 'Classes', 'teach.students' => 'Students', 'teach.modules' => 'Modules', 'teach.assignments' => 'Assignments', 'teach.feedback' => 'Feedback', 'teach.debug' => 'Debug'];
 
         return view('livewire.teach.staff-dashboard', [
             'isAdmin' => $isAdmin,

@@ -6,13 +6,11 @@ use App\Enums\Role;
 use App\Livewire\Learn\ModulePlayer;
 use App\Livewire\Learn\SignLibrary;
 use App\Livewire\Messages\Index as MessagesIndex;
-use App\Livewire\Student\Announcements as StudentAnnouncements;
 use App\Livewire\Student\Dashboard;
 use App\Livewire\Student\JoinClassButton;
 use App\Livewire\Student\Onboarding;
 use App\Livewire\Student\StudentFeedback;
 use App\Livewire\Teach\ClassMetrics;
-use App\Models\Announcement;
 use App\Models\Attempt;
 use App\Models\ClassMember;
 use App\Models\ClassRoom;
@@ -318,7 +316,8 @@ class P4InterfaceTest extends TestCase
             ->test(ModulePlayer::class, ['module' => $module])
             ->assertSet('modelVersion', 'static-mlp-fp32-v1')
             ->call('startDrill')
-            ->assertSee('Pinned to static-mlp-fp32-v1')
+            ->assertSee('static-mlp-fp32-v1')
+            ->assertDontSee('Pinned to')
             ->assertSee('static-mlp-int8-v1');
 
         $component->call('captureModel', 'static-mlp-int8-v1')
@@ -540,6 +539,17 @@ class P4InterfaceTest extends TestCase
         $this->assertDatabaseCount('messages', 2);
         $this->assertNotNull($thread->messages()->where('sender_id', $student->id)->firstOrFail()->read_at);
 
+        $classmate = User::factory()->student()->create();
+        ClassMember::create(['class_id' => $class->id, 'student_id' => $classmate->id, 'status' => 'active', 'joined_at' => now()]);
+        Livewire::actingAs($classmate)
+            ->test(MessagesIndex::class)
+            ->assertSee('How do I sign A?')
+            ->call('openThread', $thread->id)
+            ->set('replyBody', 'Same question here.')
+            ->call('reply')
+            ->assertHasNoErrors();
+        $this->assertDatabaseCount('messages', 3);
+
         Livewire::actingAs($otherTeacher)
             ->test(MessagesIndex::class)
             ->assertDontSee('How do I sign A?')
@@ -560,6 +570,49 @@ class P4InterfaceTest extends TestCase
             ->assertForbidden();
 
         $this->assertDatabaseCount('threads', 1);
+    }
+
+    public function test_only_admin_publishes_system_wide_broadcasts_and_everyone_can_reply(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $teacher = User::factory()->teacher()->create();
+        $student = User::factory()->student()->create();
+        $parent = User::factory()->create(['role' => Role::Parent]);
+
+        Livewire::actingAs($admin)
+            ->test(MessagesIndex::class)
+            ->set('newClassId', 'system')
+            ->set('newSubject', 'System maintenance')
+            ->set('newBody', 'The app will be updated tonight.')
+            ->call('createThread')
+            ->assertHasNoErrors()
+            ->assertSee('System maintenance');
+
+        $thread = Thread::firstOrFail();
+        $this->assertNull($thread->class_id);
+        $this->assertSame('system', $thread->scope);
+
+        foreach ([$teacher, $student] as $viewer) {
+            Livewire::actingAs($viewer)
+                ->test(MessagesIndex::class)
+                ->assertSee('System maintenance')
+                ->call('openThread', $thread->id)
+                ->set('replyBody', 'Noted.')
+                ->call('reply')
+                ->assertHasNoErrors();
+        }
+        $this->assertDatabaseCount('messages', 3);
+
+        Livewire::actingAs($teacher)
+            ->test(MessagesIndex::class)
+            ->set('newClassId', 'system')
+            ->set('newSubject', 'Not allowed')
+            ->set('newBody', 'Teacher broadcast')
+            ->call('createThread')
+            ->assertForbidden();
+        $this->assertDatabaseCount('threads', 1);
+
+        $this->actingAs($parent)->get(route('messages.index'))->assertForbidden();
     }
 
     public function test_web_session_model_registry_route_serves_models_to_browser_widget(): void
@@ -644,27 +697,10 @@ class P4InterfaceTest extends TestCase
             ->set('responses', [['sign_id' => 1, 'predicted' => 'A']]);
     }
 
-    public function test_student_announcements_and_feedback_pages_are_scoped_to_class_members(): void
+    public function test_student_feedback_page_is_scoped_to_author(): void
     {
         $teacher = User::factory()->teacher()->create();
         $student = User::factory()->student()->create();
-        $outsider = User::factory()->student()->create();
-        $class = $this->makeClass($teacher);
-        ClassMember::create(['class_id' => $class->id, 'student_id' => $student->id, 'status' => 'active', 'joined_at' => now()]);
-
-        Announcement::create([
-            'class_id' => $class->id,
-            'author_id' => $teacher->id,
-            'title' => 'Class starts Monday',
-            'body' => 'Bring a notebook.',
-            'published_at' => now(),
-        ]);
-        Announcement::create([
-            'class_id' => $class->id,
-            'author_id' => $teacher->id,
-            'title' => 'Draft note',
-            'body' => 'Not yet published.',
-        ]);
         Feedback::create([
             'author_id' => $student->id,
             'subject' => 'Camera question',
@@ -674,16 +710,6 @@ class P4InterfaceTest extends TestCase
             'replied_by' => $teacher->id,
             'replied_at' => now(),
         ]);
-
-        Livewire::actingAs($student)
-            ->test(StudentAnnouncements::class)
-            ->assertSee('Class starts Monday')
-            ->assertSee('Bring a notebook.')
-            ->assertDontSee('Draft note');
-
-        Livewire::actingAs($outsider)
-            ->test(StudentAnnouncements::class)
-            ->assertDontSee('Class starts Monday');
 
         Livewire::actingAs($student)
             ->test(StudentFeedback::class)

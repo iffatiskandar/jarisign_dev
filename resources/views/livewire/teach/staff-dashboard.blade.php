@@ -1,8 +1,5 @@
 <div class="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6">
     <h1 class="text-2xl font-semibold tracking-tight">Dashboard</h1>
-    <p class="mt-1 text-sm text-muted">
-        {{ $isAdmin ? 'Platform overview: classes, students, modules, feedback and recent attempts.' : 'Your classes, students, feedback and recent attempts at a glance.' }}
-    </p>
 
     <x-auth-status />
 
@@ -24,7 +21,6 @@
             <a href="{{ $stat['url'] }}" class="card block hover:bg-surface-2">
                 <p class="font-mono text-xs uppercase tracking-widest text-accent">{{ $stat['label'] }}</p>
                 <p class="mt-2 text-3xl font-semibold">{{ $stat['value'] }}</p>
-                <p class="mt-1 text-xs text-muted">{{ $stat['hint'] }}</p>
             </a>
         @endforeach
     </div>

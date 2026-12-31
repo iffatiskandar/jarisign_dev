@@ -41,7 +41,6 @@
         <div class="flex flex-wrap items-start justify-between gap-3">
             <div>
                 <h2 class="text-lg font-semibold">Progress map</h2>
-                <p class="mt-1 text-sm text-muted">Pick any unlocked letter or number to start.</p>
             </div>
             <ul class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-semibold text-muted" aria-label="Progress colour key">
                 <li class="flex items-center gap-1.5"><span class="h-3 w-3 rounded border-2 border-plum bg-aqua" aria-hidden="true"></span>Mastered</li>
