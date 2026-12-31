@@ -15,10 +15,6 @@
                     Malaysian Sign Language <span class="font-hand font-bold text-accent">made accessible.</span>
                 </h1>
 
-                <p class="mt-5 max-w-xl text-lg text-muted">
-                    Guided modules, active recall, and a map that lights up as you improve.
-                </p>
-
                 <div class="mt-8 flex flex-wrap gap-3">
                     @auth
                         <a href="{{ route('dashboard') }}" class="btn btn-primary">Open dashboard</a>
@@ -28,12 +24,6 @@
                     @endauth
                     <a href="#motifs" class="btn btn-ghost">See how it works</a>
                 </div>
-
-                <ul class="mt-8 flex flex-wrap gap-2 text-sm font-semibold">
-                    <li class="rounded-full bg-aqua px-3.5 py-1.5 text-plum">Isyarat BIM</li>
-                    <li class="rounded-full bg-lavender px-3.5 py-1.5 text-plum">Latihan kamera</li>
-                    <li class="rounded-full bg-peach px-3.5 py-1.5 text-plum">Ulang kaji SRS</li>
-                </ul>
             </div>
 
             {{-- Decorative sign tiles: purely visual, matching the playful subject-tile feel of the reference --}}
@@ -67,11 +57,7 @@
     {{-- Learning loop: three colourful tiles, not three white clones --}}
     <section id="motifs" class="mx-auto w-full max-w-6xl px-4 py-16 sm:px-6">
         <div class="max-w-2xl">
-            <p class="font-hand text-xl text-hand">Watch &middot; try &middot; recall</p>
-            <h2 class="mt-1 text-3xl font-extrabold tracking-tight sm:text-4xl">Three ideas, one loop</h2>
-            <p class="mt-3 text-muted">
-                Every module runs the same cycle: watch the sign, try it at the camera, review the transcript.
-            </p>
+            <h2 class="text-3xl font-extrabold tracking-tight sm:text-4xl">Three ideas, one loop</h2>
         </div>
 
         <div class="mt-8 grid gap-5 md:grid-cols-3">
@@ -139,8 +125,7 @@
     <section class="mx-auto w-full max-w-6xl px-4 pb-16 sm:px-6">
         <div class="flex flex-col items-start gap-6 rounded-[2rem] bg-plum px-7 py-10 text-oat sm:px-12 lg:flex-row lg:items-center lg:justify-between">
             <div class="max-w-xl">
-                <p class="font-hand text-2xl text-peach">Mari mula!</p>
-                <h2 class="mt-1 text-3xl font-extrabold tracking-tight sm:text-4xl">Ready to learn your first sign?</h2>
+                <h2 class="text-3xl font-extrabold tracking-tight sm:text-4xl">Ready to learn your first sign?</h2>
                 <p class="mt-3 text-sm text-oat/80">
                     Join a class with a code from your teacher, or start with the open modules on your dashboard.
                 </p>
