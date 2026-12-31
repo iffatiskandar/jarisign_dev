@@ -3,102 +3,18 @@
 namespace App\Livewire\Student;
 
 use App\Enums\Role;
-use App\Models\Announcement;
 use App\Models\Attempt;
 use App\Models\ClassMember;
 use App\Models\ClassRoom;
 use App\Models\Feedback;
-use App\Models\Invite;
 use App\Models\Module;
 use App\Models\ModuleAssignment;
-use App\Models\SrsCard;
 use App\Models\TeacherProfile;
 use App\Models\User;
-use Illuminate\Validation\Rule;
 use Livewire\Component;
 
 class Dashboard extends Component
 {
-    public string $moduleId = '';
-
-    public string $subject = '';
-
-    public string $body = '';
-
-    public string $joinCode = '';
-
-    public function joinClass(): void
-    {
-        $user = auth()->user();
-        abort_unless($user->role === Role::Student, 403);
-
-        $code = strtoupper(trim($this->joinCode));
-        if ($code === '') {
-            $this->addError('joinCode', 'Enter a class or invite code.');
-
-            return;
-        }
-
-        $invite = Invite::where('code', $code)
-            ->whereNull('used_at')
-            ->where(fn ($query) => $query->whereNull('expires_at')->orWhere('expires_at', '>', now()))
-            ->with('classRoom')
-            ->first();
-        $class = $invite?->classRoom ?? ClassRoom::where('code', $code)->first();
-
-        if (! $class) {
-            $this->addError('joinCode', 'No class matches that code.');
-
-            return;
-        }
-
-        ClassMember::firstOrCreate(
-            ['class_id' => $class->id, 'student_id' => $user->id],
-            ['status' => 'active', 'joined_at' => now()],
-        );
-        $invite?->update(['used_at' => now()]);
-
-        $this->reset('joinCode');
-        session()->flash('status', 'Joined '.$class->name.'.');
-    }
-
-    public function submitFeedback(): void
-    {
-        $this->authorize('create', Feedback::class);
-
-        $data = $this->validate([
-            'moduleId' => ['nullable', 'integer', Rule::exists('modules', 'id')->where('is_published', true)],
-            'subject' => ['nullable', 'string', 'max:255'],
-            'body' => ['required', 'string', 'max:2000'],
-        ]);
-
-        // Only modules the student can actually view may receive feedback.
-        if (! empty($data['moduleId'])) {
-            $module = Module::find($data['moduleId']);
-            abort_unless($module !== null && auth()->user()->can('view', $module), 403);
-        }
-
-        Feedback::create([
-            'author_id' => auth()->id(),
-            'module_id' => $data['moduleId'] ?: null,
-            'subject' => $data['subject'] ?: null,
-            'body' => $data['body'],
-            'status' => 'open',
-        ]);
-
-        $this->reset('moduleId', 'subject', 'body');
-        session()->flash('status', 'Feedback submitted.');
-    }
-
-    public function deleteFeedback(int $id): void
-    {
-        $feedback = Feedback::findOrFail($id);
-        $this->authorize('delete', $feedback);
-        $feedback->delete();
-
-        session()->flash('status', 'Feedback deleted.');
-    }
-
     public function render()
     {
         $user = auth()->user();
@@ -108,11 +24,7 @@ class Dashboard extends Component
         }
 
         $assignments = collect();
-        $myFeedback = collect();
-        $modules = collect();
-        $announcements = collect();
         $onboarded = true;
-        $dueCount = 0;
         $nodes = [];
 
         if ($user->role === Role::Student) {
@@ -127,27 +39,21 @@ class Dashboard extends Component
                 ->get()
                 ->filter(fn (ModuleAssignment $assignment) => $assignment->module !== null);
 
-            $myFeedback = Feedback::where('author_id', $user->id)->with('module')->latest('id')->get();
-            $modules = Module::where('is_published', true)->with('items.sign')->orderBy('level')->orderBy('position')->orderBy('id')->get();
-            $announcements = Announcement::query()
-                ->whereNotNull('published_at')
-                ->whereIn('class_id', $classIds)
-                ->with('classRoom:id,name')
-                ->latest('published_at')
-                ->limit(10)
-                ->get();
             $onboarded = (bool) $user->studentProfile?->hasCompletedOnboarding();
-            $dueCount = SrsCard::where('user_id', $user->id)->where('due_at', '<=', now())->count();
-            $nodes = $this->constellationNodes($user, $modules);
+
+            $modules = Module::where('is_published', true)
+                ->with('items.sign')
+                ->orderBy('level')
+                ->orderBy('position')
+                ->orderBy('id')
+                ->get();
+
+            $nodes = $this->progressNodes($user, $modules);
         }
 
         return view('livewire.student.dashboard', [
             'assignments' => $assignments,
-            'myFeedback' => $myFeedback,
-            'modules' => $modules,
-            'announcements' => $announcements,
             'onboarded' => $onboarded,
-            'dueCount' => $dueCount,
             'nodes' => $nodes,
         ])->layout('components.layouts.app', ['title' => 'Dashboard — JariSign']);
     }
@@ -214,10 +120,10 @@ class Dashboard extends Component
     }
 
     /**
-     * Constellation nodes: modules as stars, mastered when best attempt reaches the unlock threshold,
-     * available when the previous module is mastered, otherwise locked.
+     * Progress nodes: modules are mastered when the best attempt reaches the unlock threshold,
+     * unlocked when the previous module is mastered, and locked otherwise.
      */
-    private function constellationNodes($user, $modules): array
+    private function progressNodes($user, $modules): array
     {
         $best = Attempt::query()
             ->where('user_id', $user->id)

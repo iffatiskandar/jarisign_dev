@@ -224,6 +224,45 @@
         text-decoration: none;
     }
 
+    .app-sidebar {
+        display: none;
+    }
+
+    .app-sidebar.is-open {
+        display: flex;
+    }
+
+    @media (min-width: 1024px) {
+        .app-sidebar {
+            display: flex;
+        }
+    }
+
+    .nav-heading {
+        @apply px-3 pb-1 font-mono text-[10px] font-bold uppercase tracking-widest text-muted;
+    }
+
+    .sidebar-link {
+        @apply flex items-center rounded-xl px-3 py-2 text-sm font-semibold text-ink;
+        transition:
+            background-color 0.15s var(--ease-out),
+            color 0.15s var(--ease-out);
+    }
+
+    .sidebar-link:hover {
+        background-color: var(--surface-2);
+    }
+
+    .sidebar-link[aria-current='page'] {
+        background-color: var(--ink);
+        color: var(--bg);
+        text-decoration: none;
+    }
+
+    body.sidebar-open {
+        overflow: hidden;
+    }
+
     .halftone {
         background-image: radial-gradient(circle at 4px 4px, var(--halftone) 0 2px, transparent 2.5px);
         background-size: 22px 22px;

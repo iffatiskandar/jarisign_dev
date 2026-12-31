@@ -26,6 +26,38 @@ if (toggle) {
     sync();
 }
 
+const sidebar = document.querySelector('[data-sidebar]');
+if (sidebar) {
+    const overlay = document.querySelector('[data-sidebar-overlay]');
+    const openButton = document.querySelector('[data-sidebar-toggle]');
+    const closeButtons = document.querySelectorAll('[data-sidebar-close]');
+
+    const closeSidebar = () => {
+        sidebar.classList.remove('is-open');
+        overlay?.classList.add('hidden');
+        document.body.classList.remove('sidebar-open');
+        openButton?.setAttribute('aria-expanded', 'false');
+    };
+
+    const openSidebar = () => {
+        sidebar.classList.add('is-open');
+        overlay?.classList.remove('hidden');
+        document.body.classList.add('sidebar-open');
+        openButton?.setAttribute('aria-expanded', 'true');
+        sidebar.querySelector('[data-sidebar-close]')?.focus();
+    };
+
+    openButton?.addEventListener('click', openSidebar);
+    closeButtons.forEach((button) => button.addEventListener('click', closeSidebar));
+    overlay?.addEventListener('click', closeSidebar);
+    document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape' && sidebar.classList.contains('is-open')) closeSidebar();
+    });
+    window.matchMedia('(min-width: 1024px)').addEventListener('change', (event) => {
+        if (event.matches) closeSidebar();
+    });
+}
+
 const initCaptures = (scope = document) => initCaptureWidgets(scope);
 const observeCaptures = () => {
     initCaptures();

@@ -4,8 +4,9 @@ namespace Tests\Feature;
 
 use App\Livewire\Learn\ModulePlayer;
 use App\Livewire\Messages\Index as MessagesIndex;
-use App\Livewire\Student\Dashboard;
+use App\Livewire\Student\JoinClassButton;
 use App\Livewire\Student\Onboarding;
+use App\Livewire\Student\StudentFeedback;
 use App\Livewire\Teach\ClassIndex;
 use App\Livewire\Teach\ClassShow;
 use App\Livewire\Teach\StudentIndex;
@@ -344,14 +345,17 @@ class AuditFixTest extends TestCase
 
         $this->assertNotEquals($oldCode, $class->fresh()->code);
 
-        Livewire::actingAs($student)->test(Dashboard::class)
+        Livewire::actingAs($student)->test(JoinClassButton::class)
             ->set('joinCode', $oldCode)
-            ->call('joinClass');
+            ->call('joinClass')
+            ->assertHasErrors('joinCode');
         $this->assertFalse($student->memberships()->where('class_id', $class->id)->exists());
 
-        Livewire::actingAs($student)->test(Dashboard::class)
+        Livewire::actingAs($student)->test(JoinClassButton::class)
             ->set('joinCode', $class->fresh()->code)
-            ->call('joinClass');
+            ->call('joinClass')
+            ->assertHasNoErrors()
+            ->assertRedirect(route('dashboard'));
         $this->assertTrue($student->memberships()->where('class_id', $class->id)->exists());
     }
 
@@ -363,7 +367,7 @@ class AuditFixTest extends TestCase
         $module = $this->makeModule($teacher, ['is_published' => false]);
         $student = User::factory()->student()->create();
 
-        Livewire::actingAs($student)->test(Dashboard::class)
+        Livewire::actingAs($student)->test(StudentFeedback::class)
             ->set('moduleId', (string) $module->id)
             ->set('body', 'Great module')
             ->call('submitFeedback')
@@ -375,7 +379,7 @@ class AuditFixTest extends TestCase
         $other = User::factory()->teacher()->create();
         $this->makeModule($other, ['title' => 'First', 'slug' => 'first-'.uniqid(), 'position' => 1]);
         $locked = $this->makeModule($other, ['title' => 'Later', 'slug' => 'later-'.uniqid(), 'position' => 2]);
-        Livewire::actingAs($student)->test(Dashboard::class)
+        Livewire::actingAs($student)->test(StudentFeedback::class)
             ->set('moduleId', (string) $locked->id)
             ->set('body', 'Great module')
             ->call('submitFeedback')

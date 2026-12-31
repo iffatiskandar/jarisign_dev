@@ -157,8 +157,8 @@ class StaffDashboardTest extends TestCase
 
         $this->actingAs($admin)->get(route('dashboard'))
             ->assertOk()
-            ->assertSee('>Admin</summary>', false)
-            ->assertDontSee('>Teach</summary>', false)
+            ->assertSee('>Admin</p>', false)
+            ->assertDontSee('>Teach</p>', false)
             ->assertSee(route('admin.teachers'), false)
             ->assertSee(route('teach.classes'), false)
             ->assertSee(route('teach.students'), false)
@@ -166,8 +166,8 @@ class StaffDashboardTest extends TestCase
 
         $this->actingAs($teacher)->get(route('dashboard'))
             ->assertOk()
-            ->assertSee('>Teach</summary>', false)
-            ->assertDontSee('>Admin</summary>', false)
+            ->assertSee('>Teach</p>', false)
+            ->assertDontSee('>Admin</p>', false)
             ->assertSee(route('teach.classes'), false)
             ->assertDontSee(route('admin.teachers'), false);
     }
@@ -187,7 +187,13 @@ class StaffDashboardTest extends TestCase
 
         $this->actingAs($student)->get(route('dashboard'))
             ->assertOk()
-            ->assertSee('Your next step, constellation progress, classes and feedback.')
-            ->assertDontSee('Recent attempts');
+            ->assertSee('Your progress map, classes and next steps.')
+            ->assertSee('Progress map')
+            ->assertDontSee('Next up')
+            ->assertDontSee('due for review')
+            ->assertDontSee('Recent attempts')
+            ->assertSee(route('learn.announcements'), false)
+            ->assertSee(route('learn.feedback'), false)
+            ->assertSee('Join class');
     }
 }

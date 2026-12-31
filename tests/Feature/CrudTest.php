@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Livewire\Admin\Teachers;
 use App\Livewire\Learn\ModuleShow;
 use App\Livewire\Student\Dashboard;
+use App\Livewire\Student\StudentFeedback;
 use App\Livewire\Teach\AnnouncementIndex;
 use App\Livewire\Teach\AssignmentIndex;
 use App\Livewire\Teach\ClassIndex;
@@ -331,7 +332,7 @@ class CrudTest extends TestCase
         $module = $this->makeModule($teacher);
 
         Livewire::actingAs($student)
-            ->test(Dashboard::class)
+            ->test(StudentFeedback::class)
             ->set('moduleId', (string) $module->id)
             ->set('subject', 'Audio')
             ->set('body', 'Too quiet')
@@ -354,7 +355,7 @@ class CrudTest extends TestCase
         $this->assertSame('resolved', $feedback->fresh()->status);
 
         Livewire::actingAs($student)
-            ->test(Dashboard::class)
+            ->test(StudentFeedback::class)
             ->call('deleteFeedback', $feedback->id);
         $this->assertSoftDeleted('feedback', ['id' => $feedback->id]);
     }

@@ -6,8 +6,11 @@ use App\Enums\Role;
 use App\Livewire\Learn\ModulePlayer;
 use App\Livewire\Learn\SignLibrary;
 use App\Livewire\Messages\Index as MessagesIndex;
+use App\Livewire\Student\Announcements as StudentAnnouncements;
 use App\Livewire\Student\Dashboard;
+use App\Livewire\Student\JoinClassButton;
 use App\Livewire\Student\Onboarding;
+use App\Livewire\Student\StudentFeedback;
 use App\Livewire\Teach\ClassMetrics;
 use App\Models\Announcement;
 use App\Models\Attempt;
@@ -133,7 +136,7 @@ class P4InterfaceTest extends TestCase
         $this->actingAs($guardian)->get(route('learn.onboarding'))->assertForbidden();
     }
 
-    public function test_dashboard_shows_constellation_map_and_student_joins_class_by_code(): void
+    public function test_dashboard_shows_progress_map_and_student_joins_class_by_code(): void
     {
         $teacher = User::factory()->teacher()->create();
         $student = User::factory()->student()->create();
@@ -149,26 +152,30 @@ class P4InterfaceTest extends TestCase
 
         $response = $this->actingAs($student)->get(route('dashboard'));
         $response->assertOk()
-            ->assertSee('Constellation progress map')
+            ->assertSee('Progress map')
+            ->assertDontSee('Constellation progress map')
             ->assertSee('Alphabet')
             ->assertSee('Numbers')
-            ->assertSee('available')
+            ->assertDontSee('available')
+            ->assertSee('unlocked')
             ->assertSee('locked')
             ->assertSee('Finish')
             ->assertSee(route('learn.onboarding'), false);
 
         Livewire::actingAs($student)
-            ->test(Dashboard::class)
+            ->test(JoinClassButton::class)
+            ->call('toggle')
+            ->assertSet('open', true)
             ->set('joinCode', 'invite01')
             ->call('joinClass')
             ->assertHasNoErrors()
-            ->assertSee('Joined '.$class->name);
+            ->assertRedirect(route('dashboard'));
 
         $this->assertDatabaseHas('class_members', ['class_id' => $class->id, 'student_id' => $student->id]);
         $this->assertNotNull(Invite::where('code', 'INVITE01')->firstOrFail()->used_at);
 
         Livewire::actingAs($student)
-            ->test(Dashboard::class)
+            ->test(JoinClassButton::class)
             ->set('joinCode', 'NOPE')
             ->call('joinClass')
             ->assertHasErrors('joinCode');
@@ -185,7 +192,8 @@ class P4InterfaceTest extends TestCase
 
         Livewire::actingAs($student)
             ->test(Dashboard::class)
-            ->assertSee('mastered');
+            ->assertSee('mastered')
+            ->assertSee('90%');
     }
 
     public function test_module_player_records_attempt_scores_and_renders_transcript(): void
@@ -636,7 +644,7 @@ class P4InterfaceTest extends TestCase
             ->set('responses', [['sign_id' => 1, 'predicted' => 'A']]);
     }
 
-    public function test_dashboard_shows_published_announcements_and_teacher_reply_to_class_members_only(): void
+    public function test_student_announcements_and_feedback_pages_are_scoped_to_class_members(): void
     {
         $teacher = User::factory()->teacher()->create();
         $student = User::factory()->student()->create();
@@ -668,15 +676,19 @@ class P4InterfaceTest extends TestCase
         ]);
 
         Livewire::actingAs($student)
-            ->test(Dashboard::class)
+            ->test(StudentAnnouncements::class)
             ->assertSee('Class starts Monday')
             ->assertSee('Bring a notebook.')
-            ->assertDontSee('Draft note')
-            ->assertSee('Teacher reply')
-            ->assertSee('Stand one metre back.');
+            ->assertDontSee('Draft note');
 
         Livewire::actingAs($outsider)
-            ->test(Dashboard::class)
+            ->test(StudentAnnouncements::class)
             ->assertDontSee('Class starts Monday');
+
+        Livewire::actingAs($student)
+            ->test(StudentFeedback::class)
+            ->assertSee('Camera question')
+            ->assertSee('Teacher reply')
+            ->assertSee('Stand one metre back.');
     }
 }

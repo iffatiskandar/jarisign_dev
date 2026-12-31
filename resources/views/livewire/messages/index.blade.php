@@ -14,7 +14,7 @@
                         @if (auth()->user()->role === App\Enums\Role::Teacher)
                             <a href="{{ route('teach.classes') }}" class="underline">Create a class</a> first.
                         @else
-                            Join a class from your dashboard first.
+                            Use the + button in the sidebar to join a class first.
                         @endif
                     </p>
                 @else
