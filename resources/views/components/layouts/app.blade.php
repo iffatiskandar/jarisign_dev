@@ -32,7 +32,7 @@
             $isStudent = $user->role === \App\Enums\Role::Student;
         @endphp
         <div class="min-h-screen">
-            <header class="sticky top-0 z-30 flex h-16 items-center justify-between gap-2 border-b-2 border-line bg-bg/95 px-3 backdrop-blur sm:px-4">
+            <header class="sticky top-0 z-30 flex h-16 items-center justify-between gap-2 border-b-2 border-line bg-bg px-3 sm:px-4">
                 <div class="flex min-w-0 items-center gap-1">
                     <button type="button" data-sidebar-toggle aria-controls="app-sidebar" aria-expanded="true" aria-label="Collapse sidebar" title="Collapse sidebar" class="icon-btn">
                         <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true">
@@ -131,12 +131,21 @@
                     </a>
 
                     <nav aria-label="Main" class="flex flex-wrap items-center gap-1 text-sm sm:gap-1.5">
-                        <a href="{{ route('library.index') }}" class="nav-link" @if (request()->routeIs('library.index')) aria-current="page" @endif>Library</a>
-                        <a href="{{ route('login') }}" class="nav-link">Log in</a>
-                        <a href="{{ route('register') }}" class="btn btn-primary px-4 py-1.5 text-xs">Register</a>
-                        <button type="button" class="btn btn-ghost px-4 py-1.5 text-xs" data-theme-toggle aria-label="Switch to light theme">
-                            <span class="theme-glyph mr-1.5" aria-hidden="true"></span>
-                            <span data-theme-label>Light</span>
+                        <a href="{{ route('library.index') }}" class="icon-btn" aria-label="Library" title="Library" @if (request()->routeIs('library.index')) aria-current="page" @endif>
+                            <x-nav-icon name="library" />
+                            <span class="sr-only">Library</span>
+                        </a>
+                        <a href="{{ route('login') }}" class="icon-btn" aria-label="Log in" title="Log in">
+                            <x-nav-icon name="login" />
+                            <span class="sr-only">Log in</span>
+                        </a>
+                        <a href="{{ route('register') }}" class="icon-btn" aria-label="Register" title="Register">
+                            <x-nav-icon name="register" />
+                            <span class="sr-only">Register</span>
+                        </a>
+                        <button type="button" class="icon-btn" data-theme-toggle aria-label="Switch to dark theme" title="Switch to dark theme">
+                            <span class="theme-glyph text-lg leading-none" aria-hidden="true"></span>
+                            <span class="sr-only" data-theme-label>Dark</span>
                         </button>
                     </nav>
                 </div>
