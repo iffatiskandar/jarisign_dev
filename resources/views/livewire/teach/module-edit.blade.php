@@ -1,5 +1,5 @@
 <div class="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6">
-    <a href="{{ route('teach.modules') }}" class="text-sm text-muted underline">&larr; All modules</a>
+    <a href="{{ route('teach.modules') }}" class="btn btn-ghost btn-sm">&larr; All modules</a>
 
     <h1 class="mt-2 text-2xl font-semibold tracking-tight">{{ $module->title }}</h1>
 
@@ -59,7 +59,7 @@
                             <td>{{ $item->sign->name }}</td>
                             <td>{{ $item->sign->category }}</td>
                             <td>
-                                <button type="button" wire:click="removeItem({{ $item->id }})" wire:confirm="Remove this sign from the module?" class="text-sm underline">Remove</button>
+                                <button type="button" wire:click="removeItem({{ $item->id }})" wire:confirm="Remove this sign from the module?" class="btn btn-ghost btn-sm">Remove</button>
                             </td>
                         </tr>
                     @endforeach

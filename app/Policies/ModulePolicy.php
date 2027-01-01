@@ -27,11 +27,6 @@ class ModulePolicy
         return $module->is_published && $module->isUnlockedFor($user);
     }
 
-    public function create(User $user): bool
-    {
-        return $user->isVerifiedTeacher() || $user->isAdmin();
-    }
-
     public function update(User $user, Module $module): bool
     {
         return $user->isAdmin()

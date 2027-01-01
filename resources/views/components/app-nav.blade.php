@@ -107,10 +107,6 @@
                     <x-nav-icon name="feedback" />
                     <span class="sidebar-label">Feedback</span>
                 </a>
-                <a href="{{ route('teach.debug') }}" class="sidebar-link" aria-label="Debug" title="Debug" @if (request()->routeIs('teach.debug')) aria-current="page" @endif>
-                    <x-nav-icon name="debug" />
-                    <span class="sidebar-label">Debug</span>
-                </a>
             </div>
         @endif
     @endif

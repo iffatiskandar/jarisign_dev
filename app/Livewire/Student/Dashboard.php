@@ -104,17 +104,12 @@ class Dashboard extends Component
             ['label' => 'Open feedback', 'value' => $openFeedbackCount, 'url' => route('teach.feedback')],
         ];
 
-        $managementRoutes = $isAdmin
-            ? ['admin.teachers' => 'Teachers', 'teach.classes' => 'Classes', 'teach.students' => 'Students', 'teach.modules' => 'Modules', 'teach.assignments' => 'Assignments', 'teach.feedback' => 'Feedback', 'teach.debug' => 'Debug']
-            : ['teach.classes' => 'Classes', 'teach.students' => 'Students', 'teach.modules' => 'Modules', 'teach.assignments' => 'Assignments', 'teach.feedback' => 'Feedback', 'teach.debug' => 'Debug'];
-
         return view('livewire.teach.staff-dashboard', [
             'isAdmin' => $isAdmin,
             'isVerifiedTeacher' => $user->role !== Role::Teacher || $user->isVerifiedTeacher(),
             'pendingTeacherCount' => $isAdmin ? TeacherProfile::whereNull('verified_at')->count() : 0,
             'stats' => $stats,
             'recentAttempts' => $recentAttempts,
-            'managementRoutes' => $managementRoutes,
         ])->layout('components.layouts.app', ['title' => 'Dashboard — JariSign']);
     }
 

@@ -1,5 +1,5 @@
 <div class="mx-auto w-full max-w-4xl px-4 py-10 sm:px-6">
-    <a href="{{ route('teach.feedback') }}" class="text-sm text-muted underline">&larr; Feedback</a>
+    <a href="{{ route('teach.feedback') }}" class="btn btn-ghost btn-sm">&larr; Feedback</a>
 
     <div class="card mt-4">
         <div class="flex flex-wrap items-start justify-between gap-3">

@@ -34,22 +34,26 @@
                             </td>
                             <td>{{ $item->status }}</td>
                             <td class="whitespace-nowrap align-top">
-                                <a href="{{ route('teach.feedback.show', $item) }}" class="text-sm underline">Show</a>
+                                <div class="flex flex-wrap gap-2">
+                                    <a href="{{ route('teach.feedback.show', $item) }}" class="btn btn-primary btn-sm">Show</a>
+                                    @can('update', $item)
+                                        @if ($item->status === 'open')
+                                            <button type="button" wire:click="resolve({{ $item->id }})" class="btn btn-ghost btn-sm">Resolve</button>
+                                        @else
+                                            <button type="button" wire:click="reopen({{ $item->id }})" class="btn btn-ghost btn-sm">Reopen</button>
+                                        @endif
+                                    @endcan
+                                    @can('delete', $item)
+                                        <button type="button" wire:click="delete({{ $item->id }})" wire:confirm="Delete this feedback?" class="btn btn-ghost btn-sm">Delete</button>
+                                    @endcan
+                                </div>
                                 @can('update', $item)
-                                    @if ($item->status === 'open')
-                                        <button type="button" wire:click="resolve({{ $item->id }})" class="ml-3 text-sm underline">Resolve</button>
-                                    @else
-                                        <button type="button" wire:click="reopen({{ $item->id }})" class="ml-3 text-sm underline">Reopen</button>
-                                    @endif
                                     <form wire:submit="reply({{ $item->id }})" class="mt-2 flex flex-col gap-1">
                                         <label for="reply-{{ $item->id }}" class="sr-only">Reply to {{ $item->author?->name }}</label>
                                         <textarea id="reply-{{ $item->id }}" wire:model="replies.{{ $item->id }}" class="input" rows="2" maxlength="2000" placeholder="Reply…"></textarea>
                                         @error('replies.'.$item->id) <p class="text-sm text-accent">{{ $message }}</p> @enderror
                                         <button type="submit" class="btn btn-primary self-start">Send reply</button>
                                     </form>
-                                @endcan
-                                @can('delete', $item)
-                                    <button type="button" wire:click="delete({{ $item->id }})" wire:confirm="Delete this feedback?" class="ml-3 text-sm underline">Delete</button>
                                 @endcan
                             </td>
                         </tr>

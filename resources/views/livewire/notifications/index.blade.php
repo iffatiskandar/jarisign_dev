@@ -27,7 +27,7 @@
                                 <p class="mt-1 text-xs text-muted">{{ $notification->created_at?->diffForHumans() }}</p>
                             </div>
                             @if ($notification->read_at === null)
-                                <button type="button" wire:click="markRead('{{ $notification->id }}')" class="text-sm underline">Mark read</button>
+                                <button type="button" wire:click="markRead('{{ $notification->id }}')" class="btn btn-ghost btn-sm">Mark read</button>
                             @endif
                         </div>
                     </li>

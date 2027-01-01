@@ -7,38 +7,9 @@ use Livewire\Component;
 
 class ModuleIndex extends Component
 {
-    public string $title = '';
-
-    public string $description = '';
-
-    public int $unlock_threshold = 80;
-
-    public bool $is_published = false;
-
     public function mount(): void
     {
         $this->authorize('viewAny', Module::class);
-    }
-
-    public function save(): void
-    {
-        $this->authorize('create', Module::class);
-
-        $data = $this->validate([
-            'title' => ['required', 'string', 'max:255'],
-            'description' => ['nullable', 'string', 'max:2000'],
-            'unlock_threshold' => ['required', 'integer', 'min:1', 'max:100'],
-            'is_published' => ['boolean'],
-        ]);
-
-        Module::create($data + [
-            'slug' => Module::newSlug($data['title']),
-            'position' => (int) Module::max('position') + 1,
-            'created_by' => auth()->id(),
-        ]);
-
-        $this->reset('title', 'description', 'unlock_threshold', 'is_published');
-        session()->flash('status', 'Module created.');
     }
 
     public function delete(int $id): void

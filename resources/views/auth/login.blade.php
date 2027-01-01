@@ -22,10 +22,10 @@
             </label>
             <div class="flex flex-wrap items-center justify-between gap-3">
                 <button type="submit" class="btn btn-primary">Log in</button>
-                <a href="{{ route('password.request') }}" class="text-sm text-muted underline">Forgot password?</a>
+                <a href="{{ route('password.request') }}" class="btn btn-ghost btn-sm">Forgot password?</a>
             </div>
-            <p class="text-sm text-muted">
-                New here? <a href="{{ route('register') }}" class="underline">Create an account</a>
+            <p class="flex flex-wrap items-center gap-2 text-sm text-muted">
+                New here? <a href="{{ route('register') }}" class="btn btn-ghost btn-sm">Create an account</a>
             </p>
         </form>
     </section>

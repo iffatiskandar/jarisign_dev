@@ -44,6 +44,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/dashboard', Dashboard::class)->name('dashboard');
     Route::get('/notifications', NotificationsIndex::class)->name('notifications.index');
     Route::get('/messages', MessagesIndex::class)->name('messages.index');
+    Route::get('/profile', \App\Livewire\Profile\Edit::class)->name('profile');
     Route::get('/learn/onboarding', Onboarding::class)->name('learn.onboarding');
     Route::get('/learn/feedback', StudentFeedback::class)->name('learn.feedback');
     Route::get('/learn/metrics', StudentMetrics::class)->name('learn.metrics');

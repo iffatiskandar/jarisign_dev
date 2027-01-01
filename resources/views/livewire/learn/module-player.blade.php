@@ -1,8 +1,8 @@
 <div class="mx-auto w-full max-w-5xl px-4 py-10 sm:px-6">
     @if ($items->count() === 1)
-        <a href="{{ route('dashboard') }}" class="text-sm text-muted underline">&larr; Dashboard</a>
+        <a href="{{ route('dashboard') }}" class="btn btn-ghost btn-sm">&larr; Dashboard</a>
     @else
-        <a href="{{ route('learn.modules.show', $module) }}" class="text-sm text-muted underline">&larr; {{ $module->title }}</a>
+        <a href="{{ route('learn.modules.show', $module) }}" class="btn btn-ghost btn-sm">&larr; {{ $module->title }}</a>
     @endif
 
     <h1 class="mt-4 text-2xl font-semibold tracking-tight">{{ $module->title }}</h1>

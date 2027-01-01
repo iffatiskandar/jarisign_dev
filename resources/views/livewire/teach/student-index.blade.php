@@ -3,6 +3,37 @@
         <h1 class="text-2xl font-semibold tracking-tight">Students</h1>
     </div>
 
+    <x-auth-status />
+
+    @if ($editingId)
+        <form wire:submit="saveEdit" class="card mt-6 space-y-4">
+            <h2 class="text-lg font-semibold">Edit student profile</h2>
+
+            <div class="grid gap-4 sm:grid-cols-3">
+                <div>
+                    <label for="student-edit-name" class="label">Name</label>
+                    <input id="student-edit-name" type="text" wire:model="editName" class="input" required>
+                    @error('editName') <p class="mt-1 text-sm text-accent">{{ $message }}</p> @enderror
+                </div>
+                <div>
+                    <label for="student-edit-email" class="label">Email</label>
+                    <input id="student-edit-email" type="email" wire:model="editEmail" class="input" required>
+                    @error('editEmail') <p class="mt-1 text-sm text-accent">{{ $message }}</p> @enderror
+                </div>
+                <div>
+                    <label for="student-edit-phone" class="label">Phone</label>
+                    <input id="student-edit-phone" type="tel" wire:model="editPhone" class="input">
+                    @error('editPhone') <p class="mt-1 text-sm text-accent">{{ $message }}</p> @enderror
+                </div>
+            </div>
+
+            <div class="flex flex-wrap gap-3">
+                <button type="submit" class="btn btn-primary">Save changes</button>
+                <button type="button" wire:click="cancelEdit" class="btn btn-ghost">Cancel</button>
+            </div>
+        </form>
+    @endif
+
     <div class="card mt-6">
         <label for="student-search" class="label">Search students</label>
         <input id="student-search" type="search" wire:model.live.debounce.300ms="search" class="input"
@@ -24,6 +55,9 @@
                         <th scope="col">Attempts</th>
                         <th scope="col">Avg score</th>
                         <th scope="col">Last attempt</th>
+                        @if (auth()->user()->isAdmin())
+                            <th scope="col"><span class="sr-only">Actions</span></th>
+                        @endif
                     </tr>
                 </thead>
                 <tbody>
@@ -43,6 +77,11 @@
                             <td>{{ $student->completed_attempts_count }}</td>
                             <td>{{ $student->average_score === null ? '—' : number_format((float) $student->average_score, 1) }}</td>
                             <td>{{ $student->last_attempt_at ? \Illuminate\Support\Carbon::parse($student->last_attempt_at)->diffForHumans() : '—' }}</td>
+                            @if (auth()->user()->isAdmin())
+                                <td class="whitespace-nowrap">
+                                    <button type="button" wire:click="edit({{ $student->id }})" class="btn btn-primary btn-sm">Edit</button>
+                                </td>
+                            @endif
                         </tr>
                     @endforeach
                 </tbody>

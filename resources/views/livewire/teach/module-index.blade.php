@@ -3,43 +3,11 @@
 
     @if (! auth()->user()->isAdmin() && ! auth()->user()->isVerifiedTeacher())
         <p class="mt-4 rounded border border-line bg-surface-2 px-3 py-2 text-sm" role="status">
-            Your teacher account is pending admin verification. You can browse, but not create modules yet.
+            Your teacher account is pending admin verification. You can browse modules.
         </p>
     @endif
 
     <x-auth-status />
-
-    @can('create', App\Models\Module::class)
-        <form wire:submit="save" class="card mt-6 space-y-4">
-            <h2 class="text-lg font-semibold">New module</h2>
-
-            <div>
-                <label for="module-title" class="label">Title</label>
-                <input id="module-title" type="text" wire:model="title" class="input" required>
-                @error('title') <p class="mt-1 text-sm text-accent">{{ $message }}</p> @enderror
-            </div>
-
-            <div>
-                <label for="module-description" class="label">Description</label>
-                <textarea id="module-description" wire:model="description" rows="2" class="input"></textarea>
-                @error('description') <p class="mt-1 text-sm text-accent">{{ $message }}</p> @enderror
-            </div>
-
-            <div class="grid gap-4 sm:grid-cols-2">
-                <div>
-                    <label for="module-threshold" class="label">Unlock threshold (%)</label>
-                    <input id="module-threshold" type="number" min="1" max="100" wire:model="unlock_threshold" class="input">
-                    @error('unlock_threshold') <p class="mt-1 text-sm text-accent">{{ $message }}</p> @enderror
-                </div>
-                <label class="flex items-center gap-2 self-end text-sm">
-                    <input type="checkbox" wire:model="is_published" class="h-4 w-4">
-                    Published
-                </label>
-            </div>
-
-            <button type="submit" class="btn btn-primary">Create module</button>
-        </form>
-    @endcan
 
     <div class="card mt-6 overflow-x-auto">
         @if ($modules->isEmpty())
@@ -64,12 +32,12 @@
                             <td>{{ $module->items_count }}</td>
                             <td>{{ $module->is_published ? 'Yes' : 'No' }}</td>
                             <td class="whitespace-nowrap">
-                                <a href="{{ route('learn.modules.show', $module) }}" class="text-sm underline">Show</a>
+                                <a href="{{ route('learn.modules.show', $module) }}" class="btn btn-ghost btn-sm">Show</a>
                                 @can('update', $module)
-                                    <a href="{{ route('teach.modules.edit', $module) }}" class="ml-3 text-sm underline">Edit</a>
+                                    <a href="{{ route('teach.modules.edit', $module) }}" class="btn btn-primary btn-sm ml-2">Edit</a>
                                 @endcan
                                 @can('delete', $module)
-                                    <button type="button" wire:click="delete({{ $module->id }})" wire:confirm="Delete this module?" class="ml-3 text-sm underline">Delete</button>
+                                    <button type="button" wire:click="delete({{ $module->id }})" wire:confirm="Delete this module?" class="btn btn-ghost btn-sm ml-2">Delete</button>
                                 @endcan
                             </td>
                         </tr>

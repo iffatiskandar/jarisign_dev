@@ -4,6 +4,7 @@ namespace App\Livewire\Teach;
 
 use App\Enums\Role;
 use App\Models\User;
+use Illuminate\Validation\Rule;
 use Livewire\Component;
 use Livewire\WithPagination;
 
@@ -13,10 +14,56 @@ class StudentIndex extends Component
 
     public string $search = '';
 
+    public ?int $editingId = null;
+
+    public string $editName = '';
+
+    public string $editEmail = '';
+
+    public string $editPhone = '';
+
     public function mount(): void
     {
         $user = auth()->user();
         abort_unless($user !== null && ($user->isAdmin() || $user->isVerifiedTeacher()), 403);
+    }
+
+    public function edit(int $id): void
+    {
+        abort_unless(auth()->user()->isAdmin(), 403);
+
+        $student = User::where('role', Role::Student)->findOrFail($id);
+        $this->editingId = $student->id;
+        $this->editName = $student->name;
+        $this->editEmail = $student->email;
+        $this->editPhone = (string) $student->phone;
+    }
+
+    public function cancelEdit(): void
+    {
+        $this->reset('editingId', 'editName', 'editEmail', 'editPhone');
+    }
+
+    public function saveEdit(): void
+    {
+        abort_unless(auth()->user()->isAdmin(), 403);
+
+        $student = User::where('role', Role::Student)->findOrFail($this->editingId);
+
+        $data = $this->validate([
+            'editName' => ['required', 'string', 'max:255'],
+            'editEmail' => ['required', 'string', 'email', 'max:255', Rule::unique('users', 'email')->ignore($student->id)],
+            'editPhone' => ['nullable', 'string', 'max:32'],
+        ]);
+
+        $student->update([
+            'name' => $data['editName'],
+            'email' => $data['editEmail'],
+            'phone' => $data['editPhone'] ?: null,
+        ]);
+
+        $this->cancelEdit();
+        session()->flash('status', 'Student profile saved.');
     }
 
     public function updatedSearch(): void

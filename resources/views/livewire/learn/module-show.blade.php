@@ -1,5 +1,5 @@
 <div class="mx-auto w-full max-w-4xl px-4 py-10 sm:px-6">
-    <a href="{{ route('dashboard') }}" class="text-sm text-muted underline">&larr; Dashboard</a>
+    <a href="{{ route('dashboard') }}" class="btn btn-ghost btn-sm">&larr; Dashboard</a>
 
     <h1 class="mt-2 text-3xl font-semibold tracking-tight">{{ $module->title }}</h1>
 

@@ -168,7 +168,9 @@ class StaffDashboardTest extends TestCase
             ->assertSee('>Teach</p>', false)
             ->assertDontSee('>Admin</p>', false)
             ->assertSee(route('teach.classes'), false)
-            ->assertDontSee(route('admin.teachers'), false);
+            ->assertDontSee(route('admin.teachers'), false)
+            ->assertDontSee(route('teach.debug'), false)
+            ->assertDontSee('Quick links');
     }
 
     public function test_unverified_teacher_sees_verification_notice_on_dashboard(): void

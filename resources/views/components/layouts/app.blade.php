@@ -56,23 +56,6 @@
                     </button>
 
                     <div class="relative" data-menu-root>
-                        <button type="button" class="icon-btn" data-menu-toggle aria-expanded="false" aria-controls="settings-menu" aria-label="Settings" title="Settings">
-                            <x-nav-icon name="settings" />
-                        </button>
-                        <div id="settings-menu" data-menu class="absolute right-0 top-full z-50 mt-2 hidden w-64 rounded-2xl border-2 border-line bg-surface p-2 shadow-xl">
-                            <p class="nav-heading px-3 pb-1 pt-1.5">Settings</p>
-                            <button type="button" class="menu-link flex w-full items-center gap-2 text-left" data-theme-toggle aria-label="Switch to dark theme" title="Switch to dark theme">
-                                <span class="theme-glyph w-5 text-center" aria-hidden="true"></span>
-                                <span>Switch theme</span>
-                            </button>
-                            <form method="POST" action="{{ route('logout') }}">
-                                @csrf
-                                <button type="submit" class="menu-link w-full text-left">Log out</button>
-                            </form>
-                        </div>
-                    </div>
-
-                    <div class="relative" data-menu-root>
                         <button type="button" class="grid h-10 w-10 place-items-center rounded-full bg-accent-soft text-sm font-extrabold text-ink transition hover:ring-2 hover:ring-line-strong" data-menu-toggle aria-expanded="false" aria-controls="profile-menu" aria-label="Account menu for {{ $user->name }}" title="{{ $user->name }}">
                             {{ strtoupper(mb_substr($user->name, 0, 1)) }}
                         </button>
@@ -83,6 +66,10 @@
                                 <p class="truncate text-xs capitalize text-muted">{{ $user->role->value }}</p>
                             </div>
                             <div class="my-1 border-t border-line"></div>
+                            <a href="{{ route('profile') }}" class="menu-link flex w-full items-center gap-2" aria-label="Edit profile" title="Edit profile">
+                                <x-nav-icon name="settings" />
+                                <span>Edit profile</span>
+                            </a>
                             <form method="POST" action="{{ route('logout') }}">
                                 @csrf
                                 <button type="submit" class="menu-link w-full text-left">Log out</button>

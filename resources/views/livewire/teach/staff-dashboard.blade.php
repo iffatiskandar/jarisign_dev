@@ -4,15 +4,15 @@
     <x-auth-status />
 
     @if ($isAdmin && $pendingTeacherCount > 0)
-        <p class="mt-4 rounded border border-line bg-surface-2 px-3 py-2 text-sm" role="status">
-            {{ $pendingTeacherCount }} teacher{{ $pendingTeacherCount === 1 ? '' : 's' }} awaiting verification.
-            <a href="{{ route('admin.teachers') }}" class="font-semibold underline">Review teachers</a>
+        <p class="mt-4 flex flex-wrap items-center gap-2 rounded border border-line bg-surface-2 px-3 py-2 text-sm" role="status">
+            <span>{{ $pendingTeacherCount }} teacher{{ $pendingTeacherCount === 1 ? '' : 's' }} awaiting verification.</span>
+            <a href="{{ route('admin.teachers') }}" class="btn btn-primary btn-sm">Review teachers</a>
         </p>
     @endif
 
     @if (! $isVerifiedTeacher)
         <p class="mt-4 rounded border border-line bg-surface-2 px-3 py-2 text-sm" role="status">
-            Your teacher account is not verified yet. You can browse, but creating classes and modules waits for admin approval.
+            Your teacher account is not verified yet. You can browse, but creating classes waits for admin approval.
         </p>
     @endif
 
@@ -25,7 +25,7 @@
         @endforeach
     </div>
 
-    <div class="mt-6 grid gap-6 lg:grid-cols-[1.4fr_1fr]">
+    <div class="mt-6">
         <section class="card overflow-x-auto">
             <h2 class="text-lg font-semibold">Recent attempts</h2>
             @if ($recentAttempts->isEmpty())
@@ -54,15 +54,6 @@
                     </tbody>
                 </table>
             @endif
-        </section>
-
-        <section class="card">
-            <h2 class="text-lg font-semibold">Quick links</h2>
-            <div class="mt-3 flex flex-wrap gap-2">
-                @foreach ($managementRoutes as $routeName => $label)
-                    <a href="{{ route($routeName) }}" class="btn btn-ghost">{{ $label }}</a>
-                @endforeach
-            </div>
         </section>
     </div>
 </div>

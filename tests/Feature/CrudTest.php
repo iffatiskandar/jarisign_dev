@@ -156,24 +156,17 @@ class CrudTest extends TestCase
         $this->actingAs($other)->get(route('teach.classes.show', $class))->assertForbidden();
     }
 
-    public function test_teacher_creates_module_and_manages_sign_items(): void
+    public function test_teacher_manages_sign_items_in_existing_module(): void
     {
         $teacher = User::factory()->teacher()->create();
         $signA = $this->makeSign('A');
         $signB = $this->makeSign('B');
+        $module = $this->makeModule($teacher, ['title' => 'Daily Words', 'slug' => 'daily-words', 'is_published' => true, 'unlock_threshold' => 85]);
 
+        $this->assertFalse($teacher->can('create', Module::class));
         Livewire::actingAs($teacher)
             ->test(ModuleIndex::class)
-            ->set('title', 'Daily Words')
-            ->set('unlock_threshold', 85)
-            ->set('is_published', true)
-            ->call('save')
-            ->assertHasNoErrors();
-
-        $module = Module::where('title', 'Daily Words')->firstOrFail();
-        $this->assertSame('daily-words', $module->slug);
-        $this->assertSame($teacher->id, $module->created_by);
-        $this->assertTrue($module->is_published);
+            ->assertDontSee('Create module');
 
         Livewire::actingAs($teacher)
             ->test(ModuleEdit::class, ['module' => $module])

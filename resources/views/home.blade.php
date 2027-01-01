@@ -12,7 +12,7 @@
                 </p>
 
                 <h1 class="mt-5 text-4xl leading-[1.05] font-extrabold tracking-tight sm:text-5xl lg:text-6xl">
-                    Malaysian Sign Language <span class="font-hand font-bold text-accent">made accessible.</span>
+                    Learning Malaysian Sign Language, <span class="font-hand font-bold text-accent">made accessible.</span>
                 </h1>
 
                 <div class="mt-8 flex flex-wrap gap-3">

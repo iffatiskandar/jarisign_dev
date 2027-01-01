@@ -119,7 +119,7 @@
                     @endphp
                     <li wire:key="map-node-{{ $node['id'] }}" class="flex flex-wrap items-center justify-between gap-2 rounded-xl border-2 px-3 py-2 {{ $meta['tone'] }}">
                         @if ($linked)
-                            <a href="{{ $node['url'] }}" class="font-semibold underline">{{ $node['title'] }}</a>
+                            <a href="{{ $node['url'] }}" class="btn btn-ghost btn-sm">{{ $node['title'] }}</a>
                         @else
                             <span class="font-semibold">{{ $node['title'] }}</span>
                         @endif

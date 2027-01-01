@@ -1,5 +1,5 @@
 <div class="mx-auto w-full max-w-5xl px-4 py-10 sm:px-6">
-    <a href="{{ route('dashboard') }}" class="text-sm text-muted underline">&larr; Dashboard</a>
+    <a href="{{ route('dashboard') }}" class="btn btn-ghost btn-sm">&larr; Dashboard</a>
     <h1 class="text-2xl font-semibold tracking-tight">My metrics</h1>
 
     <dl class="mt-6 grid gap-4 sm:grid-cols-3 lg:grid-cols-6">
@@ -43,7 +43,7 @@
                             </span>
                         </div>
                         <details class="mt-2">
-                            <summary class="cursor-pointer text-sm underline">Gloss transcript</summary>
+                            <summary class="btn btn-ghost btn-sm cursor-pointer list-none">Gloss transcript</summary>
                             <x-gloss-transcript :lines="$transcripts[$attempt->id]" class="mt-2" />
                         </details>
                     </li>
