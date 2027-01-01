@@ -33,7 +33,7 @@
             </div>
             <div class="flex flex-wrap items-center justify-between gap-3">
                 <button type="submit" class="btn btn-primary">Register</button>
-                <a href="{{ route('login') }}" class="btn btn-ghost btn-sm">Already have an account?</a>
+                <a href="{{ route('login') }}" class="btn btn-ghost">Already have an account?</a>
             </div>
         </form>
     </section>

@@ -11,7 +11,7 @@
                     <p class="mt-2 text-sm text-muted">
                         No classes available yet.
                         @if (auth()->user()->role === App\Enums\Role::Teacher)
-                            <a href="{{ route('teach.classes') }}" class="btn btn-primary btn-sm">Create a class</a>
+                            <a href="{{ route('teach.classes') }}" class="btn btn-primary">Create a class</a>
                         @else
                             Use the + button in the sidebar to join a class first.
                         @endif
@@ -57,7 +57,7 @@
                                 <button
                                     type="button"
                                     wire:click="openThread({{ $thread->id }})"
-                                    class="btn min-w-0 flex-1 justify-start px-3 py-2 text-left {{ $activeId === $thread->id ? 'btn-primary' : 'btn-ghost' }}"
+                                    class="btn min-w-0 flex-1 justify-start text-left {{ $activeId === $thread->id ? 'btn-primary' : 'btn-ghost' }}"
                                     @if ($activeId === $thread->id) aria-pressed="true" @endif
                                 >
                                     <span class="truncate">{{ $thread->subject }}</span>
@@ -75,7 +75,7 @@
                 <h2 class="text-lg font-semibold">Thread</h2>
                 <p class="mt-2 text-sm text-muted">Select a thread.</p>
             @else
-                <button type="button" wire:click="closeThread" class="btn btn-ghost btn-sm mb-3 lg:hidden">&larr; All threads</button>
+                <button type="button" wire:click="closeThread" class="btn btn-ghost mb-3 lg:hidden">&larr; All threads</button>
                 <h2 class="text-lg font-semibold">{{ $activeThread->subject }}</h2>
                 <p class="mt-1 text-xs text-muted">{{ $activeThread->scope === 'system' ? 'System-wide' : $activeThread->classRoom?->name }}</p>
 

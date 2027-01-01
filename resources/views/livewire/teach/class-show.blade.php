@@ -1,9 +1,9 @@
 <div class="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6">
-    <a href="{{ route('teach.classes') }}" class="btn btn-ghost btn-sm">&larr; All classes</a>
+    <a href="{{ route('teach.classes') }}" class="btn btn-ghost">&larr; All classes</a>
 
     <div class="mt-2 flex flex-wrap items-center justify-between gap-3">
         <h1 class="text-2xl font-semibold tracking-tight">{{ $class->name }}</h1>
-        <a href="{{ route('teach.classes.metrics', $class) }}" class="btn btn-ghost btn-sm">Class metrics</a>
+        <a href="{{ route('teach.classes.metrics', $class) }}" class="btn btn-ghost">Class metrics</a>
     </div>
     <p class="mt-1 text-sm text-muted">
         Invite code <span class="font-mono text-ink">{{ $class->code }}</span>
@@ -54,8 +54,8 @@
                             <td>{{ $member->joined_at?->toDateString() ?? '—' }}</td>
                             <td class="whitespace-nowrap">
                                 @can('update', $class)
-                                    <button type="button" wire:click="generateLinkCode({{ $member->id }})" class="btn btn-ghost btn-sm">Parent link code</button>
-                                    <button type="button" wire:click="removeMember({{ $member->id }})" wire:confirm="Remove this student from the class?" class="btn btn-ghost btn-sm ml-2">Remove</button>
+                                    <button type="button" wire:click="generateLinkCode({{ $member->id }})" class="btn btn-ghost">Parent link code</button>
+                                    <button type="button" wire:click="removeMember({{ $member->id }})" wire:confirm="Remove this student from the class?" class="btn btn-ghost ml-2">Remove</button>
                                 @endcan
                             </td>
                         </tr>
@@ -82,7 +82,7 @@
                         <span class="font-mono">{{ $invite->code }}</span>
                         <span class="text-muted">expires {{ $invite->expires_at?->toDateString() ?? 'never' }}</span>
                         @can('update', $class)
-                            <button type="button" wire:click="revokeInvite({{ $invite->id }})" wire:confirm="Revoke this invite code?" class="btn btn-ghost btn-sm">Revoke</button>
+                            <button type="button" wire:click="revokeInvite({{ $invite->id }})" wire:confirm="Revoke this invite code?" class="btn btn-ghost">Revoke</button>
                         @endcan
                     </li>
                 @endforeach

@@ -1,5 +1,5 @@
 <div class="mx-auto w-full max-w-4xl px-4 py-10 sm:px-6">
-    <a href="{{ route('teach.assignments') }}" class="btn btn-ghost btn-sm">&larr; Assignments</a>
+    <a href="{{ route('teach.assignments') }}" class="btn btn-ghost">&larr; Assignments</a>
 
     <div class="card mt-4">
         <h1 class="text-2xl font-semibold tracking-tight">{{ $assignment->module?->title ?? 'Module' }}</h1>
@@ -25,7 +25,7 @@
                 <dt class="font-medium">Module</dt>
                 <dd>
                     @if ($assignment->module)
-                        <a href="{{ route('learn.modules.show', $assignment->module) }}" class="btn btn-ghost btn-sm">{{ $assignment->module->title }}</a>
+                        <a href="{{ route('learn.modules.show', $assignment->module) }}" class="btn btn-ghost">{{ $assignment->module->title }}</a>
                     @else
                         —
                     @endif

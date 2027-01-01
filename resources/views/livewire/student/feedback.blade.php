@@ -51,7 +51,7 @@
                                 <p class="mt-1 whitespace-pre-line">{{ $item->reply }}</p>
                             </blockquote>
                         @endif
-                        <button type="button" wire:click="deleteFeedback({{ $item->id }})" wire:confirm="Delete this feedback?" class="btn btn-ghost btn-sm mt-3">Delete</button>
+                        <button type="button" wire:click="deleteFeedback({{ $item->id }})" wire:confirm="Delete this feedback?" class="btn btn-ghost mt-3">Delete</button>
                     </li>
                 @endforeach
             </ul>

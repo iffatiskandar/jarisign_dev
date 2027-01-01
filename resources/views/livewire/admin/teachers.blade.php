@@ -59,11 +59,11 @@
                             <td>{{ $profile->school ?? '—' }}</td>
                             <td>{{ $profile->verified_at?->toDateTimeString() ?? 'Pending' }}</td>
                             <td class="whitespace-nowrap">
-                                <button type="button" wire:click="edit({{ $profile->id }})" class="btn btn-primary btn-sm">Edit</button>
+                                <button type="button" wire:click="edit({{ $profile->id }})" class="btn btn-primary">Edit</button>
                                 @if ($profile->verified_at)
-                                    <button type="button" wire:click="unverify({{ $profile->id }})" wire:confirm="Revoke this teacher's verification?" class="btn btn-ghost btn-sm">Revoke</button>
+                                    <button type="button" wire:click="unverify({{ $profile->id }})" wire:confirm="Revoke this teacher's verification?" class="btn btn-ghost">Revoke</button>
                                 @else
-                                    <button type="button" wire:click="verify({{ $profile->id }})" class="btn btn-primary btn-sm">Verify</button>
+                                    <button type="button" wire:click="verify({{ $profile->id }})" class="btn btn-primary">Verify</button>
                                 @endif
                             </td>
                         </tr>

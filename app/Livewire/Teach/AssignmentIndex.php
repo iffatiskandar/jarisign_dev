@@ -6,6 +6,8 @@ use App\Models\ClassRoom;
 use App\Models\ModelRegistry;
 use App\Models\Module;
 use App\Models\ModuleAssignment;
+use App\Models\User;
+use App\Notifications\AssignmentAssigned;
 use Illuminate\Validation\Rule;
 use Livewire\Component;
 
@@ -43,7 +45,7 @@ class AssignmentIndex extends Component
 
         Module::findOrFail($data['moduleId']);
 
-        ModuleAssignment::create([
+        $assignment = ModuleAssignment::create([
             'module_id' => $data['moduleId'],
             'class_id' => $class->id,
             'assigned_by' => auth()->id(),
@@ -51,6 +53,12 @@ class AssignmentIndex extends Component
             'unlock_threshold' => $data['unlockThreshold'],
             'required_model_version' => $data['requiredModelVersion'] ?: null,
         ]);
+
+        $class->members()->where('status', 'active')->with('student')->get()
+            ->map(fn ($member) => $member->student)
+            ->filter()
+            ->unique('id')
+            ->each(fn (User $student) => $student->notify(new AssignmentAssigned($assignment)));
 
         $this->reset('moduleId', 'classId', 'dueAt', 'unlockThreshold', 'requiredModelVersion');
         session()->flash('status', 'Module assigned.');

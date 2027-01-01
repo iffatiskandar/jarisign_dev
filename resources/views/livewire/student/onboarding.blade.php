@@ -1,5 +1,5 @@
 <div class="mx-auto w-full max-w-3xl px-4 py-10 sm:px-6">
-    <a href="{{ route('dashboard') }}" class="btn btn-ghost btn-sm">&larr; Dashboard</a>
+    <a href="{{ route('dashboard') }}" class="btn btn-ghost">&larr; Dashboard</a>
     <h1 class="mt-2 text-2xl font-semibold tracking-tight">Onboarding</h1>
 
     <x-auth-status />

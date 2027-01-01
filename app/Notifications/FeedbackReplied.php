@@ -17,6 +17,7 @@ class FeedbackReplied extends Notification
     public function toArray(object $notifiable): array
     {
         return [
+            'kind' => 'feedback',
             'feedback_id' => $this->feedback->id,
             'subject' => $this->feedback->subject,
             'reply' => $this->feedback->reply,

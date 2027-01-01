@@ -32,12 +32,12 @@
                             <td>{{ $module->items_count }}</td>
                             <td>{{ $module->is_published ? 'Yes' : 'No' }}</td>
                             <td class="whitespace-nowrap">
-                                <a href="{{ route('learn.modules.show', $module) }}" class="btn btn-ghost btn-sm">Show</a>
+                                <a href="{{ route('learn.modules.show', $module) }}" class="btn btn-ghost">Show</a>
                                 @can('update', $module)
-                                    <a href="{{ route('teach.modules.edit', $module) }}" class="btn btn-primary btn-sm ml-2">Edit</a>
+                                    <a href="{{ route('teach.modules.edit', $module) }}" class="btn btn-primary ml-2">Edit</a>
                                 @endcan
                                 @can('delete', $module)
-                                    <button type="button" wire:click="delete({{ $module->id }})" wire:confirm="Delete this module?" class="btn btn-ghost btn-sm ml-2">Delete</button>
+                                    <button type="button" wire:click="delete({{ $module->id }})" wire:confirm="Delete this module?" class="btn btn-ghost ml-2">Delete</button>
                                 @endcan
                             </td>
                         </tr>

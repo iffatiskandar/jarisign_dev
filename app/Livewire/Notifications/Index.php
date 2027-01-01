@@ -19,7 +19,8 @@ class Index extends Component
 
     public function render()
     {
-        $notifications = auth()->user()->notifications()->latest()->limit(50)->get();
+        $user = auth()->user();
+        $notifications = $user->notifications()->latest()->limit(50)->get();
 
         return view('livewire.notifications.index', ['notifications' => $notifications])
             ->layout('components.layouts.app', ['title' => 'Notifications — JariSign']);

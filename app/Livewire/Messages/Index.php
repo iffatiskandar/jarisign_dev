@@ -3,10 +3,12 @@
 namespace App\Livewire\Messages;
 
 use App\Enums\Role;
+use App\Models\ClassMember;
 use App\Models\ClassRoom;
 use App\Models\Message;
 use App\Models\Thread;
 use App\Models\User;
+use App\Notifications\MessageReceived;
 use Livewire\Component;
 
 class Index extends Component
@@ -76,10 +78,11 @@ class Index extends Component
             'created_by' => $user->id,
             'subject' => $data['newSubject'],
         ]);
-        $thread->messages()->create([
+        $message = $thread->messages()->create([
             'sender_id' => $user->id,
             'body' => $data['newBody'],
         ]);
+        $this->notifyThread($thread, $message, $user);
 
         $this->reset('newClassId', 'newSubject', 'newBody');
         $this->activeId = $thread->id;
@@ -98,13 +101,35 @@ class Index extends Component
         abort_unless($this->canViewThread($thread, $user), 403);
 
         $data = $this->validate(['replyBody' => ['required', 'string', 'max:2000']]);
-        $thread->messages()->create([
+        $message = $thread->messages()->create([
             'sender_id' => $user->id,
             'body' => $data['replyBody'],
         ]);
+        $this->notifyThread($thread, $message, $user);
 
         $this->reset('replyBody');
         session()->flash('status', 'Message sent.');
+    }
+
+    private function notifyThread(Thread $thread, Message $message, User $sender): void
+    {
+        if ($thread->class_id === null) {
+            $recipients = User::whereIn('role', [Role::Student, Role::Teacher])->get();
+        } else {
+            $class = ClassRoom::with('teacher')->find($thread->class_id);
+            if (! $class) {
+                return;
+            }
+            $recipients = $class->members()->where('status', 'active')->with('student')->get()
+                ->map(fn (ClassMember $member) => $member->student)
+                ->push($class->teacher)
+                ->filter()
+                ->unique('id');
+        }
+
+        $recipients
+            ->reject(fn (User $user) => $user->id === $sender->id)
+            ->each(fn (User $user) => $user->notify(new MessageReceived($thread, $message)));
     }
 
     private function canUseClass(User $user, ClassRoom $class): bool

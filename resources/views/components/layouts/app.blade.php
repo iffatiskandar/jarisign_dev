@@ -88,7 +88,7 @@
                             <span class="grid h-8 w-8 place-items-center rounded-full bg-accent text-base text-accent-ink" aria-hidden="true">J</span>
                             JariSign
                         </a>
-                        <button type="button" data-sidebar-close class="btn btn-ghost px-3 py-1 text-xs">Close</button>
+                        <button type="button" data-sidebar-close class="btn btn-ghost">Close</button>
                     </div>
 
                     <x-app-nav />

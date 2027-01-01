@@ -55,17 +55,17 @@
                     @foreach ($classes as $class)
                         <tr wire:key="class-{{ $class->id }}">
                             <td>
-                                <a href="{{ route('teach.classes.show', $class) }}" class="btn btn-ghost btn-sm">{{ $class->name }}</a>
+                                <a href="{{ route('teach.classes.show', $class) }}" class="btn btn-ghost">{{ $class->name }}</a>
                             </td>
                             <td class="font-mono text-xs">{{ $class->code }}</td>
                             <td>{{ $class->members_count }}</td>
                             <td class="whitespace-nowrap">
                                 @can('update', $class)
-                                    <button type="button" wire:click="edit({{ $class->id }})" class="btn btn-primary btn-sm">Edit</button>
-                                    <button type="button" wire:click="rotateCode({{ $class->id }})" wire:confirm="Rotate the join code? Students joining with the old code will be locked out." class="btn btn-ghost btn-sm ml-2">Rotate code</button>
+                                    <button type="button" wire:click="edit({{ $class->id }})" class="btn btn-primary">Edit</button>
+                                    <button type="button" wire:click="rotateCode({{ $class->id }})" wire:confirm="Rotate the join code? Students joining with the old code will be locked out." class="btn btn-ghost ml-2">Rotate code</button>
                                 @endcan
                                 @can('delete', $class)
-                                    <button type="button" wire:click="delete({{ $class->id }})" wire:confirm="Delete this class?" class="btn btn-ghost btn-sm ml-2">Delete</button>
+                                    <button type="button" wire:click="delete({{ $class->id }})" wire:confirm="Delete this class?" class="btn btn-ghost ml-2">Delete</button>
                                 @endcan
                             </td>
                         </tr>

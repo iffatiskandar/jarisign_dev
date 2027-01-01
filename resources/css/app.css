@@ -37,11 +37,6 @@
     --orange: oklch(72.3% 0.185 47.2);
     --magenta: oklch(67.1% 0.25 354.3);
 
-    --halftone: oklch(53.1% 0.205 288.5 / 0.16);
-    --dither: oklch(55.4% 0.219 353.3 / 0.1);
-    --scanline: oklch(26.1% 0.068 347.9 / 0.04);
-    --star-dot: oklch(55.4% 0.219 353.3 / 0.5);
-
     --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
     --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
 }
@@ -65,10 +60,6 @@
     --hand: oklch(81.3% 0.132 345.9);
     --shadow: oklch(0% 0 0 / 0.5);
 
-    --halftone: oklch(74.9% 0.124 297.8 / 0.2);
-    --dither: oklch(74% 0.195 348 / 0.14);
-    --scanline: oklch(95.9% 0.022 89.8 / 0.04);
-    --star-dot: oklch(74% 0.195 348 / 0.55);
 }
 
 @theme inline {
@@ -184,10 +175,6 @@
     .btn-ghost:hover {
         background-color: var(--ink);
         color: var(--bg);
-    }
-
-    .btn-sm {
-        @apply px-3 py-1.5 text-xs;
     }
 
     .card {
@@ -333,19 +320,6 @@
         overflow: hidden;
     }
 
-    .halftone {
-        background-image: radial-gradient(circle at 4px 4px, var(--halftone) 0 2px, transparent 2.5px);
-        background-size: 22px 22px;
-    }
-
-    .starfield {
-        background-image:
-            radial-gradient(circle at 20% 30%, var(--star-dot) 0 3px, transparent 4px),
-            radial-gradient(circle at 70% 60%, var(--halftone) 0 4px, transparent 5px),
-            radial-gradient(circle at 45% 80%, var(--dither) 0 3px, transparent 4px);
-        background-size: 160px 160px, 240px 240px, 300px 300px;
-    }
-
     .app-header,
     .app-footer {
         background-color: var(--bg);
@@ -399,13 +373,6 @@
         object-fit: cover;
     }
 
-    .horizon-band {
-        background:
-            radial-gradient(ellipse 60% 120% at 18% 100%, var(--lavender) 0%, transparent 70%),
-            radial-gradient(ellipse 50% 120% at 52% 100%, var(--peach) 0%, transparent 70%),
-            radial-gradient(ellipse 55% 120% at 84% 100%, var(--magenta) 0%, transparent 70%),
-            linear-gradient(to top, var(--yellow), transparent 85%);
-    }
 }
 
 /* Theme toggle glyph: shows the mode you are switching to. */

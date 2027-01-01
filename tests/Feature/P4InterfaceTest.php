@@ -87,12 +87,14 @@ class P4InterfaceTest extends TestCase
         ]);
     }
 
-    public function test_landing_page_shows_hero_and_horizon_band(): void
+    public function test_landing_page_shows_hero_without_decorative_bands(): void
     {
         $this->get('/')
             ->assertOk()
-            ->assertSee('horizon-band', false)
-            ->assertSee('Start learning')
+            ->assertSee('Start Learning')
+            ->assertDontSee('horizon-band', false)
+            ->assertDontSee('starfield', false)
+            ->assertDontSee('halftone', false)
             ->assertDontSee('hand-art', false)
             ->assertDontSee('placeholder motif');
     }
@@ -322,7 +324,7 @@ class P4InterfaceTest extends TestCase
             ->assertSet('modelVersion', 'static-mlp-fp32-v1');
     }
 
-    public function test_metrics_page_lists_attempts_transcripts_and_due_reviews(): void
+    public function test_metrics_page_shows_only_attempt_stats(): void
     {
         $teacher = User::factory()->teacher()->create();
         $student = User::factory()->student()->create();
@@ -358,10 +360,15 @@ class P4InterfaceTest extends TestCase
 
         $this->actingAs($student)->get(route('learn.metrics'))
             ->assertOk()
-            ->assertSee('88%')
-            ->assertSee('00:12')
-            ->assertSee('Gloss transcript')
-            ->assertSee('Due now');
+            ->assertSee('88.0%')
+            ->assertSee('Attempts')
+            ->assertSee('Average')
+            ->assertSee('Best')
+            ->assertSee('Passed')
+            ->assertDontSee('Gloss transcript')
+            ->assertDontSee('Due reviews')
+            ->assertDontSee('SRS cards')
+            ->assertDontSee('Due now');
 
         $this->actingAs($teacher)->get(route('learn.metrics'))->assertForbidden();
 

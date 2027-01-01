@@ -6,7 +6,7 @@
     @if ($isAdmin && $pendingTeacherCount > 0)
         <p class="mt-4 flex flex-wrap items-center gap-2 rounded border border-line bg-surface-2 px-3 py-2 text-sm" role="status">
             <span>{{ $pendingTeacherCount }} teacher{{ $pendingTeacherCount === 1 ? '' : 's' }} awaiting verification.</span>
-            <a href="{{ route('admin.teachers') }}" class="btn btn-primary btn-sm">Review teachers</a>
+            <a href="{{ route('admin.teachers') }}" class="btn btn-primary">Review teachers</a>
         </p>
     @endif
 

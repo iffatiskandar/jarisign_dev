@@ -79,7 +79,7 @@
                             <td>{{ $student->last_attempt_at ? \Illuminate\Support\Carbon::parse($student->last_attempt_at)->diffForHumans() : '—' }}</td>
                             @if (auth()->user()->isAdmin())
                                 <td class="whitespace-nowrap">
-                                    <button type="button" wire:click="edit({{ $student->id }})" class="btn btn-primary btn-sm">Edit</button>
+                                    <button type="button" wire:click="edit({{ $student->id }})" class="btn btn-primary">Edit</button>
                                 </td>
                             @endif
                         </tr>

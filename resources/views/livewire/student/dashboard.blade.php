@@ -7,7 +7,7 @@
         @unless ($onboarded)
             <p class="mt-4 flex flex-wrap items-center gap-2 rounded border border-line bg-surface-2 px-3 py-2 text-sm" role="status">
                 <span>Finish onboarding to add optional guardian consent.</span>
-                <a href="{{ route('learn.onboarding') }}" class="btn btn-primary btn-sm">Finish onboarding</a>
+                <a href="{{ route('learn.onboarding') }}" class="btn btn-primary">Finish onboarding</a>
             </p>
         @endunless
 
@@ -31,7 +31,7 @@
                         @foreach ($assignments as $assignment)
                             <tr wire:key="assigned-{{ $assignment->id }}">
                                 <td>
-                                    <a href="{{ route('learn.modules.play', $assignment->module) }}" class="btn btn-ghost btn-sm">
+                                    <a href="{{ route('learn.modules.play', $assignment->module) }}" class="btn btn-ghost">
                                         {{ $assignment->module->title }}
                                     </a>
                                 </td>
@@ -46,9 +46,9 @@
         </section>
     @elseif (auth()->user()->role !== App\Enums\Role::Parent)
         <div class="mt-4 flex flex-wrap gap-2">
-            <a href="{{ route('teach.classes') }}" class="btn btn-ghost btn-sm">Classes</a>
-            <a href="{{ route('teach.modules') }}" class="btn btn-ghost btn-sm">Modules</a>
-            <a href="{{ route('teach.assignments') }}" class="btn btn-ghost btn-sm">Assignments</a>
+            <a href="{{ route('teach.classes') }}" class="btn btn-ghost">Classes</a>
+            <a href="{{ route('teach.modules') }}" class="btn btn-ghost">Modules</a>
+            <a href="{{ route('teach.assignments') }}" class="btn btn-ghost">Assignments</a>
         </div>
     @endif
 </div>

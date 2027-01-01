@@ -31,7 +31,7 @@
                 <label for="join-class-code" class="sr-only">Class or invite code</label>
                 <input id="join-class-code" type="text" wire:model="joinCode" class="input mt-0" placeholder="Class or invite code" autocomplete="off" required autofocus>
                 @error('joinCode') <p class="text-xs text-accent">{{ $message }}</p> @enderror
-                <button type="submit" class="btn btn-primary w-full px-3 py-1.5 text-xs">Join class</button>
+                <button type="submit" class="btn btn-primary w-full">Join class</button>
             </form>
         </div>
     @endif

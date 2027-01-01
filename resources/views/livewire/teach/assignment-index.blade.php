@@ -78,9 +78,9 @@
                             <td>{{ $assignment->unlock_threshold }}%</td>
                             <td class="font-mono text-xs">{{ $assignment->required_model_version ?? 'any' }}</td>
                             <td>
-                                <a href="{{ route('teach.assignments.show', $assignment) }}" class="btn btn-primary btn-sm">Show</a>
+                                <a href="{{ route('teach.assignments.show', $assignment) }}" class="btn btn-primary">Show</a>
                                 @can('delete', $assignment)
-                                    <button type="button" wire:click="delete({{ $assignment->id }})" wire:confirm="Remove this assignment?" class="btn btn-ghost btn-sm ml-2">Delete</button>
+                                    <button type="button" wire:click="delete({{ $assignment->id }})" wire:confirm="Remove this assignment?" class="btn btn-ghost ml-2">Delete</button>
                                 @endcan
                             </td>
                         </tr>

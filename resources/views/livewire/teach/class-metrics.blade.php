@@ -1,5 +1,5 @@
 <div class="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6">
-    <a href="{{ route('teach.classes.show', $class) }}" class="btn btn-ghost btn-sm">&larr; {{ $class->name }}</a>
+    <a href="{{ route('teach.classes.show', $class) }}" class="btn btn-ghost">&larr; {{ $class->name }}</a>
 
     <div class="mt-2 flex flex-wrap items-center justify-between gap-3">
         <div>
@@ -89,7 +89,7 @@
                             </span>
                         </div>
                         <details class="mt-2">
-                            <summary class="btn btn-ghost btn-sm cursor-pointer list-none">Session transcript</summary>
+                            <summary class="btn btn-ghost cursor-pointer list-none">Session transcript</summary>
                             <x-gloss-transcript :lines="$transcripts[$attempt->id]" class="mt-2" />
                         </details>
                     </li>

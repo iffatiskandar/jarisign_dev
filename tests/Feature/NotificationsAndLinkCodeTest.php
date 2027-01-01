@@ -3,14 +3,19 @@
 namespace Tests\Feature;
 
 use App\Enums\Role;
+use App\Livewire\Messages\Index as MessagesIndex;
 use App\Livewire\Notifications\Index as NotificationsIndex;
+use App\Livewire\Teach\AssignmentIndex;
 use App\Livewire\Teach\ClassShow;
 use App\Models\ClassMember;
 use App\Models\ClassRoom;
 use App\Models\Feedback;
 use App\Models\GuardianLinkCode;
+use App\Models\Module;
 use App\Models\User;
+use App\Notifications\AssignmentAssigned;
 use App\Notifications\FeedbackReplied;
+use App\Notifications\MessageReceived;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 use Tests\TestCase;
@@ -114,5 +119,48 @@ class NotificationsAndLinkCodeTest extends TestCase
             ->assertSee('All notifications marked read.');
         $this->assertSame(0, $parent->unreadNotifications()->count());
         $this->assertNotNull($second->fresh()->read_at);
+    }
+
+    public function test_assignment_and_message_events_create_notifications(): void
+    {
+        $teacher = User::factory()->teacher()->create();
+        $student = User::factory()->student()->create();
+        $class = ClassRoom::create([
+            'teacher_id' => $teacher->id,
+            'name' => 'Form 1 Bestari',
+            'code' => ClassRoom::newCode(),
+        ]);
+        $class->members()->create(['student_id' => $student->id, 'status' => 'active', 'joined_at' => now()]);
+        $module = Module::create([
+            'title' => 'Alphabet',
+            'slug' => 'alphabet',
+            'is_published' => true,
+            'created_by' => $teacher->id,
+        ]);
+
+        Livewire::actingAs($teacher)
+            ->test(AssignmentIndex::class)
+            ->set('moduleId', (string) $module->id)
+            ->set('classId', (string) $class->id)
+            ->set('dueAt', '2027-01-15')
+            ->call('save')
+            ->assertHasNoErrors();
+        $this->assertSame(1, $student->notifications()->where('type', AssignmentAssigned::class)->count());
+
+        Livewire::actingAs($teacher)
+            ->test(MessagesIndex::class)
+            ->set('newClassId', (string) $class->id)
+            ->set('newSubject', 'Homework help')
+            ->set('newBody', 'Ask me anything about the assignment.')
+            ->call('createThread')
+            ->assertHasNoErrors();
+        $this->assertSame(1, $student->notifications()->where('type', MessageReceived::class)->count());
+
+        Livewire::actingAs($student)
+            ->test(NotificationsIndex::class)
+            ->assertSee('New assignment: Alphabet')
+            ->assertSee('posted in Homework help')
+            ->assertSee('Open');
+        $this->assertSame(2, $student->notifications()->count());
     }
 }

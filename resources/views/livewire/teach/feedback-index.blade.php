@@ -38,17 +38,17 @@
                             </td>
                             <td class="whitespace-nowrap pr-0 text-right">
                                 <div class="flex items-center justify-end gap-2">
-                                    <a href="{{ route('teach.feedback.show', $item) }}" class="btn btn-primary btn-sm">Show</a>
+                                    <a href="{{ route('teach.feedback.show', $item) }}" class="btn btn-primary">Show</a>
                                     @can('update', $item)
                                         @if ($item->status === 'open')
-                                            <button type="button" wire:click="resolve({{ $item->id }})" class="btn btn-ghost btn-sm">Resolve</button>
+                                            <button type="button" wire:click="resolve({{ $item->id }})" class="btn btn-ghost">Resolve</button>
                                         @else
-                                            <button type="button" wire:click="reopen({{ $item->id }})" class="btn btn-ghost btn-sm">Reopen</button>
+                                            <button type="button" wire:click="reopen({{ $item->id }})" class="btn btn-ghost">Reopen</button>
                                         @endif
-                                        <button type="button" wire:click="openReply({{ $item->id }})" class="btn btn-ghost btn-sm">Reply</button>
+                                        <button type="button" wire:click="openReply({{ $item->id }})" class="btn btn-ghost">Reply</button>
                                     @endcan
                                     @can('delete', $item)
-                                        <button type="button" wire:click="delete({{ $item->id }})" wire:confirm="Delete this feedback?" class="btn btn-ghost btn-sm">Delete</button>
+                                        <button type="button" wire:click="delete({{ $item->id }})" wire:confirm="Delete this feedback?" class="btn btn-ghost">Delete</button>
                                     @endcan
                                 </div>
                             </td>
@@ -80,8 +80,8 @@
                     @error('replies.'.$replyingFeedback->id) <p class="mt-1 text-sm text-accent">{{ $message }}</p> @enderror
                 </div>
                 <div class="flex flex-wrap justify-end gap-2">
-                    <button type="button" wire:click="closeReply" class="btn btn-ghost btn-sm">Cancel</button>
-                    <button type="submit" class="btn btn-primary btn-sm">Reply</button>
+                    <button type="button" wire:click="closeReply" class="btn btn-ghost">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Reply</button>
                 </div>
             </form>
         </div>
