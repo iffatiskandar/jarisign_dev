@@ -18,7 +18,7 @@
 
     @if ($open)
         <div class="fixed inset-0 z-[60] flex items-center justify-center p-4">
-            <button type="button" wire:click="toggle" class="absolute inset-0 h-full w-full cursor-default bg-ink/50" aria-label="Close join class"></button>
+            <button type="button" wire:click="toggle" class="absolute inset-0 h-full w-full cursor-default bg-plum/60" aria-label="Close join class"></button>
             <form id="join-class-form" wire:submit="joinClass" role="dialog" aria-modal="true" aria-labelledby="join-class-title" class="relative z-10 w-full max-w-sm space-y-3 rounded-2xl border-2 border-line bg-surface p-5 shadow-2xl">
                 <div class="flex items-center justify-between gap-3">
                     <h2 id="join-class-title" class="text-lg font-extrabold">Join class</h2>

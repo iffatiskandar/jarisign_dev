@@ -53,16 +53,16 @@
                 @else
                     <ul class="mt-3 space-y-2 text-sm">
                         @foreach ($threads as $thread)
-                            <li wire:key="thread-{{ $thread->id }}">
+                            <li wire:key="thread-{{ $thread->id }}" class="flex items-center gap-2">
                                 <button
                                     type="button"
                                     wire:click="openThread({{ $thread->id }})"
-                                    class="btn w-full flex-col items-start gap-0.5 whitespace-normal px-3 py-2 text-left {{ $activeId === $thread->id ? 'btn-primary' : 'btn-ghost' }}"
+                                    class="btn min-w-0 flex-1 justify-start px-3 py-2 text-left {{ $activeId === $thread->id ? 'btn-primary' : 'btn-ghost' }}"
                                     @if ($activeId === $thread->id) aria-pressed="true" @endif
                                 >
-                                    <span class="block font-medium">{{ $thread->subject }}</span>
-                                    <span class="block text-xs text-muted">{{ $thread->scope === 'system' ? 'System-wide' : $thread->classRoom?->name }}</span>
+                                    <span class="truncate">{{ $thread->subject }}</span>
                                 </button>
+                                <span class="shrink-0 text-xs text-muted">{{ $thread->scope === 'system' ? 'System-wide' : $thread->classRoom?->name }}</span>
                             </li>
                         @endforeach
                     </ul>
@@ -79,12 +79,12 @@
                 <h2 class="text-lg font-semibold">{{ $activeThread->subject }}</h2>
                 <p class="mt-1 text-xs text-muted">{{ $activeThread->scope === 'system' ? 'System-wide' : $activeThread->classRoom?->name }}</p>
 
-                <ol class="mt-4 space-y-3">
+                <ol class="mt-4 divide-y-2 divide-line">
                     @foreach ($activeThread->messages as $message)
-                        <li wire:key="message-{{ $message->id }}" class="rounded border border-line px-3 py-2 text-sm">
+                        <li wire:key="message-{{ $message->id }}" class="py-3 text-sm first:pt-0 last:pb-0">
                             <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-muted">
                                 <span class="font-medium text-ink">{{ $message->sender?->name }}</span>
-                                <span class="font-mono">{{ $message->created_at?->toDateTimeString() }}</span>
+                                <span class="font-mono tabular-nums">{{ $message->created_at?->toDateTimeString() }}</span>
                             </div>
                             <p class="mt-1 whitespace-pre-line">{{ $message->body }}</p>
                         </li>

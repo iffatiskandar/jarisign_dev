@@ -11,6 +11,8 @@ class FeedbackIndex extends Component
 {
     public array $replies = [];
 
+    public ?int $replyingId = null;
+
     public function mount(): void
     {
         $this->authorize('viewAny', Feedback::class);
@@ -32,6 +34,20 @@ class FeedbackIndex extends Component
         $feedback->update(['status' => 'open']);
 
         session()->flash('status', 'Feedback reopened.');
+    }
+
+    public function openReply(int $id): void
+    {
+        $feedback = Feedback::findOrFail($id);
+        $this->authorize('update', $feedback);
+
+        $this->resetErrorBag("replies.{$id}");
+        $this->replyingId = $id;
+    }
+
+    public function closeReply(): void
+    {
+        $this->replyingId = null;
     }
 
     public function reply(int $id): void
@@ -63,6 +79,7 @@ class FeedbackIndex extends Component
 
         unset($this->replies[$id]);
         $this->resetErrorBag("replies.{$id}");
+        $this->replyingId = null;
         session()->flash('status', 'Reply sent.');
     }
 
@@ -85,7 +102,10 @@ class FeedbackIndex extends Component
             ->filter(fn (Feedback $item) => $user->can('view', $item))
             ->values();
 
-        return view('livewire.teach.feedback-index', ['feedback' => $feedback])
+        return view('livewire.teach.feedback-index', [
+            'feedback' => $feedback,
+            'replyingFeedback' => $this->replyingId ? $feedback->firstWhere('id', $this->replyingId) : null,
+        ])
             ->layout('components.layouts.app', ['title' => 'Feedback — JariSign']);
     }
 }

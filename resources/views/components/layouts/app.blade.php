@@ -79,7 +79,7 @@
                 </div>
             </header>
 
-            <div data-sidebar-overlay class="fixed inset-0 z-40 hidden bg-ink/50 lg:hidden"></div>
+            <div data-sidebar-overlay class="fixed inset-0 z-40 hidden bg-plum/60 lg:hidden"></div>
 
             <div class="lg:flex">
                 <aside id="app-sidebar" data-sidebar class="app-sidebar shrink-0 flex-col border-r-2 border-line bg-surface">

@@ -299,6 +299,13 @@ class CrudTest extends TestCase
         Livewire::actingAs($teacher)
             ->test(FeedbackIndex::class)
             ->assertSee('Too quiet')
+            ->assertDontSee('Write a reply…')
+            ->call('openReply', $feedback->id)
+            ->assertSet('replyingId', $feedback->id)
+            ->assertSee('Write a reply…')
+            ->call('closeReply')
+            ->assertSet('replyingId', null)
+            ->assertDontSee('Write a reply…')
             ->call('resolve', $feedback->id);
 
         $this->assertSame('resolved', $feedback->fresh()->status);

@@ -3,7 +3,7 @@
 
     <x-auth-status />
 
-    <section class="card mt-6">
+    <section class="card mt-6 p-5 sm:p-7">
         <h2 class="text-lg font-semibold">Send feedback</h2>
         <form wire:submit="submitFeedback" class="mt-4 space-y-4">
             <div class="grid gap-4 sm:grid-cols-2">
@@ -32,26 +32,26 @@
         </form>
     </section>
 
-    <section class="card mt-6">
+    <section class="card mt-8">
         <h2 class="text-lg font-semibold">Your feedback</h2>
         @if ($myFeedback->isEmpty())
             <p class="mt-2 text-sm text-muted">No feedback sent yet.</p>
         @else
-            <ul class="mt-4 space-y-3 text-sm">
+            <ul class="mt-4 divide-y-2 divide-line text-sm">
                 @foreach ($myFeedback as $item)
-                    <li wire:key="my-feedback-{{ $item->id }}" class="rounded border border-line p-3">
+                    <li wire:key="my-feedback-{{ $item->id }}" class="py-4 first:pt-0 last:pb-0">
                         <div class="flex flex-wrap items-center justify-between gap-2">
                             <span class="font-medium">{{ $item->subject ?: 'Feedback' }} &middot; {{ $item->module?->title ?? 'General' }}</span>
-                            <span class="font-mono text-xs text-muted">{{ $item->status }}</span>
+                            <span class="rounded-full bg-surface-2 px-2.5 py-1 text-xs font-bold capitalize text-muted">{{ $item->status }}</span>
                         </div>
                         <p class="mt-2 whitespace-pre-line">{{ $item->body }}</p>
                         @if ($item->reply)
-                            <div class="mt-3 rounded border border-line bg-surface-2 p-3">
-                                <p class="font-mono text-xs uppercase tracking-wider text-muted">Teacher reply</p>
+                            <blockquote class="mt-3 border-t-2 border-line pt-3">
+                                <p class="text-xs font-semibold text-muted">Teacher reply</p>
                                 <p class="mt-1 whitespace-pre-line">{{ $item->reply }}</p>
-                            </div>
+                            </blockquote>
                         @endif
-                        <button type="button" wire:click="deleteFeedback({{ $item->id }})" wire:confirm="Delete this feedback?" class="btn btn-ghost btn-sm mt-2">Delete</button>
+                        <button type="button" wire:click="deleteFeedback({{ $item->id }})" wire:confirm="Delete this feedback?" class="btn btn-ghost btn-sm mt-3">Delete</button>
                     </li>
                 @endforeach
             </ul>
