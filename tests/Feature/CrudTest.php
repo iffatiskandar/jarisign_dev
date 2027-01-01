@@ -166,7 +166,12 @@ class CrudTest extends TestCase
         $this->assertFalse($teacher->can('create', Module::class));
         Livewire::actingAs($teacher)
             ->test(ModuleIndex::class)
-            ->assertDontSee('Create module');
+            ->assertDontSee('Create module')
+            ->assertSee('Daily Words')
+            ->assertSee('daily-words')
+            ->assertSee('Signs')
+            ->assertSee('Published')
+            ->assertSee(route('learn.modules.show', $module), false);
 
         Livewire::actingAs($teacher)
             ->test(ModuleEdit::class, ['module' => $module])

@@ -14,6 +14,7 @@ use Tests\TestCase;
 class ProfileTest extends TestCase
 {
     use RefreshDatabase;
+
     public function test_user_edits_own_profile(): void
     {
         $teacher = User::factory()->teacher()->create(['name' => 'Old Name']);

@@ -22,7 +22,6 @@ use App\Models\Module;
 use App\Models\ModuleAssignment;
 use App\Models\Sign;
 use App\Models\SignAsset;
-use App\Models\SrsCard;
 use App\Models\Thread;
 use App\Models\User;
 use App\Services\Attempts\AttemptService;
@@ -324,7 +323,7 @@ class P4InterfaceTest extends TestCase
             ->assertSet('modelVersion', 'static-mlp-fp32-v1');
     }
 
-    public function test_metrics_page_shows_only_attempt_stats(): void
+    public function test_metrics_page_shows_attempt_stats_and_gloss_transcripts(): void
     {
         $teacher = User::factory()->teacher()->create();
         $student = User::factory()->student()->create();
@@ -349,14 +348,6 @@ class P4InterfaceTest extends TestCase
             'model_version' => 'static-mlp-int8-v1',
             'created_at' => now(),
         ]);
-        SrsCard::create([
-            'user_id' => $student->id,
-            'sign_id' => $sign->id,
-            'stability' => 1.0,
-            'difficulty' => 4.0,
-            'reps' => 1,
-            'due_at' => now()->subMinute(),
-        ]);
 
         $this->actingAs($student)->get(route('learn.metrics'))
             ->assertOk()
@@ -365,7 +356,10 @@ class P4InterfaceTest extends TestCase
             ->assertSee('Average')
             ->assertSee('Best')
             ->assertSee('Passed')
-            ->assertDontSee('Gloss transcript')
+            ->assertSee('Attempts &amp; gloss transcripts', false)
+            ->assertSee('Alphabet')
+            ->assertSee('88% · passed · static-mlp-int8-v1')
+            ->assertSee('Gloss transcript')
             ->assertDontSee('Due reviews')
             ->assertDontSee('SRS cards')
             ->assertDontSee('Due now');
@@ -376,6 +370,54 @@ class P4InterfaceTest extends TestCase
         $this->assertSame('00:12', $lines[0]['timestamp']);
         $this->assertSame('A', $lines[0]['gloss']);
         $this->assertSame(0.97, $lines[0]['confidence']);
+    }
+
+    public function test_teacher_can_view_metrics_for_students_in_their_classes(): void
+    {
+        $teacher = User::factory()->teacher()->create();
+        $otherTeacher = User::factory()->teacher()->create();
+        $admin = User::factory()->admin()->create();
+        $student = User::factory()->student()->create(['name' => 'Aisyah']);
+        $otherStudent = User::factory()->student()->create(['name' => 'Other Student']);
+        $module = $this->makeModule($teacher, ['title' => 'Alphabet']);
+        $class = $this->makeClass($teacher);
+        ClassMember::create(['class_id' => $class->id, 'student_id' => $student->id, 'status' => 'active', 'joined_at' => now()]);
+
+        $attempt = Attempt::create([
+            'user_id' => $student->id,
+            'module_id' => $module->id,
+            'score' => 88,
+            'passed' => true,
+            'status' => 'completed',
+            'model_version' => 'static-mlp-int8-v1',
+            'started_at' => now()->subMinute(),
+            'completed_at' => now(),
+        ]);
+        $attempt->frames()->create([
+            'frame_index' => 0,
+            'prediction' => ['label' => 'A', 'correct' => true],
+            'confidence' => 0.9,
+            'model_version' => 'static-mlp-int8-v1',
+            'created_at' => now(),
+        ]);
+
+        $this->actingAs($teacher)->get(route('teach.students.metrics', $student))
+            ->assertOk()
+            ->assertSee('Metrics for Aisyah')
+            ->assertSee('88.0%')
+            ->assertSee('Alphabet')
+            ->assertSee('Gloss transcript');
+
+        $this->actingAs($teacher)->get(route('teach.students.metrics', $otherStudent))->assertForbidden();
+        $this->actingAs($otherTeacher)->get(route('teach.students.metrics', $student))->assertForbidden();
+        $this->actingAs($student)->get(route('teach.students.metrics', $otherStudent))->assertForbidden();
+        $this->actingAs($admin)->get(route('teach.students.metrics', $otherStudent))
+            ->assertOk()
+            ->assertSee('Metrics for Other Student');
+        $this->actingAs($student)->get(route('learn.metrics'))
+            ->assertOk()
+            ->assertSee('My metrics')
+            ->assertDontSee('Metrics for');
     }
 
     public function test_sign_library_filters_and_renders_diagram_and_media_slots(): void
@@ -420,7 +462,7 @@ class P4InterfaceTest extends TestCase
             ->assertSee('Letter A');
     }
 
-    public function test_teacher_sees_class_metrics_and_exports_csv_and_json(): void
+    public function test_teacher_sees_class_metrics_and_exports_csv(): void
     {
         $teacher = User::factory()->teacher()->create();
         $student = User::factory()->student()->create(['name' => 'Aisyah', 'email' => 'aisyah@example.test']);
@@ -459,8 +501,9 @@ class P4InterfaceTest extends TestCase
             ->assertSee('Aisyah')
             ->assertSee('85')
             ->assertSee('Alphabet')
+            ->assertSee(route('teach.students.metrics', $student), false)
             ->assertSee('Export CSV')
-            ->assertSee('Export JSON');
+            ->assertDontSee('Export JSON');
 
         Livewire::actingAs($teacher)
             ->test(ClassMetrics::class, ['class' => $class])
@@ -472,16 +515,11 @@ class P4InterfaceTest extends TestCase
         $this->assertStringContainsString('aisyah@example.test', $csv->streamedContent());
         $this->assertStringContainsString('Alphabet', $csv->streamedContent());
 
-        $this->actingAs($teacher)->get(route('teach.classes.export', [$class, 'json']))
-            ->assertOk()
-            ->assertJsonPath('class.code', $class->code)
-            ->assertJsonPath('attempts.0.student_email', 'aisyah@example.test')
-            ->assertJsonPath('attempts.0.score', 85);
-
         $this->actingAs($otherTeacher)->get(route('teach.classes.metrics', $class))->assertForbidden();
         $this->actingAs($otherTeacher)->get(route('teach.classes.export', [$class, 'csv']))->assertForbidden();
         $this->actingAs($student)->get(route('teach.classes.metrics', $class))->assertForbidden();
-        $this->actingAs($student)->get(route('teach.classes.export', [$class, 'json']))->assertForbidden();
+        $this->actingAs($student)->get(route('teach.classes.export', [$class, 'csv']))->assertForbidden();
+        $this->actingAs($teacher)->get(route('teach.classes.export', [$class, 'json']))->assertNotFound();
         $this->actingAs($teacher)->get(route('teach.classes.export', [$class, 'pdf']))->assertNotFound();
         auth()->logout();
         $this->get(route('teach.classes.metrics', $class))->assertRedirect('/login');

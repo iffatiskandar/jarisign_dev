@@ -91,4 +91,17 @@ class User extends Authenticatable implements MustVerifyEmail
             && $this->hasVerifiedEmail()
             && $this->teacherProfile?->verified_at !== null;
     }
+
+    public function canViewStudentMetrics(User $student): bool
+    {
+        if ($this->isAdmin()) {
+            return true;
+        }
+
+        return $this->role === Role::Teacher
+            && ClassMember::query()
+                ->where('student_id', $student->id)
+                ->whereHas('classRoom', fn ($query) => $query->where('teacher_id', $this->id))
+                ->exists();
+    }
 }

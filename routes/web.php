@@ -12,6 +12,7 @@ use App\Livewire\Learn\ModuleShow;
 use App\Livewire\Learn\SignLibrary;
 use App\Livewire\Messages\Index as MessagesIndex;
 use App\Livewire\Notifications\Index as NotificationsIndex;
+use App\Livewire\Profile\Edit;
 use App\Livewire\Student\Dashboard;
 use App\Livewire\Student\Metrics as StudentMetrics;
 use App\Livewire\Student\Onboarding;
@@ -44,7 +45,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/dashboard', Dashboard::class)->name('dashboard');
     Route::get('/notifications', NotificationsIndex::class)->name('notifications.index');
     Route::get('/messages', MessagesIndex::class)->name('messages.index');
-    Route::get('/profile', \App\Livewire\Profile\Edit::class)->name('profile');
+    Route::get('/profile', Edit::class)->name('profile');
     Route::get('/learn/onboarding', Onboarding::class)->name('learn.onboarding');
     Route::get('/learn/feedback', StudentFeedback::class)->name('learn.feedback');
     Route::get('/learn/metrics', StudentMetrics::class)->name('learn.metrics');
@@ -55,10 +56,11 @@ Route::middleware('auth')->group(function () {
 
     Route::get('/teach/classes', ClassIndex::class)->name('teach.classes');
     Route::get('/teach/students', StudentIndex::class)->name('teach.students');
+    Route::get('/teach/students/{student}/metrics', StudentMetrics::class)->name('teach.students.metrics');
     Route::get('/teach/classes/{class}', ClassShow::class)->name('teach.classes.show');
     Route::get('/teach/classes/{class}/metrics', ClassMetrics::class)->name('teach.classes.metrics');
     Route::get('/teach/classes/{class}/export/{format}', ClassExportController::class)
-        ->whereIn('format', ['csv', 'json'])
+        ->whereIn('format', ['csv'])
         ->name('teach.classes.export');
     Route::get('/teach/modules', ModuleIndex::class)->name('teach.modules');
     Route::get('/teach/modules/{module}/edit', ModuleEdit::class)->name('teach.modules.edit');

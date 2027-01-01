@@ -18,7 +18,7 @@ class ClassExportController extends Controller
             $user !== null && ($user->isAdmin() || ($user->role === Role::Teacher && $class->teacher_id === $user->id)),
             403,
         );
-        abort_unless(in_array($format, ['csv', 'json'], true), 404);
+        abort_unless($format === 'csv', 404);
 
         $rows = Attempt::query()
             ->whereIn('user_id', $class->members()->pluck('student_id'))
@@ -36,14 +36,6 @@ class ClassExportController extends Controller
                 'started_at' => $attempt->started_at?->toIso8601String(),
                 'completed_at' => $attempt->completed_at?->toIso8601String(),
             ]);
-
-        if ($format === 'json') {
-            return response()->json([
-                'class' => $class->only(['id', 'name', 'code']),
-                'generated_at' => now()->toIso8601String(),
-                'attempts' => $rows,
-            ]);
-        }
 
         $filename = 'class-'.strtolower($class->code).'-attempts.csv';
 

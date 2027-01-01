@@ -7,7 +7,6 @@
         </div>
         <div class="flex flex-wrap gap-3 text-sm">
             <a href="{{ route('teach.classes.export', [$class, 'csv']) }}" class="btn btn-ghost">Export CSV</a>
-            <a href="{{ route('teach.classes.export', [$class, 'json']) }}" class="btn btn-ghost">Export JSON</a>
         </div>
     </div>
 
@@ -25,6 +24,7 @@
                         <th scope="col">Best</th>
                         <th scope="col">Passed</th>
                         <th scope="col">Last attempt</th>
+                        <th scope="col"><span class="sr-only">Actions</span></th>
                     </tr>
                 </thead>
                 <tbody>
@@ -36,6 +36,9 @@
                             <td>{{ $row['best'] !== null ? number_format($row['best'], 1).'%' : '—' }}</td>
                             <td>{{ $row['passed'] }}</td>
                             <td>{{ $row['last'] ? \Illuminate\Support\Carbon::parse($row['last'])->toDateTimeString() : '—' }}</td>
+                            <td class="whitespace-nowrap text-right">
+                                <a href="{{ route('teach.students.metrics', $row['student']) }}" class="btn btn-ghost">Metrics</a>
+                            </td>
                         </tr>
                     @endforeach
                 </tbody>
@@ -81,16 +84,18 @@
             <ul class="mt-3 space-y-3">
                 @foreach ($recent as $attempt)
                     <li wire:key="metric-attempt-{{ $attempt->id }}" class="rounded border border-line p-3">
-                        <div class="flex flex-wrap items-center justify-between gap-2 text-sm">
-                            <span class="font-medium">{{ $attempt->user?->name }} · {{ $attempt->module?->title ?? 'Module' }}</span>
-                            <span class="font-mono text-xs text-muted">
-                                {{ $attempt->score }}% · {{ $attempt->passed ? 'passed' : 'not yet' }} · {{ $attempt->model_version }}
-                                · {{ $attempt->completed_at?->toDateTimeString() }}
-                            </span>
-                        </div>
-                        <details class="mt-2">
-                            <summary class="btn btn-ghost cursor-pointer list-none">Session transcript</summary>
-                            <x-gloss-transcript :lines="$transcripts[$attempt->id]" class="mt-2" />
+                        <details>
+                            <summary class="flex cursor-pointer list-none flex-wrap items-center justify-between gap-3">
+                                <span class="min-w-0 text-sm">
+                                    <span class="block font-medium">{{ $attempt->user?->name }} · {{ $attempt->module?->title ?? 'Module' }}</span>
+                                    <span class="mt-1 block font-mono text-xs text-muted">
+                                        {{ $attempt->score }}% · {{ $attempt->passed ? 'passed' : 'not yet' }} · {{ $attempt->model_version }}
+                                        · {{ $attempt->completed_at?->toDateTimeString() }}
+                                    </span>
+                                </span>
+                                <span class="btn btn-ghost shrink-0">Session transcript</span>
+                            </summary>
+                            <x-gloss-transcript :lines="$transcripts[$attempt->id]" class="mt-3" />
                         </details>
                     </li>
                 @endforeach

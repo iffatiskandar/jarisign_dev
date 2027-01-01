@@ -50,6 +50,8 @@ class TeacherStudentDirectoryTest extends TestCase
             ->test(StudentIndex::class)
             ->assertSee('Own Class Student')
             ->assertSee('Other Class Student')
+            ->assertSee(route('teach.students.metrics', $ownStudent), false)
+            ->assertDontSee(route('teach.students.metrics', $otherStudent), false)
             ->assertSee('Mine')
             ->assertSee('Other');
     }

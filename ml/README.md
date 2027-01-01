@@ -4,8 +4,8 @@ Phase 1 (model training & comparison) for fingerspelling A–Z + numbers 0–10,
 `Dataset_MSL` (Alphabet_MSL + Number_MSL) and the plan in
 `jarisign_doc/edu/bim-constellation-plan.md` (§4, §9 P1).
 
-Read [`../p0-p1-progress.md`](../p0-p1-progress.md) for consolidated P0 + P1 progress,
-results, gates, the split/leakage caveat and testing/evaluation actions. Short version:
+See [`../README.md`](../README.md) for app setup and `ml/reports/comparison_test.md` for
+the latest comparison results. Short version:
 **MLP int8 is the recommended default**
 (test macro-F1 0.9893, ECE 0.0277, 79 KB), but the dataset has no signer IDs, so
 the split is time-block grouped and is **not** a true signer-independent gate.

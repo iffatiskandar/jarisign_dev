@@ -9,41 +9,37 @@
 
     <x-auth-status />
 
-    <div class="card mt-6 overflow-x-auto">
-        @if ($modules->isEmpty())
+    @if ($modules->isEmpty())
+        <div class="card mt-6">
             <p class="text-sm text-muted">No modules yet.</p>
-        @else
-            <table class="table">
-                <thead>
-                    <tr>
-                        <th scope="col">Title</th>
-                        <th scope="col">Signs</th>
-                        <th scope="col">Published</th>
-                        <th scope="col"><span class="sr-only">Actions</span></th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach ($modules as $module)
-                        <tr wire:key="module-{{ $module->id }}">
-                            <td>
-                                <span class="font-medium">{{ $module->title }}</span>
-                                <span class="block font-mono text-xs text-muted">{{ $module->slug }}</span>
-                            </td>
-                            <td>{{ $module->items_count }}</td>
-                            <td>{{ $module->is_published ? 'Yes' : 'No' }}</td>
-                            <td class="whitespace-nowrap">
-                                <a href="{{ route('learn.modules.show', $module) }}" class="btn btn-ghost">Show</a>
-                                @can('update', $module)
-                                    <a href="{{ route('teach.modules.edit', $module) }}" class="btn btn-primary ml-2">Edit</a>
-                                @endcan
-                                @can('delete', $module)
-                                    <button type="button" wire:click="delete({{ $module->id }})" wire:confirm="Delete this module?" class="btn btn-ghost ml-2">Delete</button>
-                                @endcan
-                            </td>
-                        </tr>
-                    @endforeach
-                </tbody>
-            </table>
-        @endif
-    </div>
+        </div>
+    @else
+        <div class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            @foreach ($modules as $module)
+                <article wire:key="module-{{ $module->id }}" class="card flex flex-col">
+                    <h2 class="text-lg font-semibold">{{ $module->title }}</h2>
+                    <p class="mt-1 font-mono text-xs text-muted">{{ $module->slug }}</p>
+                    <dl class="mt-4 flex flex-wrap gap-x-6 gap-y-1 text-sm">
+                        <div class="flex items-center gap-2">
+                            <dt class="text-muted">Signs</dt>
+                            <dd class="font-medium">{{ $module->items_count }}</dd>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <dt class="text-muted">Published</dt>
+                            <dd class="font-medium">{{ $module->is_published ? 'Yes' : 'No' }}</dd>
+                        </div>
+                    </dl>
+                    <div class="mt-auto flex flex-wrap gap-2 pt-5">
+                        <a href="{{ route('learn.modules.show', $module) }}" class="btn btn-ghost">Show</a>
+                        @can('update', $module)
+                            <a href="{{ route('teach.modules.edit', $module) }}" class="btn btn-primary">Edit</a>
+                        @endcan
+                        @can('delete', $module)
+                            <button type="button" wire:click="delete({{ $module->id }})" wire:confirm="Delete this module?" class="btn btn-ghost">Delete</button>
+                        @endcan
+                    </div>
+                </article>
+            @endforeach
+        </div>
+    @endif
 </div>

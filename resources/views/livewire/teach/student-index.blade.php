@@ -55,9 +55,7 @@
                         <th scope="col">Attempts</th>
                         <th scope="col">Avg score</th>
                         <th scope="col">Last attempt</th>
-                        @if (auth()->user()->isAdmin())
-                            <th scope="col"><span class="sr-only">Actions</span></th>
-                        @endif
+                        <th scope="col"><span class="sr-only">Actions</span></th>
                     </tr>
                 </thead>
                 <tbody>
@@ -77,11 +75,14 @@
                             <td>{{ $student->completed_attempts_count }}</td>
                             <td>{{ $student->average_score === null ? '—' : number_format((float) $student->average_score, 1) }}</td>
                             <td>{{ $student->last_attempt_at ? \Illuminate\Support\Carbon::parse($student->last_attempt_at)->diffForHumans() : '—' }}</td>
-                            @if (auth()->user()->isAdmin())
-                                <td class="whitespace-nowrap">
+                            <td class="whitespace-nowrap text-right">
+                                @if (auth()->user()->canViewStudentMetrics($student))
+                                    <a href="{{ route('teach.students.metrics', $student) }}" class="btn btn-ghost">Metrics</a>
+                                @endif
+                                @if (auth()->user()->isAdmin())
                                     <button type="button" wire:click="edit({{ $student->id }})" class="btn btn-primary">Edit</button>
-                                </td>
-                            @endif
+                                @endif
+                            </td>
                         </tr>
                     @endforeach
                 </tbody>
