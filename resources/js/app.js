@@ -57,6 +57,23 @@ document.addEventListener('click', (event) => {
     if (!event.target.closest('[data-menu-root]')) closeMenus();
 });
 
+document.addEventListener('click', (event) => {
+    const opener = event.target.closest?.('[data-dialog-open]');
+    if (opener) {
+        const dialog = document.getElementById(opener.dataset.dialogOpen);
+        if (dialog instanceof HTMLDialogElement && !dialog.open) dialog.showModal();
+        return;
+    }
+
+    const closer = event.target.closest?.('[data-dialog-close]');
+    if (closer) {
+        closer.closest('dialog')?.close();
+        return;
+    }
+
+    if (event.target instanceof HTMLDialogElement) event.target.close();
+});
+
 const sidebar = document.querySelector('[data-sidebar]');
 if (sidebar) {
     const overlay = document.querySelector('[data-sidebar-overlay]');

@@ -12,6 +12,20 @@ const HAND_CONNECTIONS = [
 
 const INFER_INTERVAL_MS = 180;
 const STABLE_FRAMES = 3;
+const BRAILLE_BASE = '⠢⠔⠑⠊⠡⠌⠒⠤⠕⠪';
+const BRAILLE_WAVE = '⣿⣷⣯⣟⡿⢿⣻⣽⣾⣶';
+const BRAILLE_FRAME_MS = 120;
+
+/** One frame of the braille shimmer: a dense wave band sweeping across the base glyphs. */
+export function brailleLoadingFrame(tick = 0) {
+    const len = BRAILLE_BASE.length;
+    const head = ((tick % len) + len) % len;
+    let row = '';
+    for (let i = 0; i < len; i++) {
+        row += Math.abs(i - head) <= 1 ? BRAILLE_WAVE[(i + Math.abs(tick)) % BRAILLE_WAVE.length] : BRAILLE_BASE[i];
+    }
+    return row;
+}
 
 /** decide what a stable top-1 read means for the current prompt: wait, miss (retry), or accept. */
 export function captureDecision({ label, confidence, expected = '', streakCount = 1, threshold = 0.8, stableFrames = STABLE_FRAMES }) {
@@ -46,10 +60,10 @@ export function initCaptureWidget(root) {
 
     const video = root.querySelector('[data-capture-video]');
     const canvas = root.querySelector('[data-capture-overlay]');
-    const statusEl = root.querySelector('[data-capture-status]');
     const errorEl = root.querySelector('[data-capture-error]');
-    const startBtn = root.querySelector('[data-capture-start]');
-    const stopBtn = root.querySelector('[data-capture-stop]');
+    const toggleBtn = root.querySelector('[data-capture-toggle]');
+    const labelEl = root.querySelector('[data-capture-label]');
+    const loadingEl = root.querySelector('[data-capture-loading]');
     const modelSelect = root.querySelector('[data-capture-model]');
     const topkEl = root.querySelector('[data-capture-topk]');
     const fpsEl = root.querySelector('[data-debug-fps]');
@@ -63,6 +77,9 @@ export function initCaptureWidget(root) {
     const threshold = Number(root.dataset.threshold || 0.8);
 
     let running = false;
+    let busy = false;
+    let brailleTimer = 0;
+    let brailleTick = 0;
     let landmarker = null;
     let landmarkerPromise = null;
     let client = null;
@@ -80,12 +97,43 @@ export function initCaptureWidget(root) {
     let dispatchedToken = null;
     let missedKey = null;
 
-    const setStatus = (message) => {
-        if (statusEl) statusEl.textContent = message;
-    };
     const setError = (message) => {
         if (errorEl) errorEl.textContent = message || '';
     };
+    const reducedMotion = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+
+    function startBraille() {
+        if (!loadingEl) return;
+        loadingEl.textContent = brailleLoadingFrame(brailleTick);
+        if (reducedMotion || brailleTimer || typeof window === 'undefined') return;
+        brailleTimer = window.setInterval(() => {
+            brailleTick += 1;
+            loadingEl.textContent = brailleLoadingFrame(brailleTick);
+        }, BRAILLE_FRAME_MS);
+    }
+
+    function stopBraille() {
+        if (!brailleTimer) return;
+        if (typeof window !== 'undefined') window.clearInterval(brailleTimer);
+        brailleTimer = 0;
+    }
+
+    function renderToggle() {
+        if (labelEl) {
+            labelEl.hidden = busy;
+            labelEl.textContent = running ? 'Stop camera' : 'Start camera';
+        }
+        if (loadingEl) loadingEl.hidden = !busy;
+        if (toggleBtn) {
+            toggleBtn.disabled = busy;
+            toggleBtn.setAttribute('aria-busy', busy ? 'true' : 'false');
+            toggleBtn.setAttribute('aria-pressed', running ? 'true' : 'false');
+            toggleBtn.classList.toggle('btn-primary', !running);
+            toggleBtn.classList.toggle('btn-ghost', running);
+        }
+        if (busy) startBraille();
+        else stopBraille();
+    }
 
     // Restore per-session model choice (ignored when a model is pinned by assignment).
     const storedModel = sessionGet('bim:model');
@@ -319,10 +367,10 @@ export function initCaptureWidget(root) {
     }
 
     async function start() {
-        if (running) return;
+        if (running || busy) return;
         setError('');
-        if (startBtn) startBtn.disabled = true;
-        setStatus('Loading camera and models…');
+        busy = true;
+        renderToggle();
 
         try {
             await Promise.all([ensureLandmarker(), ensureClient()]);
@@ -339,14 +387,13 @@ export function initCaptureWidget(root) {
             streakToken = null;
             streakCount = 0;
             frameTimes = [];
-            if (stopBtn) stopBtn.disabled = false;
-            setStatus('Camera running (in-browser inference).');
             raf = requestAnimationFrame(loop);
         } catch (error) {
             running = false;
-            if (startBtn) startBtn.disabled = false;
-            setStatus('');
             setError(`Could not start camera: ${error?.message ?? error}`);
+        } finally {
+            busy = false;
+            renderToggle();
         }
     }
 
@@ -358,33 +405,37 @@ export function initCaptureWidget(root) {
             stream = null;
         }
         video.srcObject = null;
-        if (startBtn) startBtn.disabled = false;
-        if (stopBtn) stopBtn.disabled = true;
-        setStatus('Camera stopped.');
+        renderToggle();
         if (canvas) {
             canvas.getContext('2d')?.clearRect(0, 0, canvas.width, canvas.height);
         }
     }
 
     async function reloadModel() {
+        if (busy) return;
         if (modelSelect && !pinned) sessionSet('bim:model', modelSelect.value);
         client = null;
         clientPromise = null;
         dispatchedToken = null;
         missedKey = null;
         setError('');
-        setStatus('Loading in-browser model…');
+        busy = true;
+        renderToggle();
         try {
             await ensureClient();
-            setStatus(running ? 'Model switched.' : 'Model ready.');
         } catch (error) {
-            setStatus('');
             setError(`Model load failed: ${error?.message ?? error}`);
+        } finally {
+            busy = false;
+            renderToggle();
         }
     }
 
-    startBtn?.addEventListener('click', start);
-    stopBtn?.addEventListener('click', stop);
+    toggleBtn?.addEventListener('click', () => {
+        if (busy) return;
+        if (running) stop();
+        else start();
+    });
     modelSelect?.addEventListener('change', () => {
         if (modelSelect.disabled) return;
         reloadModel();

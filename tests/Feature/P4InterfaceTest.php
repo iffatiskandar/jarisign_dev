@@ -215,6 +215,10 @@ class P4InterfaceTest extends TestCase
             ->assertSee('data-capture', false)
             ->assertSee('data-capture-prompt', false)
             ->assertSee('data-expected="A"', false)
+            ->assertSee('Hint')
+            ->assertSee('images/signs/a.png')
+            ->assertDontSee('Sign 1 of 2')
+            ->assertDontSee('recorded')
             ->assertSet('modelVersion', 'static-mlp-int8-v1');
 
         $token = $component->get('token');

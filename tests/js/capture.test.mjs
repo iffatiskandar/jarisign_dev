@@ -1,11 +1,14 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { HAND_CONNECTIONS, captureDecision, initCaptureWidget, initCaptureWidgets } from '../../resources/js/infer/capture.js';
+import { HAND_CONNECTIONS, brailleLoadingFrame, captureDecision, initCaptureWidget, initCaptureWidgets } from '../../resources/js/infer/capture.js';
 
 function makeElement(extra = {}) {
     return {
         addEventListener() {},
+        setAttribute() {},
+        classList: { toggle() {} },
         disabled: false,
+        hidden: false,
         value: '',
         options: [],
         textContent: '',
@@ -17,10 +20,10 @@ function makeRoot() {
     const elements = {
         '[data-capture-video]': makeElement(),
         '[data-capture-overlay]': makeElement(),
-        '[data-capture-status]': makeElement(),
         '[data-capture-error]': makeElement(),
-        '[data-capture-start]': makeElement(),
-        '[data-capture-stop]': makeElement(),
+        '[data-capture-toggle]': makeElement(),
+        '[data-capture-label]': makeElement(),
+        '[data-capture-loading]': makeElement(),
         '[data-capture-model]': makeElement(),
         '[data-capture-topk]': makeElement(),
         '[data-debug-fps]': makeElement(),
@@ -63,6 +66,15 @@ test('capture widget init is idempotent and tolerates scopes without widgets', (
     assert.equal(root.__capture, first, 'second init is a no-op');
 
     assert.doesNotThrow(() => initCaptureWidget({ dataset: {}, querySelector: () => null }));
+});
+
+test('braille loading frame sweeps a wave band across the base row', () => {
+    const first = brailleLoadingFrame(0);
+    const later = brailleLoadingFrame(3);
+    assert.equal([...first].length, 10);
+    assert.match(first, /^[\u2800-\u28FF]+$/u);
+    assert.notEqual(first, later);
+    assert.equal(first, brailleLoadingFrame(0));
 });
 
 test('captureDecision waits for stable confidence, flags misreads as miss, accepts the expected sign', () => {

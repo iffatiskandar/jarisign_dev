@@ -5,8 +5,6 @@
         <a href="{{ route('learn.modules.show', $module) }}" class="btn btn-ghost">&larr; {{ $module->title }}</a>
     @endif
 
-    <h1 class="mt-4 text-2xl font-semibold tracking-tight">{{ $module->title }}</h1>
-
     @if ($error)
         <p class="mt-4 rounded border border-line bg-surface-2 px-3 py-2 text-sm" role="alert">{{ $error }}</p>
     @endif
@@ -29,15 +27,38 @@
             @endif
         </section>
     @elseif ($phase === 'drill' && $current)
+        @php($diagram = 'images/signs/'.strtolower($current->sign->code).'.png')
         <x-capture-widget class="mt-6" :models="$models" :pinned="$pinned" :livewire="true">
             <x-slot:actions>
+                <button type="button" data-dialog-open="hint-dialog-{{ $current->id }}" class="btn btn-ghost w-full" aria-haspopup="dialog">Hint</button>
                 <button type="button" wire:click="skip" class="btn btn-ghost w-full">Skip this sign</button>
-                <span class="text-center text-sm text-muted">{{ count($responses) }} / {{ $items->count() }} recorded</span>
+
+                <dialog
+                    id="hint-dialog-{{ $current->id }}"
+                    wire:key="hint-dialog-{{ $current->id }}"
+                    class="m-auto w-11/12 max-w-sm rounded-2xl border-2 border-line bg-surface p-5 shadow-2xl backdrop:bg-plum/60"
+                    aria-labelledby="hint-dialog-title-{{ $current->id }}"
+                >
+                    <div class="space-y-3">
+                        <div class="flex items-center justify-between gap-3">
+                            <h2 id="hint-dialog-title-{{ $current->id }}" class="text-lg font-extrabold">Hint: {{ $current->sign->name }}</h2>
+                            <button type="button" data-dialog-close class="icon-btn h-8 w-8" aria-label="Close hint" title="Close">
+                                <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true">
+                                    <path d="M6 6l12 12M18 6 6 18" />
+                                </svg>
+                            </button>
+                        </div>
+                        <div class="flex justify-center">
+                            @if (file_exists(public_path($diagram)))
+                                <img src="{{ asset($diagram) }}" alt="{{ $current->sign->name }} hand sign" class="sign-diagram h-56 w-auto object-contain">
+                            @else
+                                <span class="font-mono text-6xl font-semibold text-accent" aria-hidden="true">{{ $current->sign->gloss }}</span>
+                            @endif
+                        </div>
+                    </div>
+                </dialog>
             </x-slot:actions>
 
-            <p class="font-mono text-xs uppercase tracking-widest text-muted">
-                Sign {{ $index + 1 }} of {{ $items->count() }}
-            </p>
             <div
                 data-capture-prompt
                 data-active="1"
@@ -46,7 +67,7 @@
                 data-expected="{{ $current->sign->model_class ?? $current->sign->code }}"
                 wire:key="prompt-{{ $current->id }}"
             >
-                <h2 class="mt-2 text-xl font-semibold">Show: {{ $current->sign->name }}</h2>
+                <h2 class="mt-2 text-xl font-semibold">{{ $current->sign->name }}</h2>
             </div>
 
             @if ($feedback)

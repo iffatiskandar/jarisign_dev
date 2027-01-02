@@ -22,14 +22,24 @@
         </div>
     @endif
 
-    <div class="grid gap-4 sm:grid-cols-[minmax(0,36rem)_auto] sm:items-start sm:justify-between">
-        <div class="min-w-0 space-y-3">
-            <div wire:ignore class="capture-stage overflow-hidden rounded border border-line">
-                <video data-capture-video playsinline muted class="block h-full w-full object-cover"></video>
-                <canvas data-capture-overlay class="pointer-events-none absolute inset-0 h-full w-full"></canvas>
-            </div>
+    <div class="grid gap-4 sm:grid-cols-[minmax(0,36rem)_auto] sm:justify-between">
+        <div wire:ignore class="capture-stage min-w-0 overflow-hidden rounded border border-line">
+            <video data-capture-video playsinline muted class="block h-full w-full object-cover"></video>
+            <canvas data-capture-overlay class="pointer-events-none absolute inset-0 h-full w-full"></canvas>
+        </div>
 
-            <div wire:ignore>
+        <div class="flex flex-col gap-2 sm:w-48">
+            <div wire:ignore class="flex flex-col gap-2">
+                <button type="button" data-capture-toggle class="btn btn-primary w-full" aria-pressed="false">
+                    <span data-capture-label>Start camera</span>
+                    <span data-capture-loading class="font-mono tracking-[0.15em]" aria-hidden="true" hidden>⠢⠔⠑⠊⠡⠌⠒⠤⠕⠪</span>
+                </button>
+            </div>
+            @isset($actions)
+                <div class="flex flex-col gap-2">{{ $actions }}</div>
+            @endisset
+
+            <div wire:ignore class="mt-auto">
                 <label for="capture-model-{{ $debug ? 'debug' : 'player' }}" class="label">Model</label>
                 <select
                     id="capture-model-{{ $debug ? 'debug' : 'player' }}"
@@ -49,22 +59,11 @@
                     <p class="mt-1 font-mono text-xs text-muted">{{ $pinned }}</p>
                 @endif
             </div>
-
-            <div wire:ignore>
-                <p data-capture-status class="text-sm text-muted" role="status" aria-live="polite"></p>
-                <p data-capture-error class="mt-2 text-sm text-accent" role="alert"></p>
-            </div>
         </div>
+    </div>
 
-        <div class="flex flex-col gap-2 sm:w-40">
-            <div wire:ignore class="flex flex-col gap-2">
-                <button type="button" data-capture-start class="btn btn-primary w-full">Start camera</button>
-                <button type="button" data-capture-stop class="btn btn-ghost w-full" disabled>Stop</button>
-            </div>
-            @isset($actions)
-                <div class="flex flex-col gap-2">{{ $actions }}</div>
-            @endisset
-        </div>
+    <div wire:ignore>
+        <p data-capture-error class="mt-3 text-sm text-accent empty:hidden" role="alert"></p>
     </div>
 
     @if ($debug)
