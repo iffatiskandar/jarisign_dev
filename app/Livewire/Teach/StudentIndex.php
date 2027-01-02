@@ -5,6 +5,7 @@ namespace App\Livewire\Teach;
 use App\Enums\Role;
 use App\Models\User;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Rules\Password;
 use Livewire\Component;
 use Livewire\WithPagination;
 
@@ -22,6 +23,10 @@ class StudentIndex extends Component
 
     public string $editPhone = '';
 
+    public string $editPassword = '';
+
+    public string $editPassword_confirmation = '';
+
     public function mount(): void
     {
         $user = auth()->user();
@@ -37,11 +42,12 @@ class StudentIndex extends Component
         $this->editName = $student->name;
         $this->editEmail = $student->email;
         $this->editPhone = (string) $student->phone;
+        $this->reset('editPassword', 'editPassword_confirmation');
     }
 
     public function cancelEdit(): void
     {
-        $this->reset('editingId', 'editName', 'editEmail', 'editPhone');
+        $this->reset('editingId', 'editName', 'editEmail', 'editPhone', 'editPassword', 'editPassword_confirmation');
     }
 
     public function saveEdit(): void
@@ -54,12 +60,14 @@ class StudentIndex extends Component
             'editName' => ['required', 'string', 'max:255'],
             'editEmail' => ['required', 'string', 'email', 'max:255', Rule::unique('users', 'email')->ignore($student->id)],
             'editPhone' => ['nullable', 'string', 'max:32'],
+            'editPassword' => ['nullable', 'string', Password::default(), 'confirmed'],
         ]);
 
         $student->update([
             'name' => $data['editName'],
             'email' => $data['editEmail'],
             'phone' => $data['editPhone'] ?: null,
+            ...(filled($data['editPassword'] ?? null) ? ['password' => $data['editPassword']] : []),
         ]);
 
         $this->cancelEdit();

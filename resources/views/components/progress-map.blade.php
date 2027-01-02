@@ -8,25 +8,24 @@
     $stateMeta = function (array $node): array {
         $state = $node['state'] ?? 'locked';
         $score = $node['score'] ?? null;
-        $threshold = max((int) ($node['threshold'] ?? 80), 1);
         $percent = $score !== null ? (int) round(max(0, min(100, (float) $score))) : 0;
 
         return match ($state) {
             'mastered' => [
-                'label' => $percent.'%',
+                'label' => '',
                 'status' => 'mastered · '.$percent.'%',
                 'tone' => 'border-plum bg-aqua text-plum',
             ],
             'available' => [
-                'label' => $percent.'%',
+                'label' => '',
                 'status' => ($score !== null ? 'in progress · ' : 'unlocked · ').$percent.'%',
                 'tone' => $score !== null
                     ? 'border-plum bg-sun text-plum hover:bg-peach'
                     : 'border-plum bg-lavender text-plum hover:bg-sun',
             ],
             default => [
-                'label' => 'Locked',
-                'status' => 'locked · reach '.$threshold.'% on the previous module to unlock',
+                'label' => '',
+                'status' => 'locked · master or skip the previous module to unlock',
                 'tone' => 'border-line bg-surface-2/50 text-muted',
             ],
         };
@@ -44,8 +43,8 @@
             </div>
             <ul class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-semibold text-muted" aria-label="Progress colour key">
                 <li class="flex items-center gap-1.5"><span class="h-3 w-3 rounded border-2 border-plum bg-aqua" aria-hidden="true"></span>Mastered</li>
+                <li class="flex items-center gap-1.5"><span class="h-3 w-3 rounded border-2 border-plum bg-sun" aria-hidden="true"></span>In Progress</li>
                 <li class="flex items-center gap-1.5"><span class="h-3 w-3 rounded border-2 border-plum bg-lavender" aria-hidden="true"></span>Unlocked</li>
-                <li class="flex items-center gap-1.5"><span class="h-3 w-3 rounded border-2 border-plum bg-sun" aria-hidden="true"></span>In progress</li>
                 <li class="flex items-center gap-1.5"><span class="h-3 w-3 rounded border-2 border-line bg-surface-2/50" aria-hidden="true"></span>Locked</li>
             </ul>
         </div>
@@ -68,13 +67,17 @@
                             <a href="{{ $node['url'] }}" class="{{ $tile }} {{ $meta['tone'] }}" title="{{ $node['title'] }} — {{ $meta['status'] }}">
                                 <span class="text-2xl font-extrabold leading-none" aria-hidden="true">{{ $node['gloss'] }}</span>
                                 <span class="sr-only">{{ $node['title'] }}</span>
-                                <span class="font-mono text-[10px] leading-tight opacity-80">{{ $meta['label'] }}</span>
+                                @if ($meta['label'] !== '')
+                                    <span class="font-mono text-[10px] leading-tight opacity-80">{{ $meta['label'] }}</span>
+                                @endif
                             </a>
                         @else
                             <span class="{{ $tile }} {{ $meta['tone'] }}" title="{{ $node['title'] }} — {{ $meta['status'] }}">
                                 <span class="text-2xl font-extrabold leading-none" aria-hidden="true">{{ $node['gloss'] }}</span>
                                 <span class="sr-only">{{ $node['title'] }}</span>
-                                <span class="font-mono text-[10px] leading-tight opacity-80">{{ $meta['label'] }}</span>
+                                @if ($meta['label'] !== '')
+                                    <span class="font-mono text-[10px] leading-tight opacity-80">{{ $meta['label'] }}</span>
+                                @endif
                             </span>
                         @endif
                     </li>
@@ -95,13 +98,17 @@
                             <a href="{{ $node['url'] }}" class="{{ $tile }} {{ $meta['tone'] }}" title="{{ $node['title'] }} — {{ $meta['status'] }}">
                                 <span class="text-2xl font-extrabold leading-none" aria-hidden="true">{{ $node['gloss'] }}</span>
                                 <span class="sr-only">{{ $node['title'] }}</span>
-                                <span class="font-mono text-[10px] leading-tight opacity-80">{{ $meta['label'] }}</span>
+                                @if ($meta['label'] !== '')
+                                    <span class="font-mono text-[10px] leading-tight opacity-80">{{ $meta['label'] }}</span>
+                                @endif
                             </a>
                         @else
                             <span class="{{ $tile }} {{ $meta['tone'] }}" title="{{ $node['title'] }} — {{ $meta['status'] }}">
                                 <span class="text-2xl font-extrabold leading-none" aria-hidden="true">{{ $node['gloss'] }}</span>
                                 <span class="sr-only">{{ $node['title'] }}</span>
-                                <span class="font-mono text-[10px] leading-tight opacity-80">{{ $meta['label'] }}</span>
+                                @if ($meta['label'] !== '')
+                                    <span class="font-mono text-[10px] leading-tight opacity-80">{{ $meta['label'] }}</span>
+                                @endif
                             </span>
                         @endif
                     </li>

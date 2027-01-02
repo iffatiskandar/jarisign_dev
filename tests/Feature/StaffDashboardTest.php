@@ -149,15 +149,17 @@ class StaffDashboardTest extends TestCase
             ->assertSee('Platform Module');
     }
 
-    public function test_admin_gets_admin_menu_and_teacher_gets_teach_menu(): void
+    public function test_admin_gets_admin_menu_and_teacher_gets_flat_menu(): void
     {
         $admin = User::factory()->admin()->create();
         $teacher = User::factory()->teacher()->create();
 
         $this->actingAs($admin)->get(route('dashboard'))
             ->assertOk()
-            ->assertSee('>Admin</p>', false)
+            ->assertDontSee('>Admin</p>', false)
+            ->assertDontSee('>Inbox</p>', false)
             ->assertDontSee('>Teach</p>', false)
+            ->assertSeeInOrder(['Dashboard', 'Teachers', 'Classes', 'Students', 'Assignments', 'Modules', 'Feedback', 'Messages', 'Notifications', 'Debug', 'Library'])
             ->assertSee(route('admin.teachers'), false)
             ->assertSee(route('teach.classes'), false)
             ->assertSee(route('teach.students'), false)
@@ -165,9 +167,12 @@ class StaffDashboardTest extends TestCase
 
         $this->actingAs($teacher)->get(route('dashboard'))
             ->assertOk()
-            ->assertSee('>Teach</p>', false)
+            ->assertDontSee('>Teach</p>', false)
+            ->assertDontSee('>Inbox</p>', false)
             ->assertDontSee('>Admin</p>', false)
             ->assertSee(route('teach.classes'), false)
+            ->assertSee(route('messages.index'), false)
+            ->assertSee(route('notifications.index'), false)
             ->assertDontSee(route('admin.teachers'), false)
             ->assertDontSee(route('teach.debug'), false)
             ->assertDontSee('Quick links');

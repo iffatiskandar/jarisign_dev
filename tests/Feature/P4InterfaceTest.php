@@ -150,6 +150,7 @@ class P4InterfaceTest extends TestCase
         $response = $this->actingAs($student)->get(route('dashboard'));
         $response->assertOk()
             ->assertSee('Progress map')
+            ->assertSeeInOrder(['Mastered', 'In Progress', 'Unlocked', 'Locked'])
             ->assertDontSee('Constellation progress map')
             ->assertSee('Alphabet')
             ->assertSee('Numbers')

@@ -67,7 +67,6 @@
                             </div>
                             <div class="my-1 border-t border-line"></div>
                             <a href="{{ route('profile') }}" class="menu-link flex w-full items-center gap-2" aria-label="Edit profile" title="Edit profile">
-                                <x-nav-icon name="settings" />
                                 <span>Edit profile</span>
                             </a>
                             <form method="POST" action="{{ route('logout') }}">

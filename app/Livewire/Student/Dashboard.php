@@ -115,7 +115,8 @@ class Dashboard extends Component
 
     /**
      * Progress nodes: modules are mastered when the best attempt reaches the unlock threshold,
-     * unlocked when the previous module is mastered, and locked otherwise.
+     * unlocked when they are starting points, assigned, or the previous module was mastered or skipped,
+     * and locked otherwise.
      */
     private function progressNodes($user, $modules): array
     {

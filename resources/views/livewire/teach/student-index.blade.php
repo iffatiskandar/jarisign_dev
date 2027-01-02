@@ -25,6 +25,15 @@
                     <input id="student-edit-phone" type="tel" wire:model="editPhone" class="input">
                     @error('editPhone') <p class="mt-1 text-sm text-accent">{{ $message }}</p> @enderror
                 </div>
+                <div>
+                    <label for="student-edit-password" class="label">New password <span class="font-normal text-muted">(leave blank to keep current)</span></label>
+                    <input id="student-edit-password" type="password" wire:model="editPassword" class="input" autocomplete="new-password">
+                    @error('editPassword') <p class="mt-1 text-sm text-accent">{{ $message }}</p> @enderror
+                </div>
+                <div>
+                    <label for="student-edit-password-confirmation" class="label">Confirm new password</label>
+                    <input id="student-edit-password-confirmation" type="password" wire:model="editPassword_confirmation" class="input" autocomplete="new-password">
+                </div>
             </div>
 
             <div class="flex flex-wrap gap-3">

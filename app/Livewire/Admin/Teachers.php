@@ -5,6 +5,7 @@ namespace App\Livewire\Admin;
 use App\Models\TeacherProfile;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Rules\Password;
 use Livewire\Component;
 
 class Teachers extends Component
@@ -18,6 +19,10 @@ class Teachers extends Component
     public string $editPhone = '';
 
     public string $editSchool = '';
+
+    public string $editPassword = '';
+
+    public string $editPassword_confirmation = '';
 
     public function mount(): void
     {
@@ -34,11 +39,12 @@ class Teachers extends Component
         $this->editEmail = (string) $profile->user?->email;
         $this->editPhone = (string) $profile->user?->phone;
         $this->editSchool = (string) $profile->school;
+        $this->reset('editPassword', 'editPassword_confirmation');
     }
 
     public function cancelEdit(): void
     {
-        $this->reset('editingId', 'editName', 'editEmail', 'editPhone', 'editSchool');
+        $this->reset('editingId', 'editName', 'editEmail', 'editPhone', 'editSchool', 'editPassword', 'editPassword_confirmation');
     }
 
     public function saveEdit(): void
@@ -52,12 +58,14 @@ class Teachers extends Component
             'editEmail' => ['required', 'string', 'email', 'max:255', Rule::unique('users', 'email')->ignore($profile->user_id)],
             'editPhone' => ['nullable', 'string', 'max:32'],
             'editSchool' => ['nullable', 'string', 'max:255'],
+            'editPassword' => ['nullable', 'string', Password::default(), 'confirmed'],
         ]);
 
         $profile->user->update([
             'name' => $data['editName'],
             'email' => $data['editEmail'],
             'phone' => $data['editPhone'] ?: null,
+            ...(filled($data['editPassword'] ?? null) ? ['password' => $data['editPassword']] : []),
         ]);
         $profile->update(['school' => $data['editSchool'] ?: null]);
 

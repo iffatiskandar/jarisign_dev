@@ -163,4 +163,39 @@ class NotificationsAndLinkCodeTest extends TestCase
             ->assertSee('Open');
         $this->assertSame(2, $student->notifications()->count());
     }
+
+    public function test_student_sidebar_orders_links_and_shows_unread_notification_count(): void
+    {
+        $student = User::factory()->student()->create();
+        $feedback = Feedback::create([
+            'author_id' => $student->id,
+            'subject' => 'Assignment help',
+            'body' => 'Please help.',
+            'status' => 'open',
+            'reply' => 'Done',
+        ]);
+
+        $this->actingAs($student)->get(route('dashboard'))
+            ->assertOk()
+            ->assertDontSee('nav-heading">Learn', false)
+            ->assertDontSee('aria-label="1 unread"', false)
+            ->assertSeeInOrder(['Dashboard', 'Metrics', 'Feedback', 'Messages', 'Notifications', 'Library']);
+
+        $student->notify(new FeedbackReplied($feedback));
+
+        $this->actingAs($student)->get(route('dashboard'))
+            ->assertOk()
+            ->assertSee('aria-label="1 unread"', false);
+    }
+
+    public function test_teacher_sidebar_has_single_section_in_order_without_headings(): void
+    {
+        $teacher = User::factory()->teacher()->create();
+
+        $this->actingAs($teacher)->get(route('dashboard'))
+            ->assertOk()
+            ->assertDontSee('nav-heading">Teach', false)
+            ->assertDontSee('nav-heading">Inbox', false)
+            ->assertSeeInOrder(['Dashboard', 'Classes', 'Students', 'Assignments', 'Modules', 'Feedback', 'Messages', 'Notifications', 'Library']);
+    }
 }

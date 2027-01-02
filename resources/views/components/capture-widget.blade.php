@@ -28,7 +28,7 @@
             <canvas data-capture-overlay class="pointer-events-none absolute inset-0 h-full w-full"></canvas>
         </div>
 
-        <div class="flex flex-col gap-2 sm:w-48">
+        <div class="flex flex-col gap-2 {{ $debug ? 'sm:w-56' : 'sm:w-48' }}">
             <div wire:ignore class="flex flex-col gap-2">
                 <button type="button" data-capture-toggle class="btn btn-primary w-full" aria-pressed="false">
                     <span data-capture-label>Start camera</span>
@@ -38,6 +38,30 @@
             @isset($actions)
                 <div class="flex flex-col gap-2">{{ $actions }}</div>
             @endisset
+
+            @if ($debug)
+                <div wire:ignore class="rounded-2xl border-2 border-line bg-surface p-3">
+                    <p class="label">Debug panel</p>
+                    <dl class="mt-2 space-y-1.5 text-sm">
+                        <div class="flex items-baseline justify-between gap-3">
+                            <dt class="text-muted">fps</dt>
+                            <dd data-debug-fps>—</dd>
+                        </div>
+                        <div class="flex items-baseline justify-between gap-3">
+                            <dt class="text-muted">latency</dt>
+                            <dd data-debug-latency>—</dd>
+                        </div>
+                        <div class="flex items-baseline justify-between gap-3">
+                            <dt class="text-muted">model version</dt>
+                            <dd data-debug-model class="text-right break-all">—</dd>
+                        </div>
+                        <div class="flex items-baseline justify-between gap-3">
+                            <dt class="text-muted">source</dt>
+                            <dd data-debug-source>—</dd>
+                        </div>
+                    </dl>
+                </div>
+            @endif
 
             <div wire:ignore class="mt-auto">
                 <label for="capture-model-{{ $debug ? 'debug' : 'player' }}" class="label">Model</label>
@@ -67,20 +91,9 @@
     </div>
 
     @if ($debug)
-        <div wire:ignore class="mt-4 grid gap-4 sm:grid-cols-2">
-            <div>
-                <h3 class="font-mono text-xs uppercase tracking-wider text-muted">Top-k predictions</h3>
-                <ol data-capture-topk class="mt-1 space-y-1 font-mono text-sm"></ol>
-            </div>
-            <div>
-                <h3 class="font-mono text-xs uppercase tracking-wider text-muted">Debug panel</h3>
-                <dl class="mt-1 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 font-mono text-xs">
-                    <dt class="text-muted">fps</dt><dd data-debug-fps>—</dd>
-                    <dt class="text-muted">latency</dt><dd data-debug-latency>—</dd>
-                    <dt class="text-muted">model version</dt><dd data-debug-model>—</dd>
-                    <dt class="text-muted">source</dt><dd data-debug-source>—</dd>
-                </dl>
-            </div>
+        <div wire:ignore class="mt-4">
+            <h3 class="font-mono text-xs uppercase tracking-wider text-muted">Top-k predictions</h3>
+            <ol data-capture-topk class="mt-1 space-y-1 font-mono text-sm"></ol>
         </div>
     @endif
 </div>

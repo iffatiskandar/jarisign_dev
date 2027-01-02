@@ -5,6 +5,7 @@ namespace App\Livewire\Profile;
 use App\Enums\Role;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Rules\Password;
 use Livewire\Component;
 
 class Edit extends Component
@@ -16,6 +17,14 @@ class Edit extends Component
     public string $phone = '';
 
     public string $school = '';
+
+    public string $current_password = '';
+
+    public string $password = '';
+
+    public string $password_confirmation = '';
+
+    public bool $showPasswordForm = false;
 
     public function mount(): void
     {
@@ -58,6 +67,38 @@ class Edit extends Component
         }
 
         session()->flash('status', 'Profile saved.');
+    }
+
+    public function openPasswordForm(): void
+    {
+        $this->reset('current_password', 'password', 'password_confirmation');
+        $this->resetValidation(['current_password', 'password']);
+        $this->showPasswordForm = true;
+    }
+
+    public function closePasswordForm(): void
+    {
+        $this->reset('current_password', 'password', 'password_confirmation');
+        $this->resetValidation(['current_password', 'password']);
+        $this->showPasswordForm = false;
+    }
+
+    public function updatePassword(): void
+    {
+        $user = auth()->user();
+
+        $data = $this->validate([
+            'current_password' => ['required', 'string', 'current_password:web'],
+            'password' => ['required', 'string', Password::default(), 'confirmed'],
+        ], [
+            'current_password.current_password' => 'The provided password does not match your current password.',
+        ]);
+
+        $user->forceFill(['password' => $data['password']])->save();
+
+        $this->reset('current_password', 'password', 'password_confirmation');
+        $this->showPasswordForm = false;
+        session()->flash('status', 'Password updated.');
     }
 
     public function render()

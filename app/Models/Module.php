@@ -64,19 +64,27 @@ class Module extends Model
         return $this->hasMany(Assessment::class);
     }
 
-    /** Single-sign alphabet/number modules are open practice: any student can pick and solve them. */
-    public function isOpenPractice(): bool
+    /** Letter A and Number 0 modules are the default starting points for students. */
+    public function isStartingPoint(): bool
     {
         $items = $this->relationLoaded('items') ? $this->items : $this->items()->with('sign')->get();
 
-        return $items->count() === 1
-            && in_array($items->first()->sign?->category, ['alphabet', 'number'], true);
+        if ($items->count() !== 1) {
+            return false;
+        }
+
+        $sign = $items->first()->sign;
+
+        return $sign !== null && (
+            ($sign->category === 'alphabet' && strtoupper((string) $sign->code) === 'A')
+            || ($sign->category === 'number' && (string) $sign->code === '0')
+        );
     }
 
-    /** A student can open a module once every earlier published module is mastered, or when it is assigned to them. */
+    /** A student can open a module when it is a starting point, assigned to them, or its previous module was mastered or skipped. */
     public function isUnlockedFor(User $user): bool
     {
-        if ($this->isOpenPractice()) {
+        if ($this->isStartingPoint()) {
             return true;
         }
 
@@ -90,29 +98,27 @@ class Module extends Model
         }
 
         $position = (int) ($this->position ?? 0);
-        $prior = static::where('is_published', true)
+        $previous = static::where('is_published', true)
             ->where(function ($query) use ($position) {
                 $query->where('position', '<', $position)
                     ->orWhere(fn ($q) => $q->where('position', $position)->where('id', '<', $this->id));
             })
-            ->get();
-        if ($prior->isEmpty()) {
+            ->orderByDesc('position')
+            ->orderByDesc('id')
+            ->first();
+        if ($previous === null) {
             return true;
         }
 
-        $best = Attempt::where('user_id', $user->id)
+        $threshold = max((int) $previous->unlock_threshold, 1);
+        $attempts = Attempt::where('user_id', $user->id)
+            ->where('module_id', $previous->id)
             ->where('status', 'completed')
-            ->whereIn('module_id', $prior->pluck('id'))
-            ->selectRaw('module_id, max(score) as best')
-            ->groupBy('module_id')
-            ->pluck('best', 'module_id');
+            ->with('frames:id,attempt_id,prediction')
+            ->get();
 
-        foreach ($prior as $module) {
-            if (! isset($best[$module->id]) || (float) $best[$module->id] < max((int) $module->unlock_threshold, 1)) {
-                return false;
-            }
-        }
-
-        return true;
+        return $attempts->contains(fn (Attempt $attempt) => (float) $attempt->score >= $threshold)
+            || $attempts->contains(fn (Attempt $attempt) => $attempt->frames->isNotEmpty()
+                && $attempt->frames->every(fn ($frame) => ($frame->prediction['label'] ?? null) === '-'));
     }
 }

@@ -28,6 +28,15 @@
                     <input id="teacher-edit-school" type="text" wire:model="editSchool" class="input">
                     @error('editSchool') <p class="mt-1 text-sm text-accent">{{ $message }}</p> @enderror
                 </div>
+                <div>
+                    <label for="teacher-edit-password" class="label">New password <span class="font-normal text-muted">(leave blank to keep current)</span></label>
+                    <input id="teacher-edit-password" type="password" wire:model="editPassword" class="input" autocomplete="new-password">
+                    @error('editPassword') <p class="mt-1 text-sm text-accent">{{ $message }}</p> @enderror
+                </div>
+                <div>
+                    <label for="teacher-edit-password-confirmation" class="label">Confirm new password</label>
+                    <input id="teacher-edit-password-confirmation" type="password" wire:model="editPassword_confirmation" class="input" autocomplete="new-password">
+                </div>
             </div>
 
             <div class="flex flex-wrap gap-3">

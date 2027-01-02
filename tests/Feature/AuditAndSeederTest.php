@@ -160,17 +160,82 @@ class AuditAndSeederTest extends TestCase
         $this->assertSame(4, ModelRegistry::count());
     }
 
-    public function test_every_single_sign_letter_module_is_open_practice_for_students(): void
+    public function test_letter_a_and_number_zero_are_the_default_starting_points(): void
     {
         $this->seed([SignSeeder::class, ModuleSeeder::class, ModelRegistrySeeder::class]);
         $student = User::factory()->student()->create();
+        $letterA = Module::where('slug', 'l1-alphabet-a')->firstOrFail();
         $letterZ = Module::where('slug', 'l1-alphabet-z')->firstOrFail();
+        $numberZero = Module::where('slug', 'l1-numbers-0')->firstOrFail();
+        $numberOne = Module::where('slug', 'l1-numbers-1')->firstOrFail();
 
-        $this->assertTrue($letterZ->isUnlockedFor($student));
-        $this->actingAs($student)->get(route('learn.modules.play', $letterZ))
+        $this->assertTrue($letterA->isUnlockedFor($student));
+        $this->assertTrue($numberZero->isUnlockedFor($student));
+        $this->assertFalse($letterZ->isUnlockedFor($student));
+        $this->assertFalse($numberOne->isUnlockedFor($student));
+
+        $this->actingAs($student)->get(route('learn.modules.play', $letterA))
             ->assertOk()
             ->assertSee('data-capture-prompt', false)
             ->assertDontSee('Module intro');
+        $this->actingAs($student)->get(route('learn.modules.play', $letterZ))->assertForbidden();
+    }
+
+    public function test_mastering_or_skipping_a_module_unlocks_only_the_next_one(): void
+    {
+        $this->seed([SignSeeder::class, ModuleSeeder::class, ModelRegistrySeeder::class]);
+        $student = User::factory()->student()->create();
+        $letterA = Module::where('slug', 'l1-alphabet-a')->firstOrFail();
+        $letterB = Module::where('slug', 'l1-alphabet-b')->firstOrFail();
+        $letterC = Module::where('slug', 'l1-alphabet-c')->firstOrFail();
+
+        Attempt::create([
+            'user_id' => $student->id,
+            'module_id' => $letterA->id,
+            'score' => 90,
+            'passed' => true,
+            'status' => 'completed',
+            'model_version' => 'static-mlp-int8-v1',
+            'completed_at' => now(),
+        ]);
+        $this->assertTrue($letterB->isUnlockedFor($student));
+        $this->assertFalse($letterC->isUnlockedFor($student));
+
+        $failed = Attempt::create([
+            'user_id' => $student->id,
+            'module_id' => $letterB->id,
+            'score' => 0,
+            'passed' => false,
+            'status' => 'completed',
+            'model_version' => 'static-mlp-int8-v1',
+            'completed_at' => now(),
+        ]);
+        $failed->frames()->create([
+            'frame_index' => 0,
+            'prediction' => ['label' => 'C', 'correct' => false],
+            'confidence' => 0.9,
+            'model_version' => 'static-mlp-int8-v1',
+            'created_at' => now(),
+        ]);
+        $this->assertFalse($letterC->isUnlockedFor($student));
+
+        $skipped = Attempt::create([
+            'user_id' => $student->id,
+            'module_id' => $letterB->id,
+            'score' => 0,
+            'passed' => false,
+            'status' => 'completed',
+            'model_version' => 'static-mlp-int8-v1',
+            'completed_at' => now(),
+        ]);
+        $skipped->frames()->create([
+            'frame_index' => 0,
+            'prediction' => ['label' => '-', 'correct' => false],
+            'confidence' => null,
+            'model_version' => 'static-mlp-int8-v1',
+            'created_at' => now(),
+        ]);
+        $this->assertTrue($letterC->isUnlockedFor($student));
     }
 
     public function test_demo_data_seeder_uses_single_sign_modules(): void
