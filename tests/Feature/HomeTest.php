@@ -15,6 +15,12 @@ class HomeTest extends TestCase
         $response->assertSeeText('JariSign');
         $response->assertSeeText('Learning Malaysian Sign Language, made accessible.');
         $response->assertSee('data-theme-toggle', false);
+        $response->assertSeeInOrder([
+            'data-theme-toggle',
+            'href="'.route('library.index').'"',
+            'href="'.route('register').'"',
+            'href="'.route('login').'"',
+        ], false);
         $response->assertSee('href="#main"', false);
         $response->assertSee('<h1', false);
         $response->assertSee('aria-hidden="true"', false);

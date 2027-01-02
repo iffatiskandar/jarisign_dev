@@ -117,22 +117,22 @@
                     </a>
 
                     <nav aria-label="Main" class="flex flex-wrap items-center gap-1 text-sm sm:gap-1.5">
+                        <button type="button" class="icon-btn" data-theme-toggle aria-label="Switch to dark theme" title="Switch to dark theme">
+                            <span class="theme-glyph text-lg leading-none" aria-hidden="true"></span>
+                            <span class="sr-only" data-theme-label>Dark</span>
+                        </button>
                         <a href="{{ route('library.index') }}" class="icon-btn" aria-label="Library" title="Library" @if (request()->routeIs('library.index')) aria-current="page" @endif>
                             <x-nav-icon name="library" />
                             <span class="sr-only">Library</span>
-                        </a>
-                        <a href="{{ route('login') }}" class="icon-btn" aria-label="Log in" title="Log in">
-                            <x-nav-icon name="login" />
-                            <span class="sr-only">Log in</span>
                         </a>
                         <a href="{{ route('register') }}" class="icon-btn" aria-label="Register" title="Register">
                             <x-nav-icon name="register" />
                             <span class="sr-only">Register</span>
                         </a>
-                        <button type="button" class="icon-btn" data-theme-toggle aria-label="Switch to dark theme" title="Switch to dark theme">
-                            <span class="theme-glyph text-lg leading-none" aria-hidden="true"></span>
-                            <span class="sr-only" data-theme-label>Dark</span>
-                        </button>
+                        <a href="{{ route('login') }}" class="icon-btn" aria-label="Log in" title="Log in">
+                            <x-nav-icon name="login" />
+                            <span class="sr-only">Log in</span>
+                        </a>
                     </nav>
                 </div>
             </header>
